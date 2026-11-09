@@ -1,0 +1,91 @@
+---
+// The hero artwork ("Dina"): a precise instrument. A pixel-grid panel, a flowing line that
+// carries work from familiar tools into an agent card, glass cards showing
+// what the agent did, and small "+1 approved" chips rising. Everything here is
+// sample data and purely decorative (the whole layer is aria-hidden).
+// scripts/hero-scene.ts adds the grid shimmer, the wave, the tilt and the chips.
+
+const tools = [
+  { id: "mail", label: "Email", x: 40, y: 150, hue: "green" },
+  { id: "sheet", label: "Sheet", x: 165, y: 92, hue: "orange" },
+  { id: "chat", label: "Chat", x: 290, y: 160, hue: "orange" },
+  { id: "ledger", label: "Ledger", x: 415, y: 98, hue: "dark" },
+];
+const bars = Array.from({ length: 50 }, (_, i) => ({
+  h: 26 + ((i * 37) % 19) + (i % 3) * 4,
+  fail: [6, 13, 19, 24, 31, 35, 40, 44, 48].includes(i),
+}));
+---
+
+<div class="art art-day" data-art aria-hidden="true">
+  <div class="day-panel" data-day-panel aria-hidden="true">
+    <div class="day-grid-fallback"></div>
+  </div>
+
+  <div class="day-stage" data-day-stage aria-hidden="true">
+    <svg class="day-flow" viewBox="0 0 640 260" focusable="false" data-day-flow>
+      <defs>
+        <linearGradient id="day-flow-grad" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#ffd2b8" stop-opacity="0.2"></stop>
+          <stop offset="0.55" stop-color="#ff9a6a"></stop>
+          <stop offset="1" stop-color="#ff5b1f"></stop>
+        </linearGradient>
+      </defs>
+      <path class="day-wave day-wave-back" data-wave="back" d="M 0 140 C 80 80 160 80 240 140 S 400 200 480 140 S 600 80 640 110"></path>
+      <path class="day-wave" data-wave="front" d="M 0 130 C 80 190 160 190 240 130 S 400 70 480 130 S 600 190 640 150"></path>
+      <circle class="day-pulse" r="4" cx="-20" cy="-20" data-pulse></circle>
+      <circle class="day-pulse" r="4" cx="-20" cy="-20" data-pulse></circle>
+      <circle class="day-pulse" r="4" cx="-20" cy="-20" data-pulse></circle>
+      {tools.map((t) => (
+        <g class={`day-tool day-tool-${t.hue}`} data-tool={t.id} transform={`translate(${t.x} ${t.y})`}>
+          <rect x="-22" y="-22" width="44" height="44" rx="12"></rect>
+          {t.id === "mail" && <path class="glyph" d="M -10 -6 h 20 v 13 h -20 Z M -10 -6 l 10 8 l 10 -8" />}
+          {t.id === "sheet" && <path class="glyph" d="M -9 -9 h 18 v 18 h -18 Z M -9 -3 h 18 M -9 3 h 18 M -3 -9 v 18" />}
+          {t.id === "chat" && <path class="glyph" d="M -10 -8 h 20 v 12 h -11 l -6 5 v -5 h -3 Z" />}
+          {t.id === "ledger" && <path class="glyph" d="M -8 -10 h 13 l 4 4 v 16 h -17 Z M -4 -2 h 9 M -4 3 h 9" />}
+          <text y="38" text-anchor="middle">{t.label}</text>
+        </g>
+      ))}
+    </svg>
+
+    <div class="day-card day-card-agent" data-tilt="1">
+      <div class="day-card-top">
+        <span class="day-card-label">Suvriti agent</span>
+        <span class="day-live"><i></i>Working</span>
+      </div>
+      <p class="day-card-title">Quote request from Mehta Traders</p>
+      <ol class="day-steps">
+        <li><span>Read the email and its PDF</span><b class="own own-sw">Software</b><i class="ok"></i></li>
+        <li><span>Find the route and rate</span><b class="own own-sw">Software</b><i class="ok"></i></li>
+        <li><span>Draft the quote</span><b class="own own-ai">AI</b><i class="ok"></i></li>
+        <li class="is-wait"><span>Send it</span><b class="own own-you">You</b><i class="wait"></i></li>
+      </ol>
+      <div class="day-card-foot">
+        <span>Every step logged</span>
+        <span class="day-round" aria-hidden="true">↗</span>
+      </div>
+    </div>
+
+    <div class="day-card glass day-card-tests" data-tilt="1.6">
+      <p class="day-mini-label">Tested on past quotes <span class="day-sample">Sample</span></p>
+      <p class="day-big">41<span>/50</span></p>
+      <div class="day-bars">
+        {bars.map((b) => <i class={b.fail ? "fail" : ""} style={`--h:${b.h}px`}></i>)}
+      </div>
+      <p class="day-legend"><span class="k-pass"></span>Right <span class="k-fail"></span>Missing data 5 · Wrong record 4</p>
+    </div>
+
+    <div class="day-card glass day-card-approve" data-tilt="2.2">
+      <p class="day-mini-label">Waiting for your yes</p>
+      <p class="day-amount">₹48,200</p>
+      <p class="day-sub">3 pallets, Pune to Nashik</p>
+      <span class="day-fake-btn">Approve</span>
+    </div>
+
+    <div class="day-chips" data-day-chips>
+      <span class="day-chip" style="--x: 46%; --y: 4%">+1 approved</span>
+      <span class="day-chip" style="--x: 74%; --y: 3%">+1 drafted</span>
+      <span class="day-chip" style="--x: 8%; --y: 56%">exception → you</span>
+    </div>
+  </div>
+</div>

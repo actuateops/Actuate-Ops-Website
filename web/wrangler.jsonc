@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suvriti-web",
+  "compatibility_date": "2026-11-01",
+  // Pages are pre-rendered by Astro (output: "static") and served as static
+  // assets without running code. The Worker (worker/index.ts) runs only for
+  // /api/*. Security headers for pages live in public/_headers; the Worker
+  // sets its own on API responses.
+  "main": "./worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    // Matches `trailingSlash: "never"` in astro.config.mjs.
+    "html_handling": "drop-trailing-slash",
+    // Serves src/pages/404.astro for unknown routes.
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true }
+}

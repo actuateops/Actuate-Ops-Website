@@ -1,0 +1,31 @@
+---
+import HeroArt from "./HeroArt.astro";
+import { HEADLINE, HERO } from "../data/copy.ts";
+---
+
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <div class="hero-art">
+    <HeroArt />
+  </div>
+
+  <div class="hero-copy">
+    <p class="hero-eyebrow">{HEADLINE.eyebrow}</p>
+    <h1 id="hero-title" class="hero-title">{HEADLINE.lead}<em>{HEADLINE.em}</em>{HEADLINE.tail}</h1>
+    <p class="hero-lede">{HERO.lede}</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href={HERO.primary.href} data-magnetic>{HERO.primary.label} <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn" href={HERO.secondary.href}>{HERO.secondary.label}</a>
+    </div>
+  </div>
+
+  <div class="hero-stat">
+    <p class="stat-figure"><span class="stat-value">{HERO.stat.value}</span><span class="stat-of">/{HERO.stat.of}</span></p>
+    <p class="stat-caption">{HERO.stat.caption} <span class="sample-tag">Sample</span></p>
+  </div>
+
+  <p class="hero-where">{HERO.where}</p>
+</section>
+
+<script>
+  import "../scripts/hero.ts";
+</script>

@@ -1,0 +1,43 @@
+---
+import "../styles/fonts.css";
+import "../styles/base.css";
+import "../styles/hero.css";
+import Header from "../components/Header.astro";
+import { BRAND } from "../data/copy.ts";
+import { PALETTE, paletteCss } from "../lib/palette.ts";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Pages that shouldn't appear in search results (examples, 404). */
+  noindex?: boolean;
+}
+
+const { title, description = BRAND.description, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const palette = paletteCss();
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content={PALETTE.bg} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={palette} />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+  </body>
+</html>

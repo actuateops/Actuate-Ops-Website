@@ -1,0 +1,21 @@
+---
+import Mark from "./Mark.astro";
+import { BOOKING_URL, BRAND, NAV } from "../data/copy.ts";
+---
+
+<header class="masthead">
+  <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
+    <Mark class="brand-mark" />
+    <span class="brand-name">{BRAND.name}</span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <ul>
+      {NAV.map((item) => (
+        <li>
+          <a href={item.href}>{item.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <a class="btn btn-ghost masthead-cta" href={BOOKING_URL}>Book a call</a>
+</header>

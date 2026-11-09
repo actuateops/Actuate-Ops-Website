@@ -1,0 +1,26 @@
+/* Self-hosted open-licence fonts (SIL OFL 1.1, licences in /fonts), Latin
+   subset only: Archivo with its width axis for headlines and text (90 KB,
+   preloaded) and Geist Mono for small labels (23 KB). */
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-wdth.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-adjusted local fallbacks keep layout shift small while a face loads. */
+@font-face {
+  font-family: "Sans Fallback";
+  src: local("Helvetica Neue"), local("Arial");
+  size-adjust: 100%;
+}
