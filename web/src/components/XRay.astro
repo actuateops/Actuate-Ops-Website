@@ -1,0 +1,81 @@
+---
+// X-ray a workflow: the visitor describes one task and gets a first sketch of
+// where software, AI and people fit (POST /api/xray). The result can be
+// attached to a founding-sprint application.
+import SectionHead from "./SectionHead.astro";
+import { XRAY } from "../data/home.ts";
+import { LIMITS } from "../lib/xray.ts";
+import { TURNSTILE_SITEKEY } from "../lib/turnstile.ts";
+---
+
+<section class="section xray" id="xray" aria-labelledby="xray-title" data-xray data-sitekey={TURNSTILE_SITEKEY}>
+  <div class="xray-grid">
+    <div class="xray-input" data-reveal>
+      <SectionHead id="xray" index="09" eyebrow={XRAY.eyebrow} title={XRAY.title} body={XRAY.body} />
+      <form class="xray-form" data-xray-form novalidate>
+        <label for="xray-text">{XRAY.label}</label>
+        <textarea
+          id="xray-text"
+          name="text"
+          rows="6"
+          minlength={LIMITS.inputMin}
+          maxlength={LIMITS.inputMax}
+          required
+          placeholder={XRAY.placeholder}
+          aria-describedby="xray-count xray-privacy xray-error"></textarea>
+        <div class="xray-meta">
+          <span id="xray-count" data-xray-count>0 / {LIMITS.inputMax}</span>
+          <span id="xray-privacy">{XRAY.privacy}</span>
+        </div>
+        <p class="xray-try">
+          <span>Or try one:</span>
+          {XRAY.suggestions.map((s) => (
+            <button type="button" class="chip-btn" data-suggest={s.text}>{s.label}</button>
+          ))}
+        </p>
+        <div class="turnstile" data-turnstile></div>
+        <p class="form-error" id="xray-error" role="alert" data-xray-error></p>
+        <button class="btn btn-primary" type="submit" data-xray-submit>
+          <span>X-ray this workflow</span> <span class="arrow" aria-hidden="true">→</span>
+        </button>
+        <noscript><p class="form-error">The X-ray needs JavaScript. You can still <a href="#apply">apply for a sprint</a>.</p></noscript>
+      </form>
+    </div>
+
+    <div class="xray-output" aria-live="polite" aria-busy="false" data-xray-output>
+      <div class="xray-empty" data-xray-empty>
+        <div class="xray-scope" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <p>Your X-ray appears here: each step marked as plain software, AI or a person, with the exceptions to watch for.</p>
+      </div>
+      <div class="xray-result" data-xray-result hidden>
+        <p class="xray-result-kicker"><span data-xray-source></span></p>
+        <h3 data-xray-workflow></h3>
+        <p class="xray-tally" data-xray-tally></p>
+        <ol class="xray-steps" data-xray-steps></ol>
+        <div class="xray-cols">
+          <div>
+            <h4>Watch for</h4>
+            <ul data-xray-watch></ul>
+          </div>
+          <div>
+            <h4>What it could be worth</h4>
+            <dl data-xray-impact></dl>
+          </div>
+        </div>
+        <p class="xray-tools"><b>Built on:</b> <span data-xray-tools></span></p>
+        <p class="xray-sprint"><b>What the Sprint would check first:</b> <span data-xray-sprint></span></p>
+        <p class="xray-note">{XRAY.note}</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#apply" data-xray-apply>Apply with this X-ray <span class="arrow" aria-hidden="true">→</span></a>
+          <button class="btn" type="button" data-xray-again>Try another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/xray.ts";
+</script>

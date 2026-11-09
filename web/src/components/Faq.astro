@@ -1,0 +1,21 @@
+---
+import SectionHead from "./SectionHead.astro";
+import { FAQ } from "../data/home.ts";
+---
+
+<section class="section faq" id="faq" aria-labelledby="faq-title">
+  <div class="faq-grid">
+    <SectionHead id="faq" index="10" eyebrow={FAQ.eyebrow} title={FAQ.title} />
+    <div class="faq-list" data-reveal>
+      {FAQ.items.map((item) => (
+        <details class="faq-item" name="faq">
+          <summary>
+            <span>{item.q}</span>
+            <i aria-hidden="true"></i>
+          </summary>
+          <p>{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

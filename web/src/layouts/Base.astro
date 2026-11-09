@@ -1,37 +1,58 @@
 ---
+import "../styles/tokens.css";
 import "../styles/fonts.css";
 import "../styles/base.css";
 import "../styles/hero.css";
+import "../styles/sections.css";
 import Header from "../components/Header.astro";
-import { BRAND } from "../data/copy.ts";
-import { PALETTE, paletteCss } from "../lib/palette.ts";
+import Footer from "../components/Footer.astro";
+import { BRAND } from "../data/site.ts";
 
 interface Props {
   title?: string;
   description?: string;
   /** Pages that shouldn't appear in search results (examples, 404). */
   noindex?: boolean;
+  /** Pages other than home get a solid header instead of one over the hero. */
+  inner?: boolean;
 }
 
-const { title, description = BRAND.description, noindex = false } = Astro.props;
+const { title, description = BRAND.description, noindex = false, inner = false } = Astro.props;
 const fullTitle = title ? `${title} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.tagline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
-const palette = paletteCss();
+const shareImage = new URL("/share.png", Astro.site).href;
+
+// Describes the studio to search engines as a professional service.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  name: BRAND.name,
+  url: Astro.site?.href,
+  description: BRAND.description,
+  areaServed: [{ "@type": "City", name: "Bengaluru" }, "Worldwide (remote)"],
+  address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
+};
 ---
 
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" class:list={{ inner }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content={PALETTE.bg} />
+    <meta name="theme-color" content="#eeeeeb" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={BRAND.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={shareImage} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin />
-    <style is:inline set:html={palette} />
+    {!noindex && Astro.url.pathname === "/" && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -39,5 +60,9 @@ const palette = paletteCss();
     <main id="main" tabindex="-1">
       <slot />
     </main>
+    <Footer />
+    <script>
+      import "../scripts/reveal.ts";
+    </script>
   </body>
 </html>

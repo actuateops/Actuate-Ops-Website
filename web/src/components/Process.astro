@@ -1,0 +1,158 @@
+---
+// How it works, as a scroll story: the steps on the left, and on wide screens
+// a pinned panel on the right that shows each step's artefact as you reach
+// it (scripts/process.ts). On narrow screens and without JavaScript each
+// artefact sits under its step. All artefact data is sample data.
+import SectionHead from "./SectionHead.astro";
+import { PROCESS } from "../data/home.ts";
+
+const mapSenders = ["40+ senders", "PDF", "Photo", "Forwarded thread", "Excel", "No subject", "Hindi + English", "“Same as last time”"];
+const laneRows: { step: string; lane: "software" | "ai" | "you" }[] = [
+  { step: "Receive the request", lane: "software" },
+  { step: "Pull out the details", lane: "ai" },
+  { step: "Check the customer", lane: "software" },
+  { step: "Look up the rate", lane: "software" },
+  { step: "Work out delivery", lane: "software" },
+  { step: "Spot the odd request", lane: "ai" },
+  { step: "Draft the quote", lane: "ai" },
+  { step: "Check the margin", lane: "software" },
+  { step: "Approve and send", lane: "you" },
+  { step: "Log it in the CRM", lane: "software" },
+];
+const trace = [
+  { t: "09:14:02", k: "ok", m: "email.read  quote request, 2 attachments" },
+  { t: "09:14:03", k: "ok", m: "extract  schema valid (pallets, route, date)" },
+  { t: "09:14:04", k: "warn", m: "rates.lookup  timeout, retry in 1s" },
+  { t: "09:14:05", k: "ok", m: "rates.lookup  ₹1,240 per pallet" },
+  { t: "09:14:05", k: "ok", m: "checkpoint saved  step 5 of 9" },
+  { t: "09:14:07", k: "ok", m: "draft.quote  ₹48,200" },
+  { t: "09:14:07", k: "hand", m: "over ₹25,000  sent to a person" },
+];
+const evalCells = Array.from({ length: 50 }, (_, i) => ([6, 13, 19, 31, 40].includes(i) ? "data" : [24, 35, 44, 48].includes(i) ? "record" : "pass"));
+const loop = PROCESS.loop;
+---
+
+<section class="section process" id="how" aria-labelledby="how-title" data-process>
+  <SectionHead id="how" index="03" eyebrow={PROCESS.eyebrow} title={PROCESS.title} body={PROCESS.body}>
+    <ol class="loop-line" aria-label="The loop">
+      {loop.map((s, i) => (
+        <li class:list={{ strong: i === 0 || i === 2 || i === 3 }}>{s}</li>
+      ))}
+      <li class="loop-back" aria-hidden="true">{PROCESS.loopNote} ↺</li>
+    </ol>
+  </SectionHead>
+
+  <div class="story">
+    <ol class="story-steps">
+      {PROCESS.steps.map((step, i) => (
+        <li class="story-step" data-step={i}>
+          <p class="story-stage"><span>{String(i + 1).padStart(2, "0")}</span>{step.stage}</p>
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+          <div class="story-inline" data-artefact-slot={i}></div>
+        </li>
+      ))}
+    </ol>
+
+    <div class="story-panel" data-story-panel>
+      <div class="story-frame">
+        <p class="story-frame-bar" aria-hidden="true"><i></i><i></i><i></i><span data-story-label>Sample</span></p>
+
+        <figure class="artefact" data-artefact="0">
+          <figcaption>What “an email arrives” really means <span class="sample-tag">Sample</span></figcaption>
+          <div class="art-map">
+            <p class="art-map-claim">“An email arrives”</p>
+            <ul class="art-map-real">
+              {mapSenders.map((s, i) => <li style={`--i:${i}`}>{s}</li>)}
+            </ul>
+            <p class="art-map-count"><b>23</b> exceptions found in two days of sitting with the team</p>
+          </div>
+        </figure>
+
+        <figure class="artefact" data-artefact="1">
+          <figcaption>Quote requests, step by step <span class="sample-tag">Sample</span></figcaption>
+          <ol class="art-lanes">
+            {laneRows.map((r, i) => (
+              <li class={`row-${r.lane}`} style={`--i:${i}`}>
+                <span class="art-lanes-n">{String(i + 1).padStart(2, "0")}</span>
+                <span>{r.step}</span>
+                <b class={`own own-${r.lane}`}>{r.lane === "software" ? "Software" : r.lane === "ai" ? "AI" : "You"}</b>
+              </li>
+            ))}
+          </ol>
+          <p class="art-foot"><b>3 of 10</b> steps need AI. One needs you.</p>
+        </figure>
+
+        <figure class="artefact" data-artefact="2">
+          <figcaption>Every step on the record <span class="sample-tag">Sample</span></figcaption>
+          <ol class="art-trace">
+            {trace.map((l, i) => (
+              <li class={`k-${l.k}`} style={`--i:${i}`}>
+                <time>{l.t}</time>
+                <span>{l.m}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="art-foot">Retried, checkpointed, and handed to a person where it should be.</p>
+        </figure>
+
+        <figure class="artefact" data-artefact="3">
+          <figcaption>Tested on 50 past quotes <span class="sample-tag">Sample</span></figcaption>
+          <div class="art-evals">
+            <p class="art-evals-big">41<span>/50</span></p>
+            <div class="art-evals-grid" role="img" aria-label="41 passed, 5 failed for missing data, 4 pulled the wrong record">
+              {evalCells.map((c, i) => <i class={c} style={`--i:${i}`}></i>)}
+            </div>
+            <ul class="art-evals-key">
+              <li><i class="pass"></i>Right</li>
+              <li><i class="data"></i>Missing data · 5</li>
+              <li><i class="record"></i>Wrong record · 4</li>
+            </ul>
+            <dl class="art-evals-cost">
+              <div><dt>Cost per quote</dt><dd>₹1.80</dd></div>
+              <div><dt>Time per quote</dt><dd>12 s</dd></div>
+            </dl>
+          </div>
+        </figure>
+
+        <figure class="artefact" data-artefact="4">
+          <figcaption>How much it does on its own</figcaption>
+          <div class="art-autonomy">
+            <label class="visually-hidden" for="autonomy">Independence level</label>
+            <input id="autonomy" type="range" min="0" max="2" step="1" value="0" list="autonomy-stops" aria-describedby="autonomy-now" data-autonomy />
+            <datalist id="autonomy-stops"><option value="0"></option><option value="1"></option><option value="2"></option></datalist>
+            <ol class="art-autonomy-stops" aria-hidden="true">
+              <li>Shadow</li>
+              <li>Assisted</li>
+              <li>Independent</li>
+            </ol>
+            <div class="art-autonomy-now" id="autonomy-now" aria-live="polite">
+              <p data-level="0"><b>Shadow.</b> It drafts every quote; your team sends their own and compares. Nothing leaves without a person.</p>
+              <p data-level="1" hidden><b>Assisted.</b> It drafts; a person approves each one with one click.</p>
+              <p data-level="2" hidden><b>Independent, within limits.</b> Routine quotes under ₹25,000 go out on their own. Anything unusual or larger still waits for a person.</p>
+            </div>
+          </div>
+          <p class="art-foot">Every level is logged, and there's always an off switch.</p>
+        </figure>
+
+        <figure class="artefact" data-artefact="5">
+          <figcaption>The loop runs again</figcaption>
+          <div class="art-loop">
+            <svg viewBox="0 0 260 260" aria-hidden="true" focusable="false">
+              <circle cx="130" cy="130" r="96" class="art-loop-ring"></circle>
+              <circle cx="130" cy="130" r="96" class="art-loop-run"></circle>
+            </svg>
+            <ol>
+              {loop.map((s, i) => <li style={`--a:${i * 60}deg`}>{s}</li>)}
+            </ol>
+            <p class="art-loop-next">Next bottleneck<b>Invoice matching</b></p>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/process.ts";
+</script>

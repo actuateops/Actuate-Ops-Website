@@ -19,9 +19,11 @@ import { fileURLToPath } from "node:url";
 const args = process.argv.slice(2);
 const base = args.find((a) => !a.startsWith("--")) ?? "http://localhost:4321";
 const reduced = args.includes("--reduced");
+const full = args.includes("--full");
 const wait = Number(args.find((a) => a.startsWith("--wait="))?.slice(7) ?? 2600);
 const pages = [
   { name: "home", path: "/" },
+  { name: "example", path: "/examples/distributor-quotes" },
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/no-such-page" },
 ];
@@ -142,6 +144,16 @@ try {
       })()`);
       const file = `${page.name}-${size.name}${reduced ? "-reduced" : ""}.png`;
       await cdp.shot(file);
+      // --full: scroll down a screen at a time, saving each screen.
+      if (full) {
+        const height = await cdp.eval<number>("document.documentElement.scrollHeight");
+        let n = 1;
+        for (let y = size.height; y < height && n < 40; y += size.height, n++) {
+          await cdp.eval(`window.scrollTo({ top: ${y}, behavior: "instant" })`);
+          await sleep(900);
+          await cdp.shot(file.replace(".png", `-${String(n).padStart(2, "0")}.png`));
+        }
+      }
 
       const errors = cdp.events
         .filter(

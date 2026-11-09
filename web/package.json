@@ -11,7 +11,12 @@
     "test": "vitest run",
     "budgets": "node scripts/check-budgets.ts",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "evals": "node evals/run.ts",
+    "flow": "node scripts/flow.ts",
+    "shoot": "node scripts/shoot.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "checks": "node scripts/check-budgets.ts && node scripts/check-pages.ts"
   },
   "dependencies": {
     "astro": "7.3.5"

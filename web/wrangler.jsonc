@@ -16,5 +16,28 @@
     // Serves src/pages/404.astro for unknown routes.
     "not_found_handling": "404-page"
   },
+  // Applications, rate limits and X-ray run logs. Not created on Cloudflare
+  // yet: the placeholder id works for local development only (wrangler dev
+  // keeps a local copy in .wrangler/). See DEPLOY.md before going live.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "suvriti-web",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers AI for the X-ray. It only runs when XRAY_LIVE is "1"; otherwise
+  // the X-ray returns a labelled sample. Calls always go to Cloudflare, even
+  // in local development.
+  "ai": { "binding": "AI" },
+  "vars": {
+    "XRAY_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "XRAY_DAILY_CAP": "40"
+  },
+  // Hourly: forget expired rate-limit buckets, old applications and run logs.
+  "triggers": { "crons": ["17 * * * *"] },
+  // Secrets (never in this file): SITE_SECRET, TURNSTILE_SECRET.
+  // Local values live in .dev.vars (git-ignored).
   "observability": { "enabled": true }
 }

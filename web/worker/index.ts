@@ -5,38 +5,41 @@
 // (`run_worker_first`). Anything else that reaches the Worker is handed back
 // to the static assets.
 //
-// The API endpoints (X-ray, founding-sprint applications) arrive in later
-// tasks; for now every /api/* path answers with a JSON 404.
+//   POST /api/xray   a first sketch of a workflow (worker/xray.ts)
+//   POST /api/apply  a founding-sprint application (worker/apply.ts)
 
-export interface Env {
+import { handleApply } from "./apply.ts";
+import { HttpError, json } from "./lib/http.ts";
+import { handleXray, type XrayEnv } from "./xray.ts";
+
+export { HttpError, json };
+
+export interface Env extends XrayEnv {
   ASSETS: Fetcher;
 }
 
-/** An error with an HTTP status and a message that is safe to show visitors. */
-export class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
+async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
+  switch (url.pathname) {
+    case "/api/xray":
+      return handleXray(req, env, url);
+    case "/api/apply":
+      return handleApply(req, env, url);
+    default:
+      throw new HttpError(404, `There's nothing at ${url.pathname}.`);
   }
 }
 
-// _headers only covers static files, so API responses carry their own.
-const API_HEADERS: Record<string, string> = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store",
-  "x-content-type-options": "nosniff",
-  "referrer-policy": "strict-origin-when-cross-origin",
-  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
-};
-
-export function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: API_HEADERS });
-}
-
-async function handleApi(_req: Request, _env: Env, url: URL): Promise<Response> {
-  throw new HttpError(404, `There's nothing at ${url.pathname}.`);
+/** Hourly clean-up: expired rate-limit rows, old applications and run logs. */
+export async function cleanUp(env: Env, now = Date.now()): Promise<void> {
+  const year = new Date(now - 365 * 86_400_000).toISOString();
+  const quarter = new Date(now - 90 * 86_400_000).toISOString();
+  const week = new Date(now - 7 * 86_400_000).toISOString().slice(0, 10);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM rate_limits WHERE expires_at < ?").bind(Math.floor(now / 1000)),
+    env.DB.prepare("DELETE FROM applications WHERE created_at < ?").bind(year),
+    env.DB.prepare("DELETE FROM xray_runs WHERE created_at < ?").bind(quarter),
+    env.DB.prepare("DELETE FROM usage_daily WHERE day < ?").bind(week),
+  ]);
 }
 
 export default {
@@ -46,11 +49,14 @@ export default {
       try {
         return await handleApi(req, env, url);
       } catch (err) {
-        if (err instanceof HttpError) return json({ error: err.message }, err.status);
+        if (err instanceof HttpError) return json({ error: err.message, field: err.field ?? null }, err.status);
         console.error(err);
         return json({ error: "Something went wrong on our side. Please try again." }, 500);
       }
     }
     return env.ASSETS.fetch(req);
+  },
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(cleanUp(env));
   },
 } satisfies ExportedHandler<Env>;

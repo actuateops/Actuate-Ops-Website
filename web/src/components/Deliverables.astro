@@ -1,0 +1,78 @@
+---
+// What you get: five documents, and the same result explained two ways.
+import SectionHead from "./SectionHead.astro";
+import { DELIVERABLES } from "../data/home.ts";
+
+const icons = ["map", "arch", "eval", "control", "case"];
+---
+
+<section class="section deliverables" id="deliverables" aria-labelledby="deliverables-title">
+  <SectionHead id="deliverables" index="04" eyebrow={DELIVERABLES.eyebrow} title={DELIVERABLES.title} body={DELIVERABLES.body} />
+
+  <ol class="docs">
+    {DELIVERABLES.items.map((d, i) => (
+      <li class="doc" data-reveal style={`--i:${i}`}>
+        <span class={`doc-icon doc-${icons[i]}`} aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="doc-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        <h3>{d.title}</h3>
+        <p>{d.body}</p>
+      </li>
+    ))}
+  </ol>
+
+  <div class="twice" data-reveal data-tabs>
+    <div class="twice-intro">
+      <p class="section-eyebrow">One result, two audiences <span class="sample-tag">Sample</span></p>
+      <div class="twice-tabs" role="tablist" aria-label="Explain it to">
+        <button type="button" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="true">For your board</button>
+        <button type="button" role="tab" id="tab-eng" aria-controls="panel-eng" aria-selected="false" tabindex="-1">For your engineers</button>
+      </div>
+    </div>
+    <div class="twice-panel" role="tabpanel" id="panel-board" aria-labelledby="tab-board" tabindex="0">
+      <p class="twice-lead">Quotes now go out in about 12 minutes instead of 4 hours.</p>
+      <ul>
+        <li>A person still approves every quote over ₹25,000.</li>
+        <li>Tested on 50 past quotes: 41 right first time. The other 9 went to a person, as designed.</li>
+        <li>Costs about ₹1.80 a quote. Saves roughly 30 staff hours a week.</li>
+        <li>Main risk: unusual routes. They're flagged, never guessed.</li>
+      </ul>
+    </div>
+    <div class="twice-panel" role="tabpanel" id="panel-eng" aria-labelledby="tab-eng" tabindex="0" hidden>
+      <p class="twice-lead">Mailbox webhook → rules parser → model extraction to a JSON schema → rate engine → draft → approval queue.</p>
+      <ul>
+        <li>Every model response is schema-validated; one retry with the errors, then escalation.</li>
+        <li>Checkpoint after each step; idempotent resume keyed on the message ID.</li>
+        <li>Golden set of 50 hand-labelled quotes; failure taxonomy: missing data 5, wrong record 4.</li>
+        <li>Small model for extraction, larger only for drafting; full trace per run.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Tabs with arrow-key support (the ARIA tabs pattern).
+  for (const root of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement, focus = true) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute("aria-controls")!);
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (e.key === "Home") select(tabs[0]!);
+        else if (e.key === "End") select(tabs[tabs.length - 1]!);
+        else if (step) select(tabs[(i + step + tabs.length) % tabs.length]!);
+        else return;
+        e.preventDefault();
+      });
+    });
+  }
+</script>

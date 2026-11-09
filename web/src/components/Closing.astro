@@ -1,0 +1,17 @@
+---
+import { BRAND } from "../data/site.ts";
+import { CLOSING } from "../data/home.ts";
+---
+
+<section class="closing" aria-labelledby="closing-title">
+  <div class="closing-grid" aria-hidden="true"></div>
+  <div class="closing-inner" data-reveal>
+    <h2 id="closing-title">{CLOSING.title}</h2>
+    <p>{CLOSING.body}</p>
+    <div class="hero-actions">
+      <a class="btn btn-accent" href="/#xray">X-ray a workflow <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-on-dark" href="/#apply">Apply for a founding sprint</a>
+    </div>
+    <p class="closing-where">{BRAND.where}</p>
+  </div>
+</section>

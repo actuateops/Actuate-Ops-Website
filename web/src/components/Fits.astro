@@ -1,0 +1,18 @@
+---
+import SectionHead from "./SectionHead.astro";
+import { FITS } from "../data/home.ts";
+---
+
+<section class="section fits" id="fits" aria-labelledby="fits-title">
+  <SectionHead id="fits" index="07" eyebrow={FITS.eyebrow} title={FITS.title} />
+  <ul class="fit-grid">
+    {FITS.items.map((f, i) => (
+      <li class="fit" data-reveal style={`--i:${i}`}>
+        <h3>{f.area}</h3>
+        <ul>
+          {f.examples.map((e) => <li>{e}</li>)}
+        </ul>
+      </li>
+    ))}
+  </ul>
+</section>

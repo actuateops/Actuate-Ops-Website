@@ -1,0 +1,72 @@
+---
+// The living inbox: a sample morning's messages that visitors sort into
+// plain software, AI or a person, then compare with how we'd sort them.
+// Without JavaScript the messages are shown already sorted, with reasons.
+import SectionHead from "./SectionHead.astro";
+import { INBOX, LANES, type Lane } from "../data/home.ts";
+
+const lanes = Object.keys(LANES) as Lane[];
+---
+
+<section class="section inbox" id="inbox" aria-labelledby="inbox-title" data-inbox>
+  <SectionHead id="inbox" index="02" eyebrow={INBOX.eyebrow} title={INBOX.title} body={INBOX.body} />
+
+  <div class="inbox-board" data-reveal>
+    <div class="inbox-bar">
+      <p class="inbox-label"><span class="sample-tag">{INBOX.sample}</span> <span data-inbox-left>{INBOX.items.length} messages</span></p>
+      <p class="inbox-score" role="status" aria-live="polite" data-inbox-score></p>
+      <div class="inbox-tools">
+        <button class="btn btn-small" type="button" data-inbox-sort>Sort the rest our way</button>
+        <button class="btn btn-small btn-quiet" type="button" data-inbox-reset hidden>Start again</button>
+      </div>
+    </div>
+
+    <div class="inbox-stream" data-inbox-stream>
+      <h3 class="visually-hidden">Messages to sort</h3>
+      <ul class="inbox-list" data-inbox-queue></ul>
+    </div>
+
+    <div class="inbox-lanes">
+      {lanes.map((lane) => (
+        <section class={`lane lane-${lane}`} aria-labelledby={`lane-${lane}`}>
+          <header class="lane-head">
+            <h3 id={`lane-${lane}`}><span class={`own own-${lane}`}>{LANES[lane].short}</span> {LANES[lane].label}</h3>
+            <p>{LANES[lane].note}</p>
+          </header>
+          <ul class="inbox-list" data-lane={lane}>
+            {INBOX.items.filter((item) => item.lane === lane).map((item) => (
+              <li class="mail is-placed is-match" data-mail={item.id}>
+                <p class="mail-from">{item.from}</p>
+                <p class="mail-subject">{item.subject}</p>
+                <p class="mail-detail">{item.detail}</p>
+                <p class="mail-why">{item.why}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+    <div class="inbox-chips" aria-hidden="true" data-inbox-chips></div>
+  </div>
+
+  <template data-inbox-template>
+    <li class="mail" data-mail="">
+      <p class="mail-from"></p>
+      <p class="mail-subject"></p>
+      <p class="mail-detail"></p>
+      <div class="mail-actions" role="group">
+        {lanes.map((lane) => (
+          <button type="button" class={`mail-pick pick-${lane}`} data-pick={lane}>{LANES[lane].short}</button>
+        ))}
+      </div>
+      <p class="mail-verdict"></p>
+      <p class="mail-why"></p>
+      <button type="button" class="mail-approve" data-approve hidden>Approve</button>
+    </li>
+  </template>
+  <script type="application/json" data-inbox-data set:html={JSON.stringify({ items: INBOX.items, lanes: LANES })} />
+</section>
+
+<script>
+  import "../scripts/inbox.ts";
+</script>

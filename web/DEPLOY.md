@@ -1,43 +1,78 @@
 # Deploying suvriti.com
 
-Status (9 Nov 2026): not deployed yet. The Worker `suvriti-web` hasn't been
-created, there's no GitHub repository, and suvriti.com isn't registered.
+Status (9 Nov 2026): local only, by choice. Nothing is created on Cloudflare
+yet: no Worker, no D1 database, no Turnstile site, no AI Gateway, no build
+trigger, and suvriti.com isn't registered.
+
+Local development does open one connection to Cloudflare: Workers AI
+bindings always run remotely, so `wrangler dev` starts a remote session for
+the `AI` binding on the logged-in account. It makes no AI calls unless
+`XRAY_LIVE="1"` in `.dev.vars`.
 
 ## How it will run
 
 - Cloudflare Worker `suvriti-web` with static assets from `dist/`
   (`wrangler.jsonc`). Pages are served without running code; the Worker
-  handles `/api/*` only.
-- Deploy on push: Cloudflare Workers Builds (Cloudflare's built-in GitHub
-  integration) watches `main`. No GitHub Actions, no secrets in the repository.
+  handles `/api/xray` and `/api/apply` only.
+- D1 database `suvriti-web`: applications (kept 12 months), hashed rate-limit
+  buckets (2 hours), X-ray run logs without visitor text (90 days), and a
+  daily X-ray counter. An hourly cron deletes old rows.
+- Deploy on push: Cloudflare Workers Builds (Cloudflare's GitHub integration)
+  watches `main`. No GitHub Actions and no secrets in the repository.
   - Root directory: repository root
   - Build command: `cd web && npm install && npm run build`
-  - Deploy command: `cd web && npx wrangler deploy`. Once the D1 database
-    arrives (founding-sprint applications), this becomes
-    `cd web && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`,
-    so migrations run as part of every deploy.
+  - Deploy command: `cd web && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
+    (migrations run on every deploy, before the new code goes live)
   - Watch paths: `web/*`
   - A commit that fails `npm run build` (type checks included) doesn't
     deploy; the live site keeps its last good version.
-- Until the domain exists, the site lives at
-  `https://suvriti-web.<account>.workers.dev`, which `public/_headers` keeps
-  out of search results.
 
-## One-time setup (to do)
+## Going live, step by step
 
-1. Create a GitHub repository for this folder and push `main`.
-2. In Cloudflare, go to Workers & Pages, then Create, then Import a
-   repository. Pick the repository and fill in the settings above. Workers
-   Builds can also be created through the Cloudflare API.
-3. Check the workers.dev address, then the security headers:
-   `curl -sI https://suvriti-web.<account>.workers.dev/`.
-4. Later: register suvriti.com, add it under Domains & Routes, and redirect
-   www to the bare domain.
+1. **GitHub**: create a repository for this folder and push `main`.
+2. **D1**: `npx wrangler d1 create suvriti-web`, then put the printed
+   `database_id` into `wrangler.jsonc` (it's a placeholder now). The first
+   deploy applies `migrations/`.
+3. **Turnstile**: create a widget for the site's hostnames in the Cloudflare
+   dashboard. Then:
+   - set the site key as `PUBLIC_TURNSTILE_SITEKEY` in the Workers Builds
+     build variables (it's baked into the pages)
+   - `npx wrangler secret put TURNSTILE_SECRET`
+4. **Rate-limit key**: `npx wrangler secret put SITE_SECRET` with a long
+   random value.
+5. **X-ray model**: after running the evals (below) and choosing a model, set
+   `XRAY_LIVE` to `"1"` under `vars` in `wrangler.jsonc`. Optional: create an
+   AI Gateway with request and response bodies not logged, and set its id as
+   `XRAY_GATEWAY`. Over Workers AI's free daily allowance this needs the
+   Workers Paid plan. `XRAY_DAILY_CAP` (40) limits model calls per day; after
+   that, visitors see a labelled sample.
+6. **Workers Builds**: Workers & Pages, then Create, then Import a
+   repository. Use the settings above.
+7. **Check** the workers.dev address. It's kept out of search results by
+   `public/_headers`. If forms should work there, add it to
+   `ALLOWED_ORIGINS`.
+8. **Domain**: register suvriti.com, add it under Domains & Routes, and
+   redirect www to the bare domain. Add the domain to the Turnstile widget.
+9. **Email alerts** (later): Email Routing plus a `send_email` binding, so
+   each application also reaches your inbox. Today, applications are read
+   with `npx wrangler d1 execute DB --remote --command "SELECT * FROM applications ORDER BY created_at DESC"`.
+
+## X-ray evals
+
+Before switching the model on, measure it:
+
+1. In `.dev.vars` set `XRAY_LIVE="1"` and `DEV_BYPASS="1"` (the bypass only
+   works on localhost).
+2. `npm run preview`, then in another terminal `npm run evals`.
+3. Read `evals/report.md`: pass count, failures by cause, timing. Each run
+   makes about 25 to 50 Workers AI calls. Set both values back to `"0"`
+   afterwards.
 
 ## Rolling back
 
 Cloudflare dashboard, then Workers & Pages, then suvriti-web, then
-Deployments. Promote an earlier version. Build logs are there too.
+Deployments: promote an earlier version. D1 Time Travel restores the
+database to any minute in the last 30 days.
 
 ## Manual deploy (only if a push can't be used)
 

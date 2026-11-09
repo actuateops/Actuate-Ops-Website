@@ -1,0 +1,22 @@
+---
+import SectionHead from "./SectionHead.astro";
+import { EDGE } from "../data/home.ts";
+---
+
+<section class="section edge" id="edge" aria-labelledby="edge-title">
+  <div class="edge-grid">
+    <SectionHead id="edge" index="01" eyebrow={EDGE.eyebrow} title={EDGE.title} />
+    <div class="edge-copy" data-reveal>
+      {EDGE.body.map((p) => <p>{p}</p>)}
+    </div>
+  </div>
+  <ol class="principles">
+    {EDGE.principles.map((p, i) => (
+      <li class="principle" data-reveal style={`--i:${i}`}>
+        <span class="principle-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        <h3>{p.title}</h3>
+        <p>{p.body}</p>
+      </li>
+    ))}
+  </ol>
+</section>

@@ -1,35 +1,32 @@
 ---
 import Base from "../layouts/Base.astro";
 import Hero from "../components/Hero.astro";
+import Edge from "../components/Edge.astro";
+import Inbox from "../components/Inbox.astro";
+import Process from "../components/Process.astro";
+import Deliverables from "../components/Deliverables.astro";
+import Engagement from "../components/Engagement.astro";
+import Build from "../components/Build.astro";
+import Fits from "../components/Fits.astro";
+import Examples from "../components/Examples.astro";
+import XRay from "../components/XRay.astro";
+import Faq from "../components/Faq.astro";
+import Apply from "../components/Apply.astro";
+import Closing from "../components/Closing.astro";
 ---
 
 <Base>
   <Hero />
-
-  <!-- The sections below are placeholders so every link has somewhere to land.
-       They are replaced section by section in the next tasks. -->
-  <section class="soon" id="how" aria-labelledby="how-title">
-    <h2 id="how-title">How it works, in five steps</h2>
-    <ol class="soon-list">
-      <li><span class="n">01</span><h3>Sit with the work</h3><p>We watch how the work really happens, exceptions and all.</p></li>
-      <li><span class="n">02</span><h3>Decide where AI belongs</h3><p>Each step marked as plain software, AI or a person, and what not to automate.</p></li>
-      <li><span class="n">03</span><h3>Prove it on past work</h3><p>A test report on your own old emails, invoices or orders.</p></li>
-      <li><span class="n">04</span><h3>Build into your tools</h3><p>It runs alongside your team first and earns its independence.</p></li>
-      <li><span class="n">05</span><h3>Run the loop</h3><p>Monthly results on revenue, cost and risk, then the next workflow.</p></li>
-    </ol>
-  </section>
-
-  <section class="soon" aria-label="Coming soon">
-    <ol class="soon-list">
-      <li id="examples"><h3>Example projects</h3><p>Four illustrative projects are being written.</p></li>
-      <li id="xray"><h3>X-ray a workflow</h3><p>Describe one task and see where AI belongs. Coming soon.</p></li>
-      <li id="sprint"><h3>Founding sprints</h3><p>Applications open soon.</p></li>
-      <li id="book"><h3>Book a call</h3><p>The booking page opens soon.</p></li>
-    </ol>
-  </section>
-
-  <footer class="site-foot">
-    <span>© {new Date().getFullYear()} Suvriti</span>
-    <a href="/privacy">Privacy</a>
-  </footer>
+  <Edge />
+  <Inbox />
+  <Process />
+  <Deliverables />
+  <Engagement />
+  <Build />
+  <Fits />
+  <Examples />
+  <XRay />
+  <Faq />
+  <Apply />
+  <Closing />
 </Base>

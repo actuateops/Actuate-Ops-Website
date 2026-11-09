@@ -2,15 +2,44 @@
 import Base from "../layouts/Base.astro";
 ---
 
-<Base title="Privacy" description="What suvriti.com keeps about visitors, and why.">
-  <section class="soon prose-page">
-    <h2>Privacy</h2>
+<Base title="Privacy" description="What suvriti.com keeps about visitors, for how long, and why." inner>
+  <section class="prose-page">
+    <p class="section-eyebrow">Privacy</p>
+    <h1>What we keep, and why.</h1>
     <div class="prose">
-      <p>This site sets no cookies and uses no analytics or tracking.</p>
+      <h2>Browsing</h2>
       <p>
-        Forms and the workflow X-ray are not live yet. When they are, this page will say exactly what is kept, for how
-        long, and why.
+        This site sets no cookies and uses no analytics or tracking. Fonts and scripts come from this site. The one
+        exception is Cloudflare Turnstile, the spam check described below, which loads only when you start using a form.
       </p>
+      <p>
+        If you make an X-ray, your browser keeps it until you close the tab (session storage) so you can attach it to an
+        application. It doesn't leave your device unless you send the form.
+      </p>
+
+      <h2>The workflow X-ray</h2>
+      <p>
+        What you type is sent to an AI model (Workers AI, run by Cloudflare) to make the sketch, and is then discarded. We
+        don't store it. We keep a short record of each run for 90 days: when it happened, which model answered, how long it
+        took and whether the answer passed our checks. That record contains nothing you typed.
+      </p>
+
+      <h2>Applications</h2>
+      <p>
+        When you apply for a founding sprint we keep what you send (your name, email, business, city, team size, the task
+        you describe, your note and any X-ray you attach) so we can reply and plan the work. We keep it for 12 months, then
+        delete it automatically. Email us to have it deleted sooner.
+      </p>
+
+      <h2>Spam protection</h2>
+      <p>
+        The forms use Cloudflare Turnstile to keep bots out. It loads only when you start using a form. To limit how often
+        a form can be sent, we count requests per hour using a scrambled code made from your connection's address. The code
+        changes every day, can't be turned back into the address, and is deleted after two hours.
+      </p>
+
+      <h2>Where it's kept</h2>
+      <p>Everything is stored and processed on Cloudflare's network. We don't sell or share it.</p>
     </div>
   </section>
 </Base>

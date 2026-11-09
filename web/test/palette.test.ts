@@ -1,6 +1,16 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/lib/contrast.ts";
-import { PALETTE as p, paletteCss } from "../src/lib/palette.ts";
+
+// The colours live in src/styles/tokens.css; read them from there so the
+// test always checks what the site actually uses.
+const css = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
+const tokens = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1]!, m[2]!]));
+const t = (name: string) => {
+  const v = tokens[name];
+  if (!v) throw new Error(`Missing token --${name}`);
+  return v;
+};
 
 describe("contrast", () => {
   it("matches known WCAG values", () => {
@@ -12,28 +22,30 @@ describe("contrast", () => {
   });
 });
 
-describe("palette meets WCAG 2.2 AA", () => {
-  it("text", () => {
-    expect(contrast(p.ink, p.bg)).toBeGreaterThanOrEqual(7);
-    expect(contrast(p.ink, p.surface)).toBeGreaterThanOrEqual(7);
-    expect(contrast(p.body, p.bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.body, p.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.muted, p.bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.muted, p.bg2)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.muted, p.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.accentText, p.bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.accentText, p.bg2)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5);
+describe("tokens meet WCAG 2.2 AA", () => {
+  const backgrounds = ["bg", "bg2", "surface"];
+  it("headlines reach 7:1 on every background", () => {
+    for (const b of backgrounds) expect(contrast(t("ink"), t(b))).toBeGreaterThanOrEqual(7);
   });
-  it("controls and focus", () => {
-    expect(contrast(p.control, p.bg)).toBeGreaterThanOrEqual(3);
-    expect(contrast(p.ring, p.bg)).toBeGreaterThanOrEqual(3);
-    expect(contrast(p.ring, p.surface)).toBeGreaterThanOrEqual(3);
+  it("running text, labels and accent text reach 4.5:1 on every background", () => {
+    for (const b of backgrounds) {
+      for (const fg of ["body", "muted", "accent-text"]) {
+        expect(contrast(t(fg), t(b)), `${fg} on ${b}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
-  it("becomes CSS custom properties", () => {
-    const css = paletteCss();
-    expect(css.startsWith(":root{color-scheme:light;")).toBe(true);
-    expect(css).toContain("--on-accent:#121212;");
-    expect(css).toContain("--accent-text:#b83a0b;");
+  it("text on fills reaches 4.5:1", () => {
+    expect(contrast(t("on-accent"), t("accent"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t("lane-sw-ink"), t("lane-sw"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t("lane-ai-ink"), t("lane-ai"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t("lane-you-ink"), t("lane-you"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t("on-night"), t("night"))).toBeGreaterThanOrEqual(7);
+    expect(contrast(t("on-night-muted"), t("night"))).toBeGreaterThanOrEqual(4.5);
+  });
+  it("controls and focus rings reach 3:1", () => {
+    for (const b of backgrounds) {
+      expect(contrast(t("control"), t(b)), `control on ${b}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(t("ring"), t(b)), `ring on ${b}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });

@@ -1,0 +1,33 @@
+---
+import { getCollection } from "astro:content";
+import SectionHead from "./SectionHead.astro";
+import { EXAMPLES } from "../data/home.ts";
+
+const entries = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<section class="section examples" id="examples" aria-labelledby="examples-title">
+  <SectionHead id="examples" index="08" eyebrow={EXAMPLES.eyebrow} title={EXAMPLES.title} body={EXAMPLES.note} />
+  <ul class="example-grid">
+    {entries.map((e, i) => {
+      const lanes = e.data.steps.map((s) => s.owner);
+      return (
+        <li class="example-card" data-reveal style={`--i:${i}`}>
+          <a href={`/examples/${e.id}`}>
+            <p class="example-meta">
+              {e.data.kind === "example" && <span class="sample-tag">Example</span>}
+              <span>{e.data.sector} · {e.data.city}</span>
+            </p>
+            <h3>{e.data.title}</h3>
+            <p class="example-summary">{e.data.summary}</p>
+            <p class="example-figure"><b>{e.data.headline.value}</b> {e.data.headline.label}<span class="visually-hidden"> (illustrative)</span></p>
+            <ol class="example-lanes" aria-label={`${lanes.length} steps: ${lanes.filter((l) => l === "ai").length} AI, ${lanes.filter((l) => l === "you").length} for a person, the rest plain software`}>
+              {lanes.map((l) => <li class={`dot-${l}`}></li>)}
+            </ol>
+            <span class="example-more">Read the example <span aria-hidden="true">→</span></span>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+</section>

@@ -1,6 +1,7 @@
 /* Shared structure: reset, type, buttons, masthead, hero skeleton and simple
    pages. Colours come from the palette custom properties generated from
-   lib/palette.ts; the hero's own look lives in styles/hero.css. */
+   styles/tokens.css; the hero is in hero.css and the other sections in
+   sections.css. */
 
 *,
 *::before,
@@ -70,6 +71,11 @@ a {
 
 main:focus {
   outline: none;
+}
+
+/* The hidden attribute always wins over display rules. */
+[hidden] {
+  display: none !important;
 }
 
 .visually-hidden {
@@ -315,60 +321,6 @@ main:focus {
   vertical-align: 1px;
 }
 
-/* ---------- Sections that are still being built ---------- */
-.soon {
-  padding: clamp(64px, 10vw, 140px) var(--page-x);
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  color: var(--body);
-}
-.soon h2 {
-  max-width: 30ch;
-  color: var(--ink);
-  font: 400 clamp(1.8rem, 1.2rem + 2.2vw, 3rem)/1.08 var(--font-display);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.soon-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 28px;
-  margin: 48px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.soon-list li {
-  padding-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-}
-.soon-list h3 {
-  margin-bottom: 6px;
-  color: var(--ink);
-  font: 500 1rem/1.3 var(--font-body);
-}
-.soon-list .n {
-  display: block;
-  margin-bottom: 10px;
-  font: 500 0.74rem/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  color: var(--accent-text);
-}
-.soon-list p {
-  font-size: 0.95rem;
-}
-.site-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 28px var(--page-x) 96px;
-  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-.site-foot a {
-  color: var(--body);
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -382,19 +334,3 @@ main:focus {
   }
 }
 
-/* ---------- Simple text pages (privacy, 404) ---------- */
-.prose-page {
-  min-height: 70svh;
-  padding-top: calc(var(--header-h) + clamp(48px, 8vw, 120px));
-  border-top: 0;
-}
-.prose {
-  max-width: 38rem;
-  margin-top: 28px;
-}
-.prose p + p {
-  margin-top: 1em;
-}
-.prose a {
-  color: var(--accent-text);
-}

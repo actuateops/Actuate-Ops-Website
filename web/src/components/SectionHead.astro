@@ -1,0 +1,21 @@
+---
+// The opening of a home page section: a numbered monospace label, a wide
+// headline and an optional introduction.
+interface Props {
+  id: string;
+  index: string;
+  eyebrow: string;
+  title: string;
+  body?: string;
+  /** Centre the head instead of aligning it left. */
+  center?: boolean;
+}
+const { id, index, eyebrow, title, body, center = false } = Astro.props;
+---
+
+<div class:list={["section-head", { "is-center": center }]} data-reveal>
+  <p class="section-eyebrow"><span class="section-index">{index}</span>{eyebrow}</p>
+  <h2 id={`${id}-title`} class="section-title">{title}</h2>
+  {body && <p class="section-body">{body}</p>}
+  <slot />
+</div>

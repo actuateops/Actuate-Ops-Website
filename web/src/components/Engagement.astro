@@ -1,0 +1,63 @@
+---
+// Engagement: the Sprint, the 30-day pilot as a timeline with weekly
+// checkpoints, and what happens after.
+import SectionHead from "./SectionHead.astro";
+import { ENGAGEMENT } from "../data/home.ts";
+
+const { sprint, pilot } = ENGAGEMENT;
+const days = Array.from({ length: 30 }, (_, i) => i + 1);
+const weekOf = (d: number) => (d <= 7 ? 0 : d <= 14 ? 1 : d <= 21 ? 2 : 3);
+---
+
+<section class="section engage" id="engage" aria-labelledby="engage-title">
+  <SectionHead id="engage" index="05" eyebrow={ENGAGEMENT.eyebrow} title={ENGAGEMENT.title} body={ENGAGEMENT.body} />
+
+  <div class="engage-grid">
+    <article class="sprint-card" data-reveal>
+      <p class="card-kicker"><span>{sprint.when}</span><span class="pill-accent">{sprint.founding}</span></p>
+      <h3>{sprint.label}</h3>
+      <p>{sprint.body}</p>
+      <p class="gives-label">You leave with</p>
+      <ul class="gives">
+        {sprint.gives.map((g) => <li>{g}</li>)}
+      </ul>
+      <a class="btn btn-primary" href="/#apply">Apply for a founding sprint <span class="arrow" aria-hidden="true">→</span></a>
+    </article>
+
+    <article class="pilot-card" data-reveal>
+      <p class="card-kicker"><span>{pilot.when}</span><span>After the Sprint</span></p>
+      <h3>{pilot.label}</h3>
+      <p>{pilot.body}</p>
+
+      <div class="timeline" aria-hidden="true">
+        {days.map((d) => (
+          <i class:list={[`w${weekOf(d)}`, { check: [7, 14, 21, 30].includes(d) }]} style={`--d:${d}`}>{[1, 7, 14, 21, 30].includes(d) ? d : ""}</i>
+        ))}
+      </div>
+
+      <ol class="weeks">
+        {pilot.weeks.map((w, i) => (
+          <li class={`week w${i}`}>
+            <p class="week-days">{w.days}</p>
+            <h4>{w.title}</h4>
+            <p><span class="week-check">{w.check} checkpoint.</span> {w.gives}</p>
+          </li>
+        ))}
+      </ol>
+    </article>
+  </div>
+
+  <ol class="after" data-reveal>
+    {ENGAGEMENT.after.map((a, i) => (
+      <li>
+        <span class="after-n" aria-hidden="true">{i === 0 ? "Then" : "Every month"}</span>
+        <h3>{a.label}</h3>
+        <p>{a.body}</p>
+      </li>
+    ))}
+    <li class="after-price">
+      <span class="after-n" aria-hidden="true">Pricing</span>
+      <p>{ENGAGEMENT.pricing}</p>
+    </li>
+  </ol>
+</section>

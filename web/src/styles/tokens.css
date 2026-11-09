@@ -1,0 +1,44 @@
+/* Design tokens. The colours here are the single source of truth;
+   test/palette.test.ts reads this file and checks WCAG 2.2 AA contrast
+   (text 4.5:1, headlines 7:1, controls and focus 3:1). Measured:
+   ink on bg 16.1, body 9.8, muted 5.8, accent text 4.95, text on accent 6.0,
+   control 3.2. */
+
+:root {
+  color-scheme: light;
+
+  /* Page background (also the browser chrome colour in Base.astro). */
+  --bg: #eeeeeb;
+  /* Second background tone for panels and bands. */
+  --bg2: #f6f6f4;
+  /* Raised cards. */
+  --surface: #ffffff;
+  /* Headlines. */
+  --ink: #121212;
+  /* Running text. */
+  --body: #3a3a38;
+  /* Labels and secondary text. */
+  --muted: #5c5c59;
+  /* Fill colour for highlights. */
+  --accent: #ff5b1f;
+  /* Text on an accent fill. */
+  --on-accent: #121212;
+  /* Accent used as text (links, emphasis). */
+  --accent-text: #b83a0b;
+  /* Borders of controls (inputs, outlined buttons). */
+  --control: #858581;
+  /* Focus ring. */
+  --ring: #b83a0b;
+  /* Dark band (the closing call to action, the footer). */
+  --night: #121212;
+  --on-night: #f6f6f4;
+  --on-night-muted: #a8a8a3;
+
+  /* Lane colours used across the site: plain software, AI, a person. */
+  --lane-sw: #ececea;
+  --lane-sw-ink: #3a3a38;
+  --lane-ai: #ffe1d3;
+  --lane-ai-ink: #8a2a06;
+  --lane-you: #ff5b1f;
+  --lane-you-ink: #121212;
+}

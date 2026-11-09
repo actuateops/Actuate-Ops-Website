@@ -1,0 +1,24 @@
+---
+import Mark from "./Mark.astro";
+import { BRAND, CONTACT, NAV } from "../data/site.ts";
+const year = new Date().getFullYear();
+---
+
+<footer class="site-foot">
+  <div class="foot-brand">
+    <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
+      <Mark class="brand-mark" />
+      <span class="brand-name">{BRAND.name}</span>
+    </a>
+    <p>{BRAND.tagline}.</p>
+    <p class="foot-where">{BRAND.where}</p>
+  </div>
+  <nav class="foot-nav" aria-label="Footer">
+    <ul>
+      {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      <li><a href={CONTACT.href}>{CONTACT.label}</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+    </ul>
+  </nav>
+  <p class="foot-small">© {year} {BRAND.name}. The example projects on this site are illustrative, not client work.</p>
+</footer>

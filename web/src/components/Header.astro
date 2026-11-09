@@ -1,6 +1,6 @@
 ---
 import Mark from "./Mark.astro";
-import { BOOKING_URL, BRAND, NAV } from "../data/copy.ts";
+import { BRAND, CONTACT, NAV } from "../data/site.ts";
 ---
 
 <header class="masthead">
@@ -17,5 +17,32 @@ import { BOOKING_URL, BRAND, NAV } from "../data/copy.ts";
       ))}
     </ul>
   </nav>
-  <a class="btn btn-ghost masthead-cta" href={BOOKING_URL}>Book a call</a>
+  <div class="masthead-end">
+    <a class="btn masthead-cta" href={CONTACT.href}>{CONTACT.label}</a>
+    <button class="menu-toggle" type="button" popovertarget="menu" aria-label="Menu">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+  </div>
+  <!-- The phone menu: a native popover, so Esc and outside taps close it. -->
+  <div id="menu" class="menu" popover>
+    <nav aria-label="Main">
+      <ul>
+        {NAV.map((item) => (
+          <li>
+            <a href={item.href} data-menu-link>{item.label}</a>
+          </li>
+        ))}
+        <li><a href={CONTACT.href} data-menu-link>{CONTACT.label}</a></li>
+      </ul>
+    </nav>
+  </div>
 </header>
+
+<script>
+  // Close the phone menu after choosing a section.
+  const menu = document.getElementById("menu");
+  for (const link of document.querySelectorAll("[data-menu-link]")) {
+    link.addEventListener("click", () => menu?.hidePopover?.());
+  }
+</script>
