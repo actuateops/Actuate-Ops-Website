@@ -2745,9 +2745,17 @@ button.week[aria-selected="true"] .week-days {
   top: 96px;
   margin: 0;
 }
+/* The portrait source is 338px square; capping the width keeps it from
+   being stretched much past its natural size. */
+.about-portrait {
+  max-width: 380px;
+}
 .about-portrait img {
+  display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
   border-radius: 28px;
   box-shadow: 0 40px 80px -50px rgb(0 0 0 / 0.55);
 }

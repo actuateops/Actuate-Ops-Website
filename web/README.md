@@ -16,7 +16,7 @@ type and Geist Mono for small labels.
 | How it works | `Process` | Scroll story: audit, decide, build, test, deploy, loop, with a pinned artefact per step and an autonomy slider |
 | What you get | `Deliverables` | The five documents, and one result explained for a board and for engineers (tabs) |
 | Ways to work | `Ways` | The two-week Sprint, then the 30-day pilot; week tabs show what each week adds to the build |
-| About | `About` | The founder, an illustrated portrait (`public/images/founder.svg`) and direct contact |
+| About | `About` | The founder, an illustrated portrait (`public/images/founder.webp`) and direct contact |
 | X-ray | `XRay` | "Coming soon" with a worked example while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`; set it to `true` to show the live form (`POST /api/xray`) |
 | Questions | `Faq` | FAQ |
 | Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`) |
