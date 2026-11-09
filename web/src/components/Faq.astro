@@ -5,7 +5,7 @@ import { FAQ } from "../data/home.ts";
 
 <section class="section faq" id="faq" aria-labelledby="faq-title">
   <div class="faq-grid">
-    <SectionHead id="faq" index="10" eyebrow={FAQ.eyebrow} title={FAQ.title} />
+    <SectionHead id="faq" eyebrow={FAQ.eyebrow} title={FAQ.title} />
     <div class="faq-list" data-reveal>
       {FAQ.items.map((item) => (
         <details class="faq-item" name="faq">

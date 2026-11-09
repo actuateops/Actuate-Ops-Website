@@ -10,15 +10,20 @@ const year = new Date().getFullYear();
       <Mark class="brand-mark" />
       <span class="brand-name">{BRAND.name}</span>
     </a>
-    <p>{BRAND.tagline}.</p>
+    <p>{BRAND.tagline}. {BRAND.meaning}</p>
+    <p class="foot-contact">
+      <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
+      <span>{BRAND.city}</span>
+    </p>
     <p class="foot-where">{BRAND.where}</p>
   </div>
   <nav class="foot-nav" aria-label="Footer">
     <ul>
       {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      <li><a href="/#xray">X-ray (coming soon)</a></li>
       <li><a href={CONTACT.href}>{CONTACT.label}</a></li>
       <li><a href="/privacy">Privacy</a></li>
     </ul>
   </nav>
-  <p class="foot-small">© {year} {BRAND.name}. The example projects on this site are illustrative, not client work.</p>
+  <p class="foot-small">© {year} {BRAND.name}, {BRAND.city}. The example projects on this site are illustrative, not client work.</p>
 </footer>

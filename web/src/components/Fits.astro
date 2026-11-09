@@ -4,7 +4,7 @@ import { FITS } from "../data/home.ts";
 ---
 
 <section class="section fits" id="fits" aria-labelledby="fits-title">
-  <SectionHead id="fits" index="07" eyebrow={FITS.eyebrow} title={FITS.title} />
+  <SectionHead id="fits" eyebrow={FITS.eyebrow} title={FITS.title} body={FITS.body} />
   <ul class="fit-grid">
     {FITS.items.map((f, i) => (
       <li class="fit" data-reveal style={`--i:${i}`}>

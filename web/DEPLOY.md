@@ -32,7 +32,8 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 1. **GitHub**: create a repository for this folder and push `main`.
 2. **D1**: `npx wrangler d1 create suvriti-web`, then put the printed
    `database_id` into `wrangler.jsonc` (it's a placeholder now). The first
-   deploy applies `migrations/`.
+   deploy applies `migrations/` in order: `0001_initial.sql` (tables) and
+   `0002_contact_phone.sql` (the optional phone field).
 3. **Turnstile**: create a widget for the site's hostnames in the Cloudflare
    dashboard. Then:
    - set the site key as `PUBLIC_TURNSTILE_SITEKEY` in the Workers Builds
@@ -41,7 +42,9 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 4. **Rate-limit key**: `npx wrangler secret put SITE_SECRET` with a long
    random value.
 5. **X-ray model**: after running the evals (below) and choosing a model, set
-   `XRAY_LIVE` to `"1"` under `vars` in `wrangler.jsonc`. Optional: create an
+   `XRAY_LIVE` to `"1"` under `vars` in `wrangler.jsonc`, and set
+   `XRAY_LIVE_ON_SITE` to `true` in `src/data/site.ts` so the page shows the
+   form instead of "Coming soon". Optional: create an
    AI Gateway with request and response bodies not logged, and set its id as
    `XRAY_GATEWAY`. Over Workers AI's free daily allowance this needs the
    Workers Paid plan. `XRAY_DAILY_CAP` (40) limits model calls per day; after

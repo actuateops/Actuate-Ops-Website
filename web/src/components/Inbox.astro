@@ -9,7 +9,7 @@ const lanes = Object.keys(LANES) as Lane[];
 ---
 
 <section class="section inbox" id="inbox" aria-labelledby="inbox-title" data-inbox>
-  <SectionHead id="inbox" index="02" eyebrow={INBOX.eyebrow} title={INBOX.title} body={INBOX.body} />
+  <SectionHead id="inbox" eyebrow={INBOX.eyebrow} title={INBOX.title} body={INBOX.body} />
 
   <div class="inbox-board" data-reveal>
     <div class="inbox-bar">
@@ -49,6 +49,14 @@ const lanes = Object.keys(LANES) as Lane[];
     <div class="inbox-chips" aria-hidden="true" data-inbox-chips></div>
   </div>
 
+  <div class="inbox-done" data-inbox-done hidden tabindex="-1">
+    <div>
+      <p class="inbox-done-title">{INBOX.done.title}</p>
+      <p data-inbox-done-body></p>
+    </div>
+    <a class="btn btn-primary" href="/#talk">{INBOX.done.cta} <span class="arrow" aria-hidden="true">→</span></a>
+  </div>
+
   <template data-inbox-template>
     <li class="mail" data-mail="">
       <p class="mail-from"></p>
@@ -64,7 +72,7 @@ const lanes = Object.keys(LANES) as Lane[];
       <button type="button" class="mail-approve" data-approve hidden>Approve</button>
     </li>
   </template>
-  <script type="application/json" data-inbox-data set:html={JSON.stringify({ items: INBOX.items, lanes: LANES })} />
+  <script type="application/json" data-inbox-data set:html={JSON.stringify({ items: INBOX.items, lanes: LANES, done: INBOX.done.body })} />
 </section>
 
 <script>

@@ -1,0 +1,129 @@
+---
+// Ways to work: the two-week Sprint, then the 30-day pilot. The pilot's weeks
+// are tabs: picking one highlights its days on the timeline and shows what
+// that week adds to the build, with earlier weeks' additions faded, so the
+// system visibly grows. Without JavaScript every week is listed.
+import SectionHead from "./SectionHead.astro";
+import { WAYS } from "../data/home.ts";
+
+const { sprint, pilot } = WAYS;
+const days = Array.from({ length: 30 }, (_, i) => i + 1);
+const weekOf = (d: number) => (d <= 7 ? 0 : d <= 14 ? 1 : d <= 21 ? 2 : 3);
+---
+
+<section class="section ways" id="ways" aria-labelledby="ways-title" data-ways>
+  <SectionHead id="ways" eyebrow={WAYS.eyebrow} title={WAYS.title} body={WAYS.body} />
+
+  <div class="engage-grid">
+    <article class="sprint-card" data-reveal>
+      <p class="card-kicker"><span>{sprint.when}</span><span class="pill-accent">{sprint.founding}</span></p>
+      <h3>{sprint.label}</h3>
+      <p>{sprint.body}</p>
+      <p class="gives-label">You leave with</p>
+      <ul class="gives">
+        {sprint.gives.map((g) => <li>{g}</li>)}
+      </ul>
+      <p class="gives-label">We need from you</p>
+      <ul class="needs">
+        {sprint.needs.map((n) => <li>{n}</li>)}
+      </ul>
+      <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+    </article>
+
+    <article class="pilot-card" data-reveal>
+      <p class="card-kicker"><span>{pilot.when}</span><span>After the Sprint</span></p>
+      <h3>{pilot.label}</h3>
+      <p>{pilot.body}</p>
+
+      <div class="timeline" aria-hidden="true" data-timeline>
+        {days.map((d) => (
+          <i class:list={[`w${weekOf(d)}`, { check: [7, 14, 21, 30].includes(d) }]} data-week-day={weekOf(d)}>{[1, 7, 14, 21, 30].includes(d) ? d : ""}</i>
+        ))}
+      </div>
+
+      <div class="weeks" role="tablist" aria-label="Pilot week">
+        {pilot.weeks.map((w, i) => (
+          <button
+            type="button"
+            role="tab"
+            class={`week w${i}`}
+            id={`week-tab-${i}`}
+            aria-controls="week-panel"
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            data-week={i}>
+            <span class="week-days">{w.days}</span>
+            <span class="week-title">{w.title}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="week-panel" id="week-panel" role="tabpanel" aria-labelledby="week-tab-0" tabindex="0">
+        {pilot.weeks.map((w, i) => (
+          <p class="week-gives" data-gives={i} hidden={i !== 0}>
+            <span class="week-check">{w.check} checkpoint.</span> {w.gives}
+          </p>
+        ))}
+        <p class="build-system-label">What the system can do so far</p>
+        <ul class="build-chips">
+          {pilot.weeks.flatMap((w, i) => w.adds.map((c) => <li data-chip-week={i}>{c}</li>))}
+        </ul>
+      </div>
+      <p class="build-models">{pilot.models}</p>
+    </article>
+  </div>
+
+  <ol class="after" data-reveal>
+    {WAYS.after.map((a, i) => (
+      <li>
+        <span class="after-n" aria-hidden="true">{i === 0 ? "Then" : "Every month"}</span>
+        <h3>{a.label}</h3>
+        <p>{a.body}</p>
+      </li>
+    ))}
+    <li class="after-price">
+      <span class="after-n" aria-hidden="true">Pricing</span>
+      <p>{WAYS.pricing}</p>
+    </li>
+  </ol>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-ways]");
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-week]")];
+    const panel = root.querySelector<HTMLElement>("#week-panel")!;
+    const gives = [...root.querySelectorAll<HTMLElement>("[data-gives]")];
+    const chips = [...root.querySelectorAll<HTMLElement>("[data-chip-week]")];
+    const days = [...root.querySelectorAll<HTMLElement>("[data-week-day]")];
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, n) => {
+        t.setAttribute("aria-selected", String(n === i));
+        t.tabIndex = n === i ? 0 : -1;
+      });
+      panel.setAttribute("aria-labelledby", `week-tab-${i}`);
+      gives.forEach((g, n) => (g.hidden = n !== i));
+      for (const c of chips) {
+        const w = Number(c.dataset.chipWeek);
+        c.classList.toggle("is-now", w === i);
+        c.classList.toggle("is-past", w < i);
+        c.classList.toggle("is-later", w > i);
+      }
+      for (const d of days) d.classList.toggle("is-on", Number(d.dataset.weekDay) <= i);
+      if (focus) tabs[i]!.focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(i));
+      t.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+        if (e.key === "Home") select(0, true);
+        else if (e.key === "End") select(tabs.length - 1, true);
+        else if (step) select((i + step + tabs.length) % tabs.length, true);
+        else return;
+        e.preventDefault();
+      });
+    });
+    root.classList.add("is-live");
+    select(0);
+  }
+</script>

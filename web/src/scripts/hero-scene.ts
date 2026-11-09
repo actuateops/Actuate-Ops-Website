@@ -161,8 +161,17 @@ export const mount: Mount = ({ root, hero, pointer, reduced }) => {
   };
 
   // ---------- chips ----------
+  // A few chips, slowly, then they stop: enough to show the idea without
+  // pulling attention from the headline.
   let chipTimer: ReturnType<typeof setInterval> | undefined;
+  let chipsShown = 0;
+  const MAX_CHIPS = 6;
   const spawnChip = () => {
+    if (chipsShown >= MAX_CHIPS) {
+      clearInterval(chipTimer);
+      return;
+    }
+    chipsShown++;
     const el = document.createElement("span");
     el.className = "day-chip day-chip-live";
     el.textContent = CHIPS[Math.floor(Math.random() * CHIPS.length)]!;
@@ -194,7 +203,7 @@ export const mount: Mount = ({ root, hero, pointer, reduced }) => {
     loop.start();
     if (!chipTimer) {
       chipBox.classList.add("is-live");
-      chipTimer = setInterval(spawnChip, 1700);
+      chipTimer = setInterval(spawnChip, 4500);
       spawnChip();
     }
   };

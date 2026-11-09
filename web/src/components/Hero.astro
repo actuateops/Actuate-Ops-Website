@@ -20,11 +20,17 @@ import { HERO } from "../data/home.ts";
   </div>
 
   <div class="hero-stat">
-    <p class="stat-figure"><span class="stat-value">{HERO.stat.value}</span><span class="stat-of">/{HERO.stat.of}</span></p>
-    <p class="stat-caption">{HERO.stat.caption} <span class="sample-tag">Sample</span></p>
+    <p class="stat-figure"><span class="stat-value">{HERO.promise.value}</span></p>
+    <p class="stat-caption">{HERO.promise.caption}</p>
   </div>
 
-  <p class="hero-where">{BRAND.where}</p>
+  <div class="hero-foot">
+    <p class="hero-where">{BRAND.where}</p>
+    <!-- WCAG 2.2.2: anything that moves on its own for more than five seconds can be paused. -->
+    <button class="motion-toggle" type="button" aria-pressed="false" data-motion-toggle hidden>
+      <span class="motion-icon" aria-hidden="true"></span><span data-motion-label>Pause motion</span>
+    </button>
+  </div>
 </section>
 
 <script>

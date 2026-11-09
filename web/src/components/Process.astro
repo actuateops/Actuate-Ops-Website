@@ -33,7 +33,7 @@ const loop = PROCESS.loop;
 ---
 
 <section class="section process" id="how" aria-labelledby="how-title" data-process>
-  <SectionHead id="how" index="03" eyebrow={PROCESS.eyebrow} title={PROCESS.title} body={PROCESS.body}>
+  <SectionHead id="how" eyebrow={PROCESS.eyebrow} title={PROCESS.title} body={PROCESS.body}>
     <ol class="loop-line" aria-label="The loop">
       {loop.map((s, i) => (
         <li class:list={{ strong: i === 0 || i === 2 || i === 3 }}>{s}</li>

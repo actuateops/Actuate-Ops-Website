@@ -72,11 +72,6 @@ html {
     display: grid;
   }
 }
-@media (max-width: 420px) {
-  .masthead-cta {
-    display: none;
-  }
-}
 
 /* ---------- More buttons ---------- */
 :root .btn.btn-small {
@@ -141,8 +136,7 @@ html {
   padding: clamp(72px, 8vw, 128px) calc(var(--page-x) + 26px);
 }
 .process,
-.xray,
-.build {
+.xray {
   margin-block: clamp(24px, 3vw, 40px);
 }
 .section-head {
@@ -197,8 +191,7 @@ html {
 
 /* A raised panel with a faint grid, like the hero's. */
 .process,
-.xray,
-.build {
+.xray {
   margin: 0 12px;
   border: 1px solid rgb(0 0 0 / 0.05);
   border-radius: 28px;
@@ -1425,67 +1418,7 @@ html {
   border-style: dashed !important;
 }
 
-/* ---------- 06 Under the hood ---------- */
-.build-board {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 2fr);
-  gap: 14px;
-  margin-top: clamp(40px, 6vw, 72px);
-}
-.build-tabs {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-}
-.build-tabs [role="tab"] {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  border: 1px solid rgb(0 0 0 / 0.08);
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.55);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.25s, border-color 0.25s, transform 0.35s var(--ease-out);
-}
-.build-tabs [role="tab"] span {
-  font: 500 0.7rem/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.build-tabs [role="tab"] b {
-  font-size: 1.15rem;
-  font-weight: 600;
-  font-stretch: 108%;
-}
-.build-tabs [aria-selected="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-  transform: translateX(6px);
-}
-.build-tabs [aria-selected="true"] span {
-  color: #ffb08a;
-}
-.build-panel {
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid rgb(255 255 255 / 0.8);
-  border-radius: 24px;
-  background: rgb(255 255 255 / 0.7);
-  box-shadow: inset 0 1px 0 #fff;
-}
-.build-desc {
-  max-width: 40rem;
-  min-height: 3.2em;
-  color: var(--ink);
-  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
-  font-weight: 500;
-  font-stretch: 104%;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-}
+/* Pilot build chips (used by Ways). */
 .build-system-label {
   margin-top: 30px;
   font: 500 0.72rem/1 var(--font-mono);
@@ -1510,23 +1443,6 @@ html {
   font-size: 0.88rem;
   font-weight: 500;
   transition: opacity 0.4s, background-color 0.4s, color 0.4s, border-color 0.4s, scale 0.4s var(--ease-out);
-}
-.build.is-live .build-chips li.is-past {
-  border-color: #c9c9c5;
-  color: var(--muted);
-}
-.build.is-live .build-chips li.is-now {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.build.is-live .build-chips li.is-later {
-  border-style: dashed;
-  border-color: #c9c9c5;
-  background: transparent;
-  color: transparent;
-  opacity: 0.5;
-  scale: 0.96;
 }
 .build-models {
   max-width: 44rem;
@@ -2551,7 +2467,6 @@ input:focus-visible {
   .faq-grid,
   .apply-grid,
   .story,
-  .build-board,
   .twice {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2564,10 +2479,7 @@ input:focus-visible {
   .lane {
     min-height: 0;
   }
-  .build.is-live .build-chips li.is-later {
-    display: none;
-  }
-  .inbox-stream {
+    .inbox-stream {
     position: sticky;
     top: 8px;
     z-index: 2;
@@ -2582,12 +2494,6 @@ input:focus-visible {
   }
   .fit-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .build-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .build-tabs [aria-selected="true"] {
-    transform: none;
   }
   .case-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2630,7 +2536,6 @@ input:focus-visible {
   }
   .process,
   .xray,
-  .build,
   .closing {
     margin-inline: 6px;
     border-radius: 22px;
@@ -2638,4 +2543,457 @@ input:focus-visible {
   .loop-back {
     margin-left: 0;
   }
+}
+
+/* ==========================================================================
+   UX review fixes (9 Nov 2026)
+   ========================================================================== */
+
+/* Section label: a small orange square instead of numbers (L1). */
+.section-mark {
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  box-shadow: 10px 0 0 rgb(255 91 31 / 0.4);
+  margin-right: 10px;
+}
+
+/* The header comes back when scrolling up on a long page (M7). */
+.masthead.is-floating {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  height: 64px;
+  padding: 0 calc(var(--page-x) - 4px);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 18px;
+  background: rgb(246 246 244 / 0.86);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.45);
+  animation: masthead-in 0.35s var(--ease-out);
+}
+.masthead.is-floating .nav ul {
+  background: transparent;
+  border-color: transparent;
+}
+@keyframes masthead-in {
+  from {
+    translate: 0 -120%;
+  }
+}
+/* Small phones keep the main action in the header (L7). */
+@media (max-width: 420px) {
+  .masthead-cta {
+    display: inline-flex;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 0.86rem;
+  }
+}
+
+/* Readable inactive steps in the scroll story (H5): colour, not opacity. */
+.is-pinned .story-step {
+  min-height: 48vh;
+  opacity: 1;
+}
+.is-pinned .story-step:not(.is-active) h3 {
+  color: var(--muted);
+}
+.is-pinned .story-step:not(.is-active) .story-stage {
+  color: var(--muted);
+}
+/* On narrow screens, only the three most telling pictures (H4). */
+@media (max-width: 979px) {
+  .story-inline [data-artefact="0"],
+  .story-inline [data-artefact="2"],
+  .story-inline [data-artefact="5"] {
+    display: none;
+  }
+  .story-step {
+    padding-block: 20px;
+  }
+}
+
+/* Inbox payoff (M8). */
+.inbox-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 32px;
+  margin-top: 14px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: #d8d8d4;
+  animation: art-pop 0.5s var(--ease-out);
+}
+.inbox-done:focus {
+  outline: none;
+}
+.inbox-done > div {
+  max-width: 44rem;
+}
+.inbox-done-title {
+  margin-bottom: 4px;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-stretch: 108%;
+}
+.inbox-done .btn-primary {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--on-accent);
+  --btn-line: var(--accent);
+}
+
+/* Ways to work: pilot weeks as tabs, with what each week adds (H4). */
+.weeks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 0;
+}
+button.week {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  border: 1px solid transparent;
+  border-top: 3px solid var(--c, var(--accent));
+  border-radius: 4px 4px 12px 12px;
+  background: var(--bg2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+}
+button.week[aria-selected="true"] {
+  border-color: var(--ink);
+  border-top-color: var(--c, var(--accent));
+  background: var(--ink);
+  color: #fff;
+}
+button.week[aria-selected="true"] .week-days {
+  color: #ffb08a;
+}
+.week-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.timeline i.is-on:not(.check) {
+  background: var(--c);
+}
+.week-panel {
+  margin-top: 14px;
+  padding: 18px 18px 20px;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  border-radius: 16px;
+  background: var(--bg2);
+}
+.week-gives {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+.week-panel .build-system-label {
+  margin-top: 18px;
+}
+.ways.is-live .build-chips li.is-past {
+  border-color: #c9c9c5;
+  color: var(--muted);
+}
+.ways.is-live .build-chips li.is-now {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ways.is-live .build-chips li.is-later {
+  display: none;
+}
+.pilot-card .build-models {
+  margin-top: 18px;
+  font-size: 0.92rem;
+}
+@media (max-width: 900px) {
+  .weeks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* About (H3). */
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "portrait head"
+    "portrait copy";
+  column-gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+.about-head {
+  grid-area: head;
+}
+.about-copy {
+  grid-area: copy;
+}
+.about-portrait {
+  grid-area: portrait;
+  position: sticky;
+  top: 96px;
+  margin: 0;
+}
+.about-portrait img {
+  width: 100%;
+  height: auto;
+  border-radius: 28px;
+  box-shadow: 0 40px 80px -50px rgb(0 0 0 / 0.55);
+}
+.about-portrait figcaption {
+  display: grid;
+  gap: 2px;
+  margin-top: 16px;
+}
+.about-portrait figcaption b {
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-stretch: 108%;
+}
+.about-portrait figcaption span {
+  font: 500 0.74rem/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.about-body {
+  max-width: 40rem;
+  margin-top: 28px;
+}
+.about-body p {
+  font-size: 1.08rem;
+}
+.about-body p + p {
+  margin-top: 1em;
+}
+.about-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 32px 0 0;
+}
+.about-facts div {
+  padding: 16px 16px 18px;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.about-facts dt {
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 560;
+  font-stretch: 110%;
+  letter-spacing: -0.03em;
+}
+.about-facts dd {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.about-meaning {
+  margin-top: 20px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.about-meaning a {
+  color: var(--accent-text);
+}
+@media (max-width: 900px) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Single column, in source order: heading, portrait, bio. */
+  .about-grid {
+    grid-template-areas: none;
+    grid-template-rows: none;
+    row-gap: 0;
+  }
+  .about-head,
+  .about-portrait,
+  .about-copy {
+    grid-area: auto;
+  }
+  .about-portrait {
+    position: static;
+    max-width: 340px;
+    margin-top: 32px;
+  }
+}
+@media (max-width: 600px) {
+  .about-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* X-ray, coming soon (H1, L4). */
+.xray-soon {
+  display: grid;
+  gap: 18px;
+  margin-top: 32px;
+}
+.xray-soon-prompt {
+  padding: 16px 18px;
+  border: 1px dashed var(--control);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.6);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.xray-soon-prompt span {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 0.7rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.xray-soon .btn {
+  justify-self: start;
+}
+.xray[data-xray="soon"] .xray-output {
+  min-height: 0;
+}
+
+/* Talk to us: a shorter form (M6). */
+.form-note {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.apply-direct {
+  margin-top: 28px;
+  font-size: 0.95rem;
+}
+.apply-direct a,
+.apply-done a {
+  color: var(--accent-text);
+}
+.more {
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 14px;
+  background: var(--bg2);
+}
+.more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+/* A drawn plus/minus: text glyphs sit off-centre in Archivo. */
+.more summary::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 10px 1.5px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 1.5px 10px no-repeat;
+}
+.more[open] summary::before {
+  background: linear-gradient(var(--ink), var(--ink)) center / 10px 1.5px no-repeat;
+}
+.more-body {
+  display: grid;
+  gap: 18px;
+  padding: 4px 16px 18px;
+}
+
+/* Footer contact. */
+.foot-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+}
+.foot-contact a {
+  color: var(--ink);
+  font-weight: 500;
+}
+.closing-where a {
+  color: inherit;
+}
+
+/* L3: example cards share rows, so titles, summaries and figures line up
+   across a row whatever their length. Sector and city always sit under the tag. */
+.example-card {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.example-card a {
+  display: grid;
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+.example-meta {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.example-card .example-figure {
+  margin-top: 0;
+  align-self: end;
+}
+
+/* Closing: where we work and the email on their own lines, no orphaned dot. */
+.closing-where span,
+.closing-where a {
+  display: block;
+}
+.closing-where a {
+  margin-top: 4px;
+}
+
+/* Sprint card: what the Sprint asks of the client. */
+.needs {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.needs li {
+  position: relative;
+  padding-left: 18px;
+  font-size: 0.95rem;
+}
+.needs li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--accent);
 }

@@ -1,4 +1,4 @@
-// The founding-sprint form: checks fields as the server would, sends them to
+// The "Talk to us" form: checks fields as the server would, sends them to
 // /api/apply with a Turnstile token, and shows the confirmation.
 
 import { checkApplication } from "../lib/apply.ts";
@@ -54,8 +54,9 @@ if (root) {
     return {
       name: f.get("name"),
       email: f.get("email"),
+      phone: f.get("phone") ?? "",
       business: f.get("business"),
-      city: f.get("city"),
+      city: f.get("city") ?? "",
       team: f.get("team") ?? "",
       task: f.get("task"),
       mode: f.get("mode") ?? "",
@@ -71,6 +72,9 @@ if (root) {
     const el = form.elements.namedItem(field);
     const target = el instanceof RadioNodeList ? (el[0] as HTMLElement | undefined) : (el as HTMLElement | null);
     if (target) {
+      // Optional fields live in a closed <details>; open it so focus can land.
+      const more = target.closest("details");
+      if (more) more.open = true;
       target.setAttribute("aria-invalid", "true");
       target.focus();
     }
@@ -87,6 +91,7 @@ if (root) {
     busy = true;
     submit.disabled = true;
     submit.firstElementChild!.textContent = "Sending…";
+    error.textContent = "";
     try {
       const token = await ensureWidget().token();
       const res = await fetch("/api/apply", {
@@ -112,7 +117,7 @@ if (root) {
     } finally {
       busy = false;
       submit.disabled = false;
-      submit.firstElementChild!.textContent = "Send application";
+      submit.firstElementChild!.textContent = "Send";
       widget?.reset();
     }
   });

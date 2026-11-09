@@ -1,0 +1,42 @@
+---
+// Who you'll work with: the founder, an illustrated portrait in the site's
+// style, and direct contact.
+import SectionHead from "./SectionHead.astro";
+import { ABOUT } from "../data/home.ts";
+import { BRAND } from "../data/site.ts";
+---
+
+<section class="section about" id="about" aria-labelledby="about-title">
+  <div class="about-grid">
+    <div class="about-head">
+      <SectionHead id="about" eyebrow={ABOUT.eyebrow} title={ABOUT.title} />
+    </div>
+
+    <figure class="about-portrait" data-reveal>
+      <img src="/images/founder.svg" width="400" height="440" alt="Illustrated portrait of Neelesh Jain: short dark hair, round burgundy glasses, a short beard and a navy blazer, in front of an orange sun." loading="lazy" decoding="async" />
+      <figcaption>
+        <b>{ABOUT.name}</b>
+        <span>{ABOUT.role}</span>
+      </figcaption>
+    </figure>
+
+    <div class="about-copy">
+      <div class="about-body" data-reveal>
+        {ABOUT.body.map((p) => <p>{p}</p>)}
+      </div>
+      <dl class="about-facts" data-reveal>
+        {ABOUT.facts.map((f) => (
+          <div>
+            <dt>{f.value}</dt>
+            <dd>{f.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="about-links" data-reveal>
+        <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
+      </p>
+      <p class="about-meaning">{BRAND.meaning} <a href={ABOUT.portfolio.href} rel="noopener">{ABOUT.portfolio.label}</a></p>
+    </div>
+  </div>
+</section>

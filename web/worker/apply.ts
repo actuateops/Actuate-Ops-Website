@@ -1,4 +1,4 @@
-// POST /api/apply: stores a founding-sprint application.
+// POST /api/apply: stores a "Talk to us" message (a founding-sprint enquiry).
 
 import { checkApplication } from "../src/lib/apply.ts";
 import { bypassing, checkOrigin, rateLimit, verifyTurnstile, type GuardEnv } from "./lib/guards.ts";
@@ -26,14 +26,15 @@ export async function handleApply(req: Request, env: GuardEnv, url: URL): Promis
 
   const a = checked.value;
   await env.DB.prepare(
-    `INSERT INTO applications (id, created_at, name, email, business, city, team_size, task, mode, message, xray_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO applications (id, created_at, name, email, phone, business, city, team_size, task, mode, message, xray_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       crypto.randomUUID(),
       new Date().toISOString(),
       a.name,
       a.email,
+      a.phone,
       a.business,
       a.city,
       a.team,

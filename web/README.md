@@ -6,20 +6,24 @@ type and Geist Mono for small labels.
 
 ## The home page, top to bottom
 
-| # | Section | What it does |
+| Section | Component | What it does |
 | --- | --- | --- |
-| | Hero | Headline and the live agent composition (grid shimmer, flowing line, tilting cards, rising chips) |
-| 01 | The edge | The stance: plain software first, a person approves, your tools, every step on the record |
-| 02 | Living inbox | Visitors sort a sample morning's messages into software, AI or a person and see how we'd sort them |
-| 03 | How it works | Scroll story: audit, decide, build, evals, deploy, loop, with a pinned artefact per step and an autonomy slider |
-| 04 | What you get | The five documents, and one result explained for a board and for engineers (tabs) |
-| 05 | Engagement | The two-week Sprint and the 30-day pilot timeline with weekly checkpoints |
-| 06 | Under the hood | What each pilot week adds to the build |
-| 07 | Where it fits | Typical workflows by department |
-| 08 | Examples | Four illustrative projects (`src/content/examples/`), each with its own page |
-| 09 | X-ray | Describe a task, get a first sketch of where software, AI and people fit (`POST /api/xray`) |
-| 10 | Questions | FAQ |
-| 11 | Apply | Founding-sprint application, with the X-ray attached (`POST /api/apply`) |
+| Hero | `Hero`, `HeroArt` | Headline, the live agent composition (grid shimmer, flowing line, tilting cards, rising chips) and a pause-motion button |
+| The edge | `Edge` | The stance: plain software first, a person approves, your tools, every step on the record |
+| Is it for you? | `Fits` | Typical workflows by department |
+| Try it | `Inbox` | Visitors sort a sample morning's messages into software, AI or a person, then see the payoff |
+| Examples | `Examples` | Four illustrative projects (`src/content/examples/`), each with its own page |
+| How it works | `Process` | Scroll story: audit, decide, build, test, deploy, loop, with a pinned artefact per step and an autonomy slider |
+| What you get | `Deliverables` | The five documents, and one result explained for a board and for engineers (tabs) |
+| Ways to work | `Ways` | The two-week Sprint, then the 30-day pilot; week tabs show what each week adds to the build |
+| About | `About` | The founder, an illustrated portrait (`public/images/founder.svg`) and direct contact |
+| X-ray | `XRay` | "Coming soon" with a worked example while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`; set it to `true` to show the live form (`POST /api/xray`) |
+| Questions | `Faq` | FAQ |
+| Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`) |
+| Closing | `Closing` | Last call to action |
+
+The one main action everywhere is "Talk to us" (`/#talk`, `CONTACT` in
+`src/data/site.ts`).
 
 All words live in `src/data/site.ts` and `src/data/home.ts`. Style: British
 English, sentence case, no em dashes or exclamation marks, calm and plain.

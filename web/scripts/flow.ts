@@ -1,17 +1,16 @@
 // End-to-end check of the visitor's path, in headless Chrome against
 // `npm run preview` (wrangler dev on port 8787, local D1):
-//   sort the inbox → approve a message → X-ray a workflow → apply with the
-//   X-ray attached → confirmation, then the row is read back from local D1.
+//   sort the inbox → approve a message → payoff panel → the X-ray teaser →
+//   pause the hero → "Talk to us" with only the required fields →
+//   confirmation, then the row is read back from local D1.
 //
 //   node scripts/flow.ts [baseUrl]
 //
 // The Turnstile widget uses Cloudflare's always-pass test key, so it loads
-// from challenges.cloudflare.com. The X-ray returns a labelled sample unless
-// XRAY_LIVE is "1" in .dev.vars.
+// from challenges.cloudflare.com.
 
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -103,46 +102,33 @@ try {
   check(sorted.remaining === 0, "inbox: “Sort the rest our way” empties the queue");
   check(sorted.approved && /1 approved by you/.test(sorted.score), `inbox: approving counts ("${sorted.score}")`);
 
-  // 2. X-ray.
-  await run(`(() => {
-    document.querySelector("#xray").scrollIntoView();
-    const t = document.querySelector("#xray-text");
-    t.focus();
-    document.querySelector("[data-suggest]").click();
-    document.querySelector("[data-xray-form]").requestSubmit();
-  })()`);
-  const xrayed = await waitFor(`!document.querySelector("[data-xray-result]").hidden`);
-  check(xrayed, "x-ray: a result appears");
-  if (xrayed) {
-    const x = await run<{ steps: number; source: string; person: number }>(`({
-      steps: document.querySelectorAll(".xray-step").length,
-      person: document.querySelectorAll(".xray-step.step-person").length,
-      source: document.querySelector("[data-xray-source]").textContent,
-    })`);
-    check(x.steps >= 3 && x.person >= 1, `x-ray: ${x.steps} steps, ${x.person} for a person (${x.source})`);
-    await sleep(1200);
-    await run(`document.querySelector("[data-xray-output]").scrollIntoView({ block: "start" })`);
-    await sleep(300);
-    const shot = (await send("Page.captureScreenshot", { format: "png" })) as unknown as { result: { data: string } };
-    mkdirSync(fileURLToPath(new URL("../shots/", import.meta.url)), { recursive: true });
-    writeFileSync(fileURLToPath(new URL("../shots/flow-xray.png", import.meta.url)), Buffer.from(shot.result.data, "base64"));
-  }
+  // 2. Inbox payoff panel appears once everything is sorted.
+  const payoff = await run<string>(`(() => { const p = document.querySelector("[data-inbox-done]"); return p.hidden ? "hidden" : p.textContent.replace(/\\s+/g, " ").trim(); })()`);
+  check(/3 for plain software, 3 for AI, 2 for you/.test(payoff), `inbox: payoff panel ("${payoff.slice(0, 80)}…")`);
 
-  // 3. Apply with the X-ray attached.
+  // 3. X-ray is "coming soon": an example, no form.
+  const soon = await run<{ form: boolean; steps: number; kicker: string }>(`({
+    form: !!document.querySelector("[data-xray-form]"),
+    steps: document.querySelectorAll("#xray .xray-step").length,
+    kicker: document.querySelector("#xray .section-eyebrow").textContent.trim(),
+  })`);
+  check(!soon.form && soon.steps >= 3 && /Coming soon/.test(soon.kicker), `x-ray: coming soon with an example (${soon.steps} steps)`);
+
+  // 4. Hero motion can be paused.
+  const paused = await run<string>(`(() => { const b = document.querySelector("[data-motion-toggle]"); b.click(); const r = b.getAttribute("aria-pressed") + " " + document.querySelector("[data-hero]").classList.contains("motion-paused"); b.click(); return r; })()`);
+  check(paused === "true true", `hero: motion pauses ("${paused}")`);
+
+  // 5. Talk to us: only four fields are required.
   await run(`(() => {
-    document.querySelector("[data-xray-apply]").click();
+    document.querySelector('.masthead-cta').click();
     const f = document.querySelector("[data-apply-form]");
     const set = (n, v) => { const el = f.elements.namedItem(n); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); };
     set("name", "Flow Test");
     set("email", "flow.test@example.com");
     set("business", "Flow Test Traders");
-    set("city", "Pune");
-    f.querySelector('input[name="team"][value="11–50"]').click();
-    f.querySelector('input[name="mode"][value="remote"]').click();
+    set("task", "We answer quote requests by hand from a Google Sheet.");
     f.querySelector('input[name="consent"]').click();
   })()`);
-  const attached = await run<{ shown: boolean; task: string }>(`({ shown: !document.querySelector("[data-apply-xray]").hidden, task: document.querySelector("#ap-task").value })`);
-  check(attached.shown && attached.task.length > 20, "apply: the X-ray is offered and the task is pre-filled");
 
   // An empty required field is caught before sending.
   const caught = await run<string>(`(() => {
@@ -175,11 +161,11 @@ try {
 try {
   const out = execFileSync(
     "npx",
-    ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT business, team_size, mode, xray_json IS NOT NULL AS has_xray FROM applications WHERE email = 'flow.test@example.com'"],
+    ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT business, task, team_size, phone FROM applications WHERE email = 'flow.test@example.com'"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
   );
-  const rows = (JSON.parse(out) as { results: { business: string; has_xray: number }[] }[])[0]?.results ?? [];
-  check(rows.length >= 1 && rows.at(-1)!.has_xray === 1, `d1: application stored with its X-ray (${JSON.stringify(rows.at(-1))})`);
+  const rows = (JSON.parse(out) as { results: { business: string; task: string }[] }[])[0]?.results ?? [];
+  check(rows.length >= 1 && rows.at(-1)!.business === "Flow Test Traders", `d1: message stored (${JSON.stringify(rows.at(-1))})`);
   execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--command", "DELETE FROM applications WHERE email = 'flow.test@example.com'"], { stdio: "ignore" });
 } catch (err) {
   problems.push(`d1 check failed: ${err}`);

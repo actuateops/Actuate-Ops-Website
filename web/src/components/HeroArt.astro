@@ -6,10 +6,11 @@
 // scripts/hero-scene.ts adds the grid shimmer, the wave, the tilt and the chips.
 
 const tools = [
-  { id: "mail", label: "Email", x: 40, y: 150, hue: "green" },
-  { id: "sheet", label: "Sheet", x: 165, y: 92, hue: "orange" },
-  { id: "chat", label: "Chat", x: 290, y: 160, hue: "orange" },
-  { id: "ledger", label: "Ledger", x: 415, y: 98, hue: "dark" },
+  // Kept left of x≈360 so the agent card never covers the last tool.
+  { id: "mail", label: "Email", x: 30, y: 150, hue: "green" },
+  { id: "sheet", label: "Sheet", x: 130, y: 92, hue: "orange" },
+  { id: "chat", label: "Chat", x: 230, y: 160, hue: "orange" },
+  { id: "ledger", label: "Ledger", x: 330, y: 98, hue: "dark" },
 ];
 const bars = Array.from({ length: 50 }, (_, i) => ({
   h: 26 + ((i * 37) % 19) + (i % 3) * 4,
@@ -55,7 +56,7 @@ const bars = Array.from({ length: 50 }, (_, i) => ({
       </div>
       <p class="day-card-title">Quote request from Mehta Traders</p>
       <ol class="day-steps">
-        <li><span>Read the email and its PDF</span><b class="own own-sw">Software</b><i class="ok"></i></li>
+        <li><span>Read the email and PDF</span><b class="own own-sw">Software</b><i class="ok"></i></li>
         <li><span>Find the route and rate</span><b class="own own-sw">Software</b><i class="ok"></i></li>
         <li><span>Draft the quote</span><b class="own own-ai">AI</b><i class="ok"></i></li>
         <li class="is-wait"><span>Send it</span><b class="own own-you">You</b><i class="wait"></i></li>
@@ -72,14 +73,14 @@ const bars = Array.from({ length: 50 }, (_, i) => ({
       <div class="day-bars">
         {bars.map((b) => <i class={b.fail ? "fail" : ""} style={`--h:${b.h}px`}></i>)}
       </div>
-      <p class="day-legend"><span class="k-pass"></span>Right <span class="k-fail"></span>Missing data 5 · Wrong record 4</p>
+      <p class="day-legend"><span class="k-pass"></span>Right 41 <span class="k-fail"></span>Handed to a person 9</p>
     </div>
 
     <div class="day-card glass day-card-approve" data-tilt="2.2">
       <p class="day-mini-label">Waiting for your yes</p>
       <p class="day-amount">₹48,200</p>
       <p class="day-sub">3 pallets, Pune to Nashik</p>
-      <span class="day-fake-btn">Approve</span>
+      <span class="day-await"><i></i>Awaiting your approval</span>
     </div>
 
     <div class="day-chips" data-day-chips>

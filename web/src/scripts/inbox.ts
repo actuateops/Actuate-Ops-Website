@@ -7,6 +7,8 @@ import { approve, createState, place, score, scoreLine, sortRest, type Lane, typ
 interface Data {
   items: { id: string; from: string; subject: string; detail: string; lane: Lane; why: string }[];
   lanes: Record<Lane, { short: string; label: string }>;
+  /** Summary with {software}, {ai} and {you} placeholders. */
+  done: string;
 }
 
 const root = document.querySelector<HTMLElement>("[data-inbox]");
@@ -24,6 +26,13 @@ if (root) {
   const sortBtn = root.querySelector<HTMLButtonElement>("[data-inbox-sort]")!;
   const resetBtn = root.querySelector<HTMLButtonElement>("[data-inbox-reset]")!;
   const chips = root.querySelector<HTMLElement>("[data-inbox-chips]")!;
+  const donePanel = root.querySelector<HTMLElement>("[data-inbox-done]")!;
+  const doneBody = root.querySelector<HTMLElement>("[data-inbox-done-body]")!;
+  const count = (lane: Lane) => data.items.filter((i) => i.lane === lane).length;
+  doneBody.textContent = data.done
+    .replace("{software}", String(count("software")))
+    .replace("{ai}", String(count("ai")))
+    .replace("{you}", String(count("you")));
   const byId = new Map(data.items.map((i) => [i.id, i]));
   const els = new Map<string, HTMLLIElement>();
   let state: State = createState(data.items);
@@ -102,6 +111,7 @@ if (root) {
     leftEl.textContent = s.remaining ? `${s.remaining} in the inbox` : "Inbox clear";
     sortBtn.hidden = s.remaining === 0;
     resetBtn.hidden = s.remaining === s.total;
+    donePanel.hidden = s.remaining > 0;
   }
 
   function commit(next: State, focusId?: string) {

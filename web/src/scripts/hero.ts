@@ -1,5 +1,6 @@
 // Hero behaviour: runs the hero scene with eased pointer values, pauses it
-// when the hero is off screen or the tab is hidden, shows a still frame under
+// when the hero is off screen, the tab is hidden or the visitor presses
+// "Pause motion" (remembered for this visit), shows a still frame under
 // reduced motion, and gives the main button a gentle pull towards the pointer.
 
 import { mount } from "./hero-scene.ts";
@@ -14,8 +15,15 @@ if (hero && art) {
   let target = { x: 0, y: 0 };
   let handle: SceneHandle | null = null;
   let onScreen = true;
+  const PAUSE_KEY = "suvriti-motion";
+  let paused = false;
+  try {
+    paused = sessionStorage.getItem(PAUSE_KEY) === "paused";
+  } catch {
+    /* private mode */
+  }
 
-  const running = () => onScreen && document.visibilityState === "visible";
+  const running = () => onScreen && !paused && document.visibilityState === "visible";
   const progress = () => Math.min(1, Math.max(0, window.scrollY / (hero.offsetHeight || 1)));
 
   const start = () => {
@@ -71,7 +79,34 @@ if (hero && art) {
     { passive: true },
   );
 
-  reducedQuery.addEventListener("change", start);
+  // Pause / play control. Hidden under reduced motion, where nothing moves.
+  const toggle = hero.querySelector<HTMLButtonElement>("[data-motion-toggle]");
+  const label = hero.querySelector<HTMLElement>("[data-motion-label]");
+  const showPaused = () => {
+    hero.classList.toggle("motion-paused", paused);
+    toggle?.setAttribute("aria-pressed", String(paused));
+    if (label) label.textContent = paused ? "Play motion" : "Pause motion";
+  };
+  if (toggle) {
+    toggle.hidden = reducedQuery.matches;
+    toggle.addEventListener("click", () => {
+      paused = !paused;
+      try {
+        if (paused) sessionStorage.setItem(PAUSE_KEY, "paused");
+        else sessionStorage.removeItem(PAUSE_KEY);
+      } catch {
+        /* private mode */
+      }
+      showPaused();
+      sync();
+    });
+  }
+  showPaused();
+
+  reducedQuery.addEventListener("change", () => {
+    if (toggle) toggle.hidden = reducedQuery.matches;
+    start();
+  });
   start();
 
   // The main button leans gently towards the pointer.

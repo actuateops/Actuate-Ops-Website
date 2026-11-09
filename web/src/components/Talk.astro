@@ -1,0 +1,116 @@
+---
+// "Talk to us": the one main action. Four required fields; the rest is
+// optional and tucked into "More about your business". Sends to
+// POST /api/apply. If the visitor made an X-ray, it can be attached.
+import SectionHead from "./SectionHead.astro";
+import { TALK } from "../data/home.ts";
+import { BRAND } from "../data/site.ts";
+import { TURNSTILE_SITEKEY } from "../lib/turnstile.ts";
+import { APPLY_LIMITS, TEAM_SIZES } from "../lib/apply.ts";
+---
+
+<section class="section apply" id="talk" aria-labelledby="talk-title" data-apply data-sitekey={TURNSTILE_SITEKEY}>
+  <div class="apply-grid">
+    <div data-reveal>
+      <SectionHead id="talk" eyebrow={TALK.eyebrow} title={TALK.title} body={TALK.body} />
+      <ul class="apply-points">
+        <li>A two-week Sprint on one team's workflows, free for founding clients</li>
+        <li>A workflow audit and a business case you keep</li>
+        <li>{BRAND.where}</li>
+      </ul>
+      <p class="apply-direct">Prefer email? Write to <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></p>
+    </div>
+
+    <form class="apply-form" data-apply-form novalidate>
+      <p class="form-note">Four quick fields. Everything else is optional.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="ap-name">Your name</label>
+          <input id="ap-name" name="name" autocomplete="name" required maxlength={APPLY_LIMITS.name} />
+        </div>
+        <div class="field">
+          <label for="ap-email">Email</label>
+          <input id="ap-email" name="email" type="email" autocomplete="email" required maxlength={APPLY_LIMITS.email} />
+        </div>
+      </div>
+      <div class="field">
+        <label for="ap-business">Business name</label>
+        <input id="ap-business" name="business" autocomplete="organization" required maxlength={APPLY_LIMITS.business} />
+      </div>
+      <div class="field">
+        <label for="ap-task">The task that eats the most time</label>
+        <textarea id="ap-task" name="task" rows="4" required maxlength={APPLY_LIMITS.task} placeholder="Who does it, how often, and what goes wrong"></textarea>
+      </div>
+
+      <details class="more">
+        <summary>More about your business <span class="optional">(optional)</span></summary>
+        <div class="more-body">
+          <div class="field-row">
+            <div class="field">
+              <label for="ap-phone">Phone or WhatsApp</label>
+              <input id="ap-phone" name="phone" type="tel" autocomplete="tel" maxlength={APPLY_LIMITS.phone} />
+            </div>
+            <div class="field">
+              <label for="ap-city">City</label>
+              <input id="ap-city" name="city" autocomplete="address-level2" maxlength={APPLY_LIMITS.city} />
+            </div>
+          </div>
+          <fieldset class="field">
+            <legend>Team size</legend>
+            <div class="seg">
+              {TEAM_SIZES.map((t) => (
+                <label><input type="radio" name="team" value={t} /><span>{t}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>How would you like to work?</legend>
+            <div class="seg">
+              <label><input type="radio" name="mode" value="in-person" /><span>In person (Bengaluru)</span></label>
+              <label><input type="radio" name="mode" value="remote" /><span>Remote</span></label>
+              <label><input type="radio" name="mode" value="either" /><span>Either</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="ap-message">Anything else</label>
+            <textarea id="ap-message" name="message" rows="2" maxlength={APPLY_LIMITS.message}></textarea>
+          </div>
+        </div>
+      </details>
+
+      <div class="attached" data-apply-xray hidden>
+        <label class="check">
+          <input type="checkbox" name="attachXray" checked />
+          <span>Attach my X-ray: <b data-apply-xray-name></b></span>
+        </label>
+      </div>
+
+      <!-- Hidden from people; bots that fill every field give themselves away. -->
+      <div class="hp" aria-hidden="true">
+        <label for="ap-website">Website</label>
+        <input id="ap-website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <label class="check">
+        <input type="checkbox" name="consent" required />
+        <span>Suvriti may keep these details for up to 12 months to reply and plan the work. <a href="/privacy">Privacy</a></span>
+      </label>
+
+      <div class="turnstile" data-turnstile></div>
+      <p class="form-error" role="alert" data-apply-error></p>
+      <button class="btn btn-primary" type="submit" data-apply-submit><span>Send</span> <span class="arrow" aria-hidden="true">→</span></button>
+      <noscript><p class="form-error">The form needs JavaScript to send. You can email <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a> instead.</p></noscript>
+    </form>
+
+    <div class="apply-done" data-apply-done hidden tabindex="-1">
+      <p class="apply-done-mark" aria-hidden="true">✓</p>
+      <h3>Message received</h3>
+      <p>{TALK.done}</p>
+      <p class="apply-done-next">Anything to add? Write to <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/apply.ts";
+</script>

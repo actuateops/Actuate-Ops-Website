@@ -101,6 +101,26 @@ describe("POST /api/apply", () => {
     expect(row.xray_json).toBeNull();
   });
 
+  it("needs only name, email, business and the task", async () => {
+    const { env, db } = setup();
+    const minimal = { name: "Ravi", email: "ravi@example.com", business: "Ravi Foods", task: "We retype orders from WhatsApp.", consent: true, token: "tok" };
+    expect((await post("/api/apply", minimal, env)).status).toBe(201);
+    expect(db.prepare("SELECT city, team_size, mode, phone FROM applications").get()).toEqual({ city: "", team_size: "", mode: "", phone: "" });
+  });
+
+  it("keeps a valid phone number and rejects a malformed one", async () => {
+    const { env, db } = setup();
+    expect((await post("/api/apply", { ...application, phone: "+91 98450 12345" }, env)).status).toBe(201);
+    expect(db.prepare("SELECT phone FROM applications").get()).toEqual({ phone: "+91 98450 12345" });
+    const bad = await post("/api/apply", { ...application, phone: "call me" }, env, { "cf-connecting-ip": "203.0.113.9" });
+    expect(await bad.json()).toMatchObject({ field: "phone" });
+  });
+
+  it("rejects team sizes and work modes that aren't on the list", async () => {
+    const { env } = setup();
+    expect(await (await post("/api/apply", { ...application, team: "huge" }, env)).json()).toMatchObject({ field: "team" });
+  });
+
   it("names the field that's wrong", async () => {
     const { env } = setup();
     const res = await post("/api/apply", { ...application, email: "not-an-email" }, env);

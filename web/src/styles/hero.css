@@ -106,16 +106,50 @@
   letter-spacing: -0.04em;
 }
 :root .stat-value {
-  font-size: clamp(4rem, 3rem + 3vw, 6rem);
+  font-size: clamp(3.2rem, 2.4rem + 2.4vw, 4.8rem);
 }
-:root .stat-of {
-  font-size: 2rem;
-}
-:root .hero-where {
+:root .hero-foot {
   grid-column: 2;
   grid-row: 2;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
   align-self: end;
+}
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+  color: var(--ink);
+  font: 500 0.74rem/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.motion-toggle:hover {
+  border-color: var(--ink);
+}
+/* Pause icon (two bars); becomes a play triangle when paused. */
+.motion-icon {
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(90deg, var(--ink) 0 35%, transparent 35% 65%, var(--ink) 65%);
+}
+.motion-paused .motion-icon {
+  background: var(--ink);
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+/* Pausing also stops the CSS animations in the hero (floating cards, dots). */
+.motion-paused *,
+.motion-paused *::before,
+.motion-paused *::after {
+  animation-play-state: paused !important;
 }
 
 /* ---------- Art ---------- */
@@ -450,15 +484,25 @@
   font-size: 0.72rem;
   color: #5c5c59;
 }
-.day-fake-btn {
-  display: inline-block;
+/* A status label, not a button: the real Approve buttons are in the inbox. */
+.day-await {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 10px;
-  padding: 7px 14px;
-  border-radius: 9px;
-  background: #121212;
-  color: #fff;
-  font-size: 0.74rem;
-  font-weight: 500;
+  padding: 5px 9px;
+  border: 1px dashed #b83a0b;
+  border-radius: 8px;
+  color: #8a2a06;
+  font: 600 0.62rem/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.day-await i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .day-chips .day-chip {
@@ -550,10 +594,10 @@
   :root .hero-stat {
     order: 3;
   }
-  :root .hero-where {
+  :root .hero-foot {
     order: 4;
     margin-top: 24px;
-    align-self: flex-start;
+    align-self: stretch;
   }
 }
 @media (max-width: 900px) {
@@ -561,21 +605,34 @@
     display: none;
   }
 }
+/* Phones: a stacked composition. The tools flow across the top, the agent
+   card takes the full width so its steps aren't cut off, and only the
+   approval card overlaps its lower corner. The test card is dropped; the
+   same story is told in "How it works". */
 @media (max-width: 520px) {
+  :root .art-day .day-stage {
+    margin-bottom: 280px;
+  }
+  :root .art-day .day-flow {
+    left: -4%;
+    top: -4%;
+    width: 96%;
+  }
   .day-card-agent {
-    width: 78%;
-    padding: 16px;
+    top: 40%;
+    width: 100%;
+    padding: 18px;
   }
   .day-steps li {
-    font-size: 0.72rem;
-    padding: 6px 8px;
+    font-size: 0.8rem;
+    padding: 7px 9px;
   }
   .day-card-tests {
-    width: 50%;
-    top: 74%;
+    display: none;
   }
-  .day-card-approve {
-    width: 42%;
-    top: 84%;
+  :root .day-card-approve {
+    top: 132%;
+    right: -2%;
+    width: 60%;
   }
 }
