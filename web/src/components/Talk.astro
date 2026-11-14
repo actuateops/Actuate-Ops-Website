@@ -2,14 +2,16 @@
 // "Talk to us": the one main action. Four required fields; the rest is
 // optional and tucked into "More about your business". Sends to
 // POST /api/apply. If the visitor made an X-ray, it can be attached.
+// WhatsApp sits beside the form for people who'd rather message.
 import SectionHead from "./SectionHead.astro";
+import WhatsAppLink from "./WhatsAppLink.astro";
 import { TALK } from "../data/home.ts";
-import { BRAND } from "../data/site.ts";
+import { BRAND, WHATSAPP, whatsappHref } from "../data/site.ts";
 import { TURNSTILE_SITEKEY } from "../lib/turnstile.ts";
 import { APPLY_LIMITS, TEAM_SIZES } from "../lib/apply.ts";
 ---
 
-<section class="section apply" id="talk" aria-labelledby="talk-title" data-apply data-sitekey={TURNSTILE_SITEKEY}>
+<section class="section apply" id="talk" aria-labelledby="talk-title" data-apply data-sitekey={TURNSTILE_SITEKEY} data-wa-hide>
   <div class="apply-grid">
     <div data-reveal>
       <SectionHead id="talk" eyebrow={TALK.eyebrow} title={TALK.title} body={TALK.body} />
@@ -18,7 +20,12 @@ import { APPLY_LIMITS, TEAM_SIZES } from "../lib/apply.ts";
         <li>A workflow audit and a business case you keep</li>
         <li>{BRAND.where}</li>
       </ul>
-      <p class="apply-direct">Prefer email? Write to <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></p>
+      <div class="apply-direct">
+        <p class="apply-direct-label">Rather message than fill in a form?</p>
+        <WhatsAppLink class="btn" label={`WhatsApp ${BRAND.whatsapp.display}`} aria-describedby="talk-wa-note" />
+        <p class="apply-direct-note" id="talk-wa-note">{WHATSAPP.note}</p>
+        <p class="apply-direct-email">Or email <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></p>
+      </div>
     </div>
 
     <form class="apply-form" data-apply-form novalidate>
@@ -106,7 +113,10 @@ import { APPLY_LIMITS, TEAM_SIZES } from "../lib/apply.ts";
       <p class="apply-done-mark" aria-hidden="true">✓</p>
       <h3>Message received</h3>
       <p>{TALK.done}</p>
-      <p class="apply-done-next">Anything to add? Write to <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</p>
+      <p class="apply-done-next">
+        Anything to add? Write to <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a> or
+        <a href={whatsappHref()} target="_blank" rel="noopener">WhatsApp {BRAND.whatsapp.display}<span class="visually-hidden"> (opens WhatsApp)</span></a>.
+      </p>
     </div>
   </div>
 </section>

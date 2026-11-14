@@ -1,0 +1,21 @@
+---
+// A quiet WhatsApp button that follows the visitor down the page. It steps
+// away wherever WhatsApp is already offered (anything marked [data-wa-hide])
+// and never shows without JavaScript; the inline links cover that case.
+import WhatsAppGlyph from "./WhatsAppGlyph.astro";
+import { WHATSAPP, whatsappHref } from "../data/site.ts";
+
+interface Props {
+  /** The first message, ready for the visitor to edit. */
+  text?: string;
+}
+const { text = WHATSAPP.text } = Astro.props;
+---
+
+<a class="wa-float" href={whatsappHref(text)} target="_blank" rel="noopener" data-wa-float>
+  <WhatsAppGlyph /><span>{WHATSAPP.label}</span><span class="visually-hidden"> (opens WhatsApp)</span>
+</a>
+
+<script>
+  import "../scripts/whatsapp.ts";
+</script>

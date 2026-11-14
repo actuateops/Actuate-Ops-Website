@@ -13,7 +13,23 @@ export const BRAND = {
   where: "In person around Bengaluru, remote anywhere",
   email: "suvriti.com@gmail.com",
   city: "Bengaluru, India",
+  /** WhatsApp Business: the number as shown, and in the form wa.me links use. */
+  whatsapp: { display: "+91 78929 10231", digits: "917892910231" },
 };
+
+/**
+ * WhatsApp: a second way to start the conversation, next to the form. Every
+ * link opens WhatsApp with a first message the visitor can edit before sending.
+ */
+export const WHATSAPP = {
+  label: "WhatsApp us",
+  text: "Hi Suvriti, I'd like to talk about a workflow in my business.",
+  note: "Opens WhatsApp with a first message written for you. Add a line about the task and send.",
+};
+
+/** A wa.me link that opens a chat with a message ready to edit. */
+export const whatsappHref = (text: string = WHATSAPP.text) =>
+  `https://wa.me/${BRAND.whatsapp.digits}?text=${encodeURIComponent(text)}`;
 
 export const NAV = [
   { href: "/#how", label: "How it works" },

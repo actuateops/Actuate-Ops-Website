@@ -2,6 +2,7 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import { LANES } from "../../data/home.ts";
+import { INDUSTRIES } from "../../data/industries.ts";
 
 export async function getStaticPaths() {
   const entries = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
@@ -22,6 +23,7 @@ const { Content } = await render(entry);
 const isExample = d.kind === "example";
 const failed = d.evals.total - d.evals.passed;
 const aiSteps = d.steps.filter((s) => s.owner === "ai").length;
+const industry = INDUSTRIES.find((i) => i.example === entry.id);
 ---
 
 <Base title={d.title} description={d.summary} noindex={isExample} inner>
@@ -95,6 +97,12 @@ const aiSteps = d.steps.filter((s) => s.owner === "ai").length;
         <Content />
       </div>
     </section>
+
+    {industry && (
+      <p class="case-industry">
+        <a href={`/for/${industry.slug}`}>More on how we work with {industry.plural} <span aria-hidden="true">→</span></a>
+      </p>
+    )}
 
     <nav class="case-next" aria-label="More examples">
       <a href={`/examples/${next.id}`}>

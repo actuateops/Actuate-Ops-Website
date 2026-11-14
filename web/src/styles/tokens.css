@@ -41,4 +41,8 @@
   --lane-ai-ink: #8a2a06;
   --lane-you: #ff5b1f;
   --lane-you-ink: #121212;
+
+  /* WhatsApp's green, only behind the (decorative) WhatsApp glyph. Every
+     WhatsApp link also has a text label, so the glyph never carries meaning. */
+  --whatsapp: #25d366;
 }

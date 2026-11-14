@@ -1,6 +1,6 @@
 ---
 import Mark from "./Mark.astro";
-import { BRAND, CONTACT, NAV } from "../data/site.ts";
+import { BRAND, CONTACT, NAV, WHATSAPP, whatsappHref } from "../data/site.ts";
 ---
 
 <header class="masthead">
@@ -34,6 +34,7 @@ import { BRAND, CONTACT, NAV } from "../data/site.ts";
           </li>
         ))}
         <li><a href={CONTACT.href} data-menu-link>{CONTACT.label}</a></li>
+        <li><a href={whatsappHref()} target="_blank" rel="noopener" data-menu-link>{WHATSAPP.label}<span class="visually-hidden"> (opens WhatsApp)</span></a></li>
       </ul>
     </nav>
   </div>

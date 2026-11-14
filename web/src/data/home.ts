@@ -1,6 +1,8 @@
 // Every word on the home page, section by section, kept apart from the
 // presentation. Sample data is marked as such wherever it appears.
 
+import type { WorthPreset } from "../lib/worth.ts";
+
 export const HERO = {
   eyebrow: "AI-first rebuilds for small and mid-size businesses",
   title: { lead: "The right AI, in the ", em: "right places", tail: "." },
@@ -44,6 +46,7 @@ export const FITS = {
   eyebrow: "Is it for you?",
   title: "The busywork every growing business has.",
   body: "If your team spends hours copying, chasing and retyping, there's probably a workflow here.",
+  byIndustry: "Or see it for your line of work",
   items: [
     { area: "Sales", examples: ["Quote requests", "Lead sorting", "Follow-ups that don't slip"] },
     { area: "Finance", examples: ["Invoice intake", "Bank reconciliation", "Payment reminders"] },
@@ -208,6 +211,30 @@ export const DELIVERABLES = {
     { title: "Safety controls", body: "Shadow mode, approval rules, limits and an off switch. Every action logged." },
     { title: "Business case", body: "Time saved, errors avoided, revenue won and cost per task, in plain numbers." },
   ],
+};
+
+/** "What's it worth?" Industry pages pass their own presets (data/industries.ts). */
+export const WORTH = {
+  eyebrow: "What's it worth?",
+  title: "Put a number on the busywork.",
+  body: "Three numbers you already know give a fair first estimate of what a task costs you, and what could come back. The Sprint replaces it with real ones.",
+  presetsLabel: "Start from a task",
+  hint: "Filled in with typical numbers to start. Change any of them to match yours. It's worked out on this page, and nothing is sent or saved.",
+  keyNote: "Each square is one working day of someone's month.",
+  sendNote: "Both start your message with these numbers, so you don't have to type them again. Nothing is sent until you press send.",
+  how: [
+    "Time today: how many come in a month, times the minutes each one takes.",
+    "An hour of your team's time: the monthly cost divided by 176 working hours (22 days of 8 hours).",
+    "What could come back: between half and three quarters of that time. The rest stays with your people: approvals, exceptions and anything that matters.",
+    "Left out: what the software and AI cost to run, which is usually small next to the time, and our price, which the Sprint works out with you.",
+  ],
+  presets: [
+    { id: "quotes", label: "Quote requests", unit: "quote requests", volume: 400, minutes: 15, salary: 35000, stays: "Discounts, credit and quotes above your limit stay with a person." },
+    { id: "invoices", label: "Supplier invoices", unit: "supplier invoices", volume: 500, minutes: 8, salary: 28000, stays: "Mismatches, and anything that changes what you pay, stay with a person." },
+    { id: "messages", label: "Customer messages", unit: "customer messages", volume: 1500, minutes: 5, salary: 25000, stays: "Refunds, complaints and anything sensitive stay with a person." },
+    { id: "appointments", label: "Appointments", unit: "appointment messages", volume: 900, minutes: 4, salary: 22000, stays: "Anything clinical stays with a person, and so does anyone who asks for a call." },
+    { id: "documents", label: "Client documents", unit: "client document sets", volume: 120, minutes: 40, salary: 30000, stays: "Reviews, mismatches and every filing stay with a person." },
+  ] satisfies WorthPreset[],
 };
 
 export const WAYS = {

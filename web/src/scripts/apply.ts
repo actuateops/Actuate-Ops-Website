@@ -1,7 +1,7 @@
 // The "Talk to us" form: checks fields as the server would, sends them to
 // /api/apply with a Turnstile token, and shows the confirmation.
 
-import { checkApplication } from "../lib/apply.ts";
+import { APPLY_LIMITS, checkApplication } from "../lib/apply.ts";
 import type { Xray } from "../lib/xray.ts";
 import { turnstile, type Widget } from "./turnstile.ts";
 
@@ -20,6 +20,19 @@ if (root) {
 
   const ensureWidget = () => (widget ??= turnstile(root.querySelector<HTMLElement>("[data-turnstile]")!, root.dataset.sitekey ?? "", "apply"));
   form.addEventListener("focusin", ensureWidget, { once: true });
+
+  // A message started elsewhere on the site (the calculator on an industry
+  // page links here with ?task=…) goes into the task field. Then the address
+  // is tidied, so a reload or a shared link doesn't carry it.
+  const params = new URLSearchParams(location.search);
+  const started = params.get("task")?.trim();
+  if (started) {
+    const task = form.elements.namedItem("task") as HTMLTextAreaElement;
+    if (!task.value.trim()) task.value = started.slice(0, APPLY_LIMITS.task);
+    params.delete("task");
+    const rest = params.toString();
+    history.replaceState(history.state, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
+  }
 
   // Offer the X-ray made in this visit, and pre-fill the task from it.
   const readXray = (): { text: string; xray: Xray } | null => {

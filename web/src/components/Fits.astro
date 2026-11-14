@@ -1,6 +1,9 @@
 ---
+// Is it for you? Typical workflows by department, then a way in by industry
+// (one page each, data/industries.ts).
 import SectionHead from "./SectionHead.astro";
 import { FITS } from "../data/home.ts";
+import { INDUSTRIES } from "../data/industries.ts";
 ---
 
 <section class="section fits" id="fits" aria-labelledby="fits-title">
@@ -15,4 +18,11 @@ import { FITS } from "../data/home.ts";
       </li>
     ))}
   </ul>
+  <div class="fit-industries" data-reveal>
+    <p>{FITS.byIndustry}</p>
+    <ul>
+      {INDUSTRIES.map((d) => <li><a href={`/for/${d.slug}`}>{d.name}</a></li>)}
+      <li><a class="fit-industries-all" href="/for">All industries <span aria-hidden="true">→</span></a></li>
+    </ul>
+  </div>
 </section>

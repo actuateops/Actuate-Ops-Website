@@ -1,0 +1,116 @@
+---
+// "What's it worth?": three numbers an owner already knows (how many a month,
+// minutes each, what the person costs) give a first estimate of what a task
+// costs today and roughly what could come back. scripts/worth.ts recomputes
+// it as they type, with the same functions that render the starting figures
+// here (lib/worth.ts), so the section reads without JavaScript. Nothing is
+// sent or saved; the two buttons start a message with the numbers.
+import SectionHead from "./SectionHead.astro";
+import WhatsAppLink from "./WhatsAppLink.astro";
+import { WORTH } from "../data/home.ts";
+import { describe, fieldWidth, groupDigits, type WorthPreset } from "../lib/worth.ts";
+
+interface Props {
+  presets?: WorthPreset[];
+  /** "a clinic": starts the messages sent from an industry page. */
+  singular?: string;
+  eyebrow?: string;
+  title?: string;
+  body?: string;
+}
+
+const { presets = WORTH.presets, singular, eyebrow = WORTH.eyebrow, title = WORTH.title, body = WORTH.body } = Astro.props;
+const first = presets[0]!;
+const view = describe(first, first, singular);
+// The starting numbers as typed in the fields, each field sized to fit them.
+const start = { volume: groupDigits(first.volume), minutes: String(first.minutes), salary: groupDigits(first.salary) };
+const cellClass = (i: number) => (i < view.cells.back ? "d-back" : i < view.cells.back + view.cells.maybe ? "d-maybe" : "d-stay");
+const label = (unit: string) => `${unit.charAt(0).toUpperCase()}${unit.slice(1)} a month`;
+---
+
+<section class="section worth" id="worth" aria-labelledby="worth-title" data-worth data-singular={singular ?? ""} data-presets={JSON.stringify(presets)}>
+  <SectionHead id="worth" eyebrow={eyebrow} title={title} body={body} />
+
+  <div class="worth-grid">
+    <div class="worth-inputs" data-reveal>
+      <fieldset class="worth-presets">
+        <legend>{WORTH.presetsLabel}</legend>
+        <div class="seg">
+          {presets.map((p, i) => (
+            <label><input type="radio" name="worth-preset" value={p.id} checked={i === 0} data-worth-preset /><span>{p.label}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p class="worth-sentence">
+        We handle about
+        <span class="worth-field">
+          <label class="visually-hidden" for="worth-volume" data-worth-volume-label>{label(first.unit)}</label>
+          <input id="worth-volume" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value={start.volume} style={`width:${fieldWidth(start.volume)}`} aria-describedby="worth-hint" data-worth-input="volume" />
+        </span>
+        <span data-worth-unit>{first.unit}</span> a month. Each one takes about
+        <span class="worth-field">
+          <label class="visually-hidden" for="worth-minutes">Minutes each</label>
+          <input id="worth-minutes" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value={start.minutes} style={`width:${fieldWidth(start.minutes)}`} aria-describedby="worth-hint" data-worth-input="minutes" />
+        </span>
+        minutes. The person who does it costs about
+        <span class="worth-keep">
+          <span class="worth-field worth-rupee">
+            <label class="visually-hidden" for="worth-salary">Their monthly cost, in rupees</label>
+            <span aria-hidden="true">₹</span><input id="worth-salary" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" value={start.salary} style={`width:${fieldWidth(start.salary)}`} aria-describedby="worth-hint" data-worth-input="salary" />
+          </span>
+          a month.
+        </span>
+      </p>
+      <p class="worth-hint" id="worth-hint">{WORTH.hint}</p>
+      <noscript><p class="worth-hint">The numbers can only be changed with JavaScript on. These figures are for typical {first.unit}.</p></noscript>
+
+      <details class="more worth-how">
+        <summary>How we work it out</summary>
+        <ul class="more-body">
+          {WORTH.how.map((h) => <li>{h}</li>)}
+        </ul>
+      </details>
+    </div>
+
+    <div class="worth-card" data-reveal>
+      <div class="worth-today">
+        <p class="worth-kicker">Today <span class="sample-tag">Estimate</span></p>
+        <p class="worth-big"><b data-out="hours">{view.hours}</b> <span>hours a month</span></p>
+        <p class="worth-line" data-out="today">{view.today}</p>
+      </div>
+
+      <div class="worth-days-wrap">
+        <ol class="worth-days" aria-hidden="true" data-out="days">
+          {Array.from({ length: view.cells.total }, (_, i) => <li class={cellClass(i)}></li>)}
+        </ol>
+        <p class="worth-more" data-out="more" hidden={view.cells.more === 0}>+{groupDigits(view.cells.more)} more days</p>
+        <ul class="worth-key" aria-hidden="true">
+          <li><i class="d-back"></i>Comes back</li>
+          <li><i class="d-maybe"></i>Could come back</li>
+          <li><i class="d-stay"></i>Stays with your people</li>
+        </ul>
+        <p class="worth-key-note">{WORTH.keyNote}</p>
+      </div>
+
+      <div class="worth-back">
+        <p class="worth-kicker">What could come back</p>
+        <p class="worth-big worth-big-accent"><b data-out="back">{view.back}</b> <span>hours a month</span></p>
+        <p class="worth-line" data-out="worth">{view.worth}</p>
+      </div>
+
+      <p class="worth-stays"><b class="own own-you">You</b> <span data-out="stays">{first.stays}</span></p>
+      <p class="visually-hidden" aria-live="polite" data-out="live"></p>
+
+      <div class="worth-actions" data-wa-hide>
+        <a class="btn btn-accent" href="/#talk" aria-describedby="worth-send-note" data-worth-send>Send these numbers <span class="arrow" aria-hidden="true">→</span></a>
+        <WhatsAppLink class="btn btn-on-dark" label="WhatsApp them" text={view.whatsapp} aria-describedby="worth-send-note" data-worth-wa />
+      </div>
+      <p class="worth-send-note" id="worth-send-note">{WORTH.sendNote}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import "../scripts/worth.ts";
+</script>

@@ -1,6 +1,7 @@
 ---
 // Who you'll work with: the founder, an illustrated portrait, and direct contact.
 import SectionHead from "./SectionHead.astro";
+import WhatsAppLink from "./WhatsAppLink.astro";
 import { ABOUT } from "../data/home.ts";
 import { BRAND } from "../data/site.ts";
 ---
@@ -31,8 +32,9 @@ import { BRAND } from "../data/site.ts";
           </div>
         ))}
       </dl>
-      <p class="about-links" data-reveal>
+      <p class="about-links" data-reveal data-wa-hide>
         <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+        <WhatsAppLink class="btn" />
         <a class="btn" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
       </p>
       <p class="about-meaning">{BRAND.meaning} <a href={ABOUT.portfolio.href} rel="noopener">{ABOUT.portfolio.label}</a></p>

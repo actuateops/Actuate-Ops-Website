@@ -4,8 +4,12 @@ import "../styles/fonts.css";
 import "../styles/base.css";
 import "../styles/hero.css";
 import "../styles/sections.css";
+import "../styles/whatsapp.css";
+import "../styles/worth.css";
+import "../styles/industry.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import WhatsAppFloat from "../components/WhatsAppFloat.astro";
 import { BRAND } from "../data/site.ts";
 
 interface Props {
@@ -15,9 +19,11 @@ interface Props {
   noindex?: boolean;
   /** Pages other than home get a solid header instead of one over the hero. */
   inner?: boolean;
+  /** The first message of the floating WhatsApp button, when a page has a better one. */
+  whatsapp?: string;
 }
 
-const { title, description = BRAND.description, noindex = false, inner = false } = Astro.props;
+const { title, description = BRAND.description, noindex = false, inner = false, whatsapp } = Astro.props;
 const fullTitle = title ? `${title} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.tagline}`;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const shareImage = new URL("/share.png", Astro.site).href;
@@ -30,6 +36,7 @@ const jsonLd = {
   url: Astro.site?.href,
   description: BRAND.description,
   email: BRAND.email,
+  telephone: BRAND.whatsapp.display,
   founder: { "@type": "Person", name: "Neelesh Jain", jobTitle: "Founder, forward deployed engineer" },
   areaServed: [{ "@type": "City", name: "Bengaluru" }, "Worldwide (remote)"],
   address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
@@ -63,6 +70,7 @@ const jsonLd = {
       <slot />
     </main>
     <Footer />
+    <WhatsAppFloat text={whatsapp} />
     <script>
       import "../scripts/reveal.ts";
     </script>

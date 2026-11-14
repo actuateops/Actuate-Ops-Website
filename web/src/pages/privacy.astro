@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { BRAND } from "../data/site.ts";
 ---
 
 <Base title="Privacy" description="What suvriti.com keeps about visitors, for how long, and why." inner>
@@ -23,6 +24,21 @@ import Base from "../layouts/Base.astro";
         optional you add (phone, city, team size, how you'd like to work, a note). We use it only to reply and plan the
         work, keep it for 12 months, then delete it automatically. Email
         <a href="mailto:suvriti.com@gmail.com">suvriti.com@gmail.com</a> to have it deleted sooner.
+      </p>
+
+      <h2>WhatsApp</h2>
+      <p>
+        The WhatsApp links on this site open WhatsApp with a first message written for you. Nothing is sent until you
+        press send in WhatsApp, and this site never sees the chat. Messages you send reach our WhatsApp number
+        ({BRAND.whatsapp.display}) and are handled by WhatsApp under its own privacy policy. We use them only to reply and
+        plan the work, and delete the chat when you ask.
+      </p>
+
+      <h2>The “What's it worth?” calculator</h2>
+      <p>
+        The numbers you type into the calculator are worked out on the page, in your browser. They aren't sent or saved.
+        If you choose to send them to us, they're copied into the “Talk to us” form or a WhatsApp message, and nothing
+        goes until you send it yourself.
       </p>
 
       <h2>The workflow X-ray (coming soon)</h2>

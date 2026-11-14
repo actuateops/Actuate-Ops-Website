@@ -1,0 +1,262 @@
+/* "What's it worth?" (components/Worth.astro, scripts/worth.ts): a sentence
+   with three numbers to change on the left, and a dark card with the
+   estimate on the right. One square per working day of someone's month. */
+
+.worth {
+  margin: clamp(24px, 3vw, 40px) 12px;
+  border: 1px solid rgb(0 0 0 / 0.05);
+  border-radius: 28px;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(to bottom, rgb(0 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--bg2);
+}
+.worth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+  margin-top: clamp(40px, 6vw, 72px);
+}
+
+/* ---------- The sentence ---------- */
+.worth-presets {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.worth-presets legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font: 500 0.74rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.worth-presets .seg span {
+  min-height: 40px;
+  background: rgb(255 255 255 / 0.72);
+}
+.worth-sentence {
+  margin-top: clamp(28px, 4vw, 44px);
+  color: var(--ink);
+  font-size: clamp(1.45rem, 1.05rem + 1.4vw, 2.3rem);
+  font-weight: 500;
+  font-stretch: 106%;
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+}
+/* Each number is underlined in orange, with the ₹ inside the underline. */
+.worth-field {
+  display: inline-flex;
+  align-items: baseline;
+  margin: 0 0.08em;
+  padding: 0 0.1em;
+  border-bottom: 3px solid var(--accent);
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: text;
+  transition: background-color 0.2s;
+}
+.worth-field:hover {
+  background: rgb(255 91 31 / 0.08);
+}
+.worth-field:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 4px 4px 0 0;
+  background: rgb(255 91 31 / 0.1);
+}
+.worth .worth-field input {
+  width: 4.4ch;
+  min-width: 1.2ch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+  text-align: center;
+}
+.worth .worth-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.worth-rupee > span {
+  margin-right: 0.04em;
+}
+/* "₹35,000 a month." never splits across lines. */
+.worth-keep {
+  white-space: nowrap;
+}
+.worth-hint {
+  max-width: 34rem;
+  margin-top: 18px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.worth-how {
+  max-width: 36rem;
+  margin-top: 24px;
+}
+.worth-how .more-body {
+  gap: 10px;
+  margin: 0;
+  padding: 2px 18px 18px 40px;
+  font-size: 0.92rem;
+  list-style: disc;
+}
+.worth-how li::marker {
+  color: var(--accent);
+}
+
+/* ---------- The estimate ---------- */
+.worth-card {
+  display: grid;
+  gap: 22px;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 60% 45% at 100% 0%, rgb(255 91 31 / 0.2), transparent 70%),
+    var(--night);
+  color: var(--on-night-muted);
+  box-shadow: 0 50px 90px -60px rgb(0 0 0 / 0.65);
+}
+.worth-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font: 500 0.72rem/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-night-muted);
+}
+.worth-card .sample-tag {
+  margin: 0;
+  border-color: rgb(246 246 244 / 0.4);
+  color: var(--on-night-muted);
+}
+.worth-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 10px;
+  color: var(--on-night);
+  font-size: 1.05rem;
+}
+.worth-big b {
+  font-size: clamp(3rem, 2.2rem + 2.6vw, 4.6rem);
+  font-weight: 520;
+  font-stretch: 112%;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.worth-big-accent b {
+  color: var(--accent);
+}
+.worth-line {
+  margin-top: 10px;
+  color: #d8d8d4;
+}
+.worth-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.worth-days li {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  transition: background-color 0.35s var(--ease-out);
+}
+.worth .d-back {
+  background: var(--accent);
+}
+.worth .d-maybe {
+  background: rgb(255 91 31 / 0.4);
+}
+.worth .d-stay {
+  background: rgb(246 246 244 / 0.16);
+}
+.worth-more {
+  margin-top: 8px;
+  font: 500 0.72rem/1.3 var(--font-mono);
+  color: var(--on-night-muted);
+}
+.worth-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font: 500 0.68rem/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-night-muted);
+}
+.worth-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.worth-key-note {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--on-night-muted);
+}
+.worth-back {
+  padding-top: 22px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.worth-stays {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: #d8d8d4;
+  font-size: 0.95rem;
+}
+.worth-stays .own {
+  flex: none;
+}
+.worth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.worth-send-note {
+  margin-top: -10px;
+  font-size: 0.84rem;
+  color: var(--on-night-muted);
+}
+.worth.is-incomplete .worth-days,
+.worth.is-incomplete .worth-actions {
+  opacity: 0.35;
+}
+.worth.is-incomplete .worth-actions {
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .worth-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .worth {
+    margin-inline: 6px;
+    border-radius: 22px;
+  }
+}

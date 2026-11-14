@@ -23,6 +23,8 @@ const full = args.includes("--full");
 const wait = Number(args.find((a) => a.startsWith("--wait="))?.slice(7) ?? 2600);
 const pages = [
   { name: "home", path: "/" },
+  { name: "industries", path: "/for" },
+  { name: "industry", path: "/for/clinics" },
   { name: "example", path: "/examples/distributor-quotes" },
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/no-such-page" },

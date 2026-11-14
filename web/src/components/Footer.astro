@@ -1,10 +1,10 @@
 ---
 import Mark from "./Mark.astro";
-import { BRAND, CONTACT, NAV } from "../data/site.ts";
+import { BRAND, CONTACT, NAV, whatsappHref } from "../data/site.ts";
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-foot">
+<footer class="site-foot" data-wa-hide>
   <div class="foot-brand">
     <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
       <Mark class="brand-mark" />
@@ -13,6 +13,7 @@ const year = new Date().getFullYear();
     <p>{BRAND.tagline}. {BRAND.meaning}</p>
     <p class="foot-contact">
       <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
+      <a href={whatsappHref()} target="_blank" rel="noopener">WhatsApp {BRAND.whatsapp.display}<span class="visually-hidden"> (opens WhatsApp)</span></a>
       <span>{BRAND.city}</span>
     </p>
     <p class="foot-where">{BRAND.where}</p>
@@ -20,6 +21,8 @@ const year = new Date().getFullYear();
   <nav class="foot-nav" aria-label="Footer">
     <ul>
       {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      <li><a href="/for">Industries</a></li>
+      <li><a href="/#worth">What it's worth</a></li>
       <li><a href="/#xray">X-ray (coming soon)</a></li>
       <li><a href={CONTACT.href}>{CONTACT.label}</a></li>
       <li><a href="/privacy">Privacy</a></li>

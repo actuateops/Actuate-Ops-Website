@@ -1,0 +1,22 @@
+---
+// A link that opens a WhatsApp chat with Suvriti, with a first message the
+// visitor can edit before sending. Pass `text` for a message that fits the
+// page (an industry, or the calculator's numbers).
+import WhatsAppGlyph from "./WhatsAppGlyph.astro";
+import { WHATSAPP, whatsappHref } from "../data/site.ts";
+
+interface Props {
+  /** The first message, ready for the visitor to edit. */
+  text?: string;
+  label?: string;
+  class?: string;
+  "aria-describedby"?: string;
+  [attr: `data-${string}`]: string | boolean | undefined;
+}
+
+const { text = WHATSAPP.text, label = WHATSAPP.label, class: className, ...rest } = Astro.props;
+---
+
+<a class:list={["wa-link", className]} href={whatsappHref(text)} target="_blank" rel="noopener" {...rest}>
+  <WhatsAppGlyph /><span>{label}</span><span class="visually-hidden"> (opens WhatsApp)</span>
+</a>

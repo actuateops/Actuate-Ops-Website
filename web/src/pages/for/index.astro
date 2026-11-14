@@ -1,0 +1,51 @@
+---
+// The industries we know best, each linking to its own page, and a way in
+// for everyone else.
+import Base from "../../layouts/Base.astro";
+import WhatsAppLink from "../../components/WhatsAppLink.astro";
+import Closing from "../../components/Closing.astro";
+import { INDUSTRIES, INDUSTRIES_PAGE } from "../../data/industries.ts";
+---
+
+<Base title={INDUSTRIES_PAGE.title.replace(/\.$/, "")} description={INDUSTRIES_PAGE.description} inner>
+  <section class="ind-index" aria-labelledby="industries-title">
+    <div class="ind-index-head">
+      <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span>{INDUSTRIES_PAGE.eyebrow}</p>
+      <h1 id="industries-title">{INDUSTRIES_PAGE.title}</h1>
+      <p class="ind-lede">{INDUSTRIES_PAGE.body}</p>
+    </div>
+
+    <ul class="ind-cards">
+      {INDUSTRIES.map((d, i) => {
+        const ai = d.workflows.flatMap((w) => w.steps).filter((s) => s.owner === "ai").length;
+        const total = d.workflows.reduce((n, w) => n + w.steps.length, 0);
+        return (
+          <li class="ind-card" data-reveal style={`--i:${i}`}>
+            <a href={`/for/${d.slug}`}>
+              <span class="ind-card-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <h2>{d.name}</h2>
+              <p class="ind-card-who">{d.who}</p>
+              <ul class="ind-card-flows">
+                {d.workflows.map((w) => <li>{w.title}</li>)}
+              </ul>
+              <p class="ind-card-figure"><b>{ai} of {total}</b> steps need AI</p>
+              <span class="example-more">See how we'd help <span aria-hidden="true">→</span></span>
+            </a>
+          </li>
+        );
+      })}
+      <li class="ind-card ind-card-other" data-reveal style={`--i:${INDUSTRIES.length}`} data-wa-hide>
+        <div>
+          <h2>{INDUSTRIES_PAGE.otherTitle}</h2>
+          <p>{INDUSTRIES_PAGE.otherBody}</p>
+          <p class="ind-card-actions">
+            <a class="btn btn-accent" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+            <WhatsAppLink class="btn btn-on-dark" />
+          </p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <Closing />
+</Base>

@@ -1,17 +1,33 @@
 ---
-import { BRAND } from "../data/site.ts";
+// The last call to action: "Talk to us", WhatsApp, and the examples. Industry
+// pages pass their own WhatsApp message so the chat starts with context.
+import WhatsAppLink from "./WhatsAppLink.astro";
+import { BRAND, WHATSAPP, whatsappHref } from "../data/site.ts";
 import { CLOSING } from "../data/home.ts";
+
+interface Props {
+  title?: string;
+  body?: string;
+  /** The first WhatsApp message, ready for the visitor to edit. */
+  whatsapp?: string;
+}
+const { title = CLOSING.title, body = CLOSING.body, whatsapp = WHATSAPP.text } = Astro.props;
 ---
 
-<section class="closing" aria-labelledby="closing-title">
+<section class="closing" aria-labelledby="closing-title" data-wa-hide>
   <div class="closing-grid" aria-hidden="true"></div>
   <div class="closing-inner" data-reveal>
-    <h2 id="closing-title">{CLOSING.title}</h2>
-    <p>{CLOSING.body}</p>
+    <h2 id="closing-title">{title}</h2>
+    <p>{body}</p>
     <div class="hero-actions">
       <a class="btn btn-accent" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+      <WhatsAppLink class="btn btn-on-dark" text={whatsapp} />
       <a class="btn btn-on-dark" href="/#examples">Read the examples</a>
     </div>
-    <p class="closing-where"><span>{BRAND.where}</span> <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></p>
+    <p class="closing-where">
+      <span>{BRAND.where}</span>
+      <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
+      <a href={whatsappHref(whatsapp)} target="_blank" rel="noopener">WhatsApp {BRAND.whatsapp.display}<span class="visually-hidden"> (opens WhatsApp)</span></a>
+    </p>
   </div>
 </section>

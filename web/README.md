@@ -10,20 +10,45 @@ type and Geist Mono for small labels.
 | --- | --- | --- |
 | Hero | `Hero`, `HeroArt` | Headline, the live agent composition (grid shimmer, flowing line, tilting cards, rising chips) and a pause-motion button |
 | The edge | `Edge` | The stance: plain software first, a person approves, your tools, every step on the record |
-| Is it for you? | `Fits` | Typical workflows by department |
+| Is it for you? | `Fits` | Typical workflows by department, then links to the industry pages |
 | Try it | `Inbox` | Visitors sort a sample morning's messages into software, AI or a person, then see the payoff |
 | Examples | `Examples` | Four illustrative projects (`src/content/examples/`), each with its own page |
 | How it works | `Process` | Scroll story: audit, decide, build, test, deploy, loop, with a pinned artefact per step and an autonomy slider |
 | What you get | `Deliverables` | The five documents, and one result explained for a board and for engineers (tabs) |
+| What's it worth? | `Worth` | A sentence with three numbers to change (how many a month, minutes each, what the person costs) and an estimate of the hours and money that could come back; "Send these numbers" fills the form, "WhatsApp them" opens WhatsApp with them |
 | Ways to work | `Ways` | The two-week Sprint, then the 30-day pilot; week tabs show what each week adds to the build |
 | About | `About` | The founder, an illustrated portrait (`public/images/founder.webp`) and direct contact |
 | X-ray | `XRay` | "Coming soon" with a worked example while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`; set it to `true` to show the live form (`POST /api/xray`) |
 | Questions | `Faq` | FAQ |
-| Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`) |
-| Closing | `Closing` | Last call to action |
+| Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`). WhatsApp beside it for people who'd rather message |
+| Closing | `Closing` | Last call to action: the form, WhatsApp, the examples |
 
 The one main action everywhere is "Talk to us" (`/#talk`, `CONTACT` in
-`src/data/site.ts`).
+`src/data/site.ts`). WhatsApp (`BRAND.whatsapp`, `WHATSAPP` and
+`whatsappHref()` in the same file) is the second way in: inline links in
+Talk, About, the closing band, the footer and the phone menu, plus a quiet
+floating button (`WhatsAppFloat`) that steps away wherever WhatsApp is
+already on screen (anything marked `data-wa-hide`). Every link opens
+WhatsApp with a first message the visitor edits before sending; industry
+pages and the calculator start it with their context. Messages started
+elsewhere reach the form as `/?task=…#talk`, which `scripts/apply.ts` puts in
+the task field and then removes from the address.
+
+## Industry pages
+
+`/for` lists them; `/for/<slug>` is one per industry (`src/pages/for/`), with
+every word in `src/data/industries.ts`: clinics, distributors and traders,
+CA and accounting firms, online brands, manufacturers, real estate. Each has
+three typical workflows split into software, AI and a person, what always
+stays with a person, the tools we usually find, the calculator with tasks
+that fit, the illustrative example where there is one, how we start, and
+its own questions. Add an industry by adding an entry; the pages, the home
+page links and the sitemap follow.
+
+The calculator's assumptions are shown on the page and live in
+`src/lib/worth.ts`: time is how many a month × minutes each, an hour costs
+the monthly cost ÷ 176, and half to three quarters of the time could come
+back. Running costs and our price are left out.
 
 All words live in `src/data/site.ts` and `src/data/home.ts`. Style: British
 English, sentence case, no em dashes or exclamation marks, calm and plain.
@@ -60,17 +85,20 @@ npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY
 
 ## How it fits together
 
-- `src/pages/`: home, `examples/[slug]`, privacy, 404, `sitemap.xml`, `robots.txt`.
+- `src/pages/`: home, `for/` (industries), `examples/[slug]`, privacy, 404,
+  `sitemap.xml`, `robots.txt`.
 - `src/components/`: one component per section; `HeroArt.astro` is the
-  decorative hero (`aria-hidden`).
+  decorative hero (`aria-hidden`). `WhatsAppLink`, `WhatsAppFloat` and
+  `WhatsAppGlyph` are the WhatsApp pieces.
 - `src/scripts/`: browser code. `hero.ts` + `hero-scene.ts` (hero motion),
-  `inbox.ts`, `process.ts`, `xray.ts`, `apply.ts`, `turnstile.ts` (loaded only
-  when a form is used), `reveal.ts`.
-- `src/lib/`: shared, tested logic. `inbox.ts` (the sorting game),
-  `xray.ts` (schema, checks, samples, eval scoring), `apply.ts` (form rules),
-  `contrast.ts`.
+  `inbox.ts`, `process.ts`, `worth.ts`, `xray.ts`, `apply.ts`, `turnstile.ts`
+  (loaded only when a form is used), `whatsapp.ts`, `reveal.ts`.
+- `src/lib/`: shared logic. `inbox.ts` (the sorting game), `worth.ts` (the
+  calculator's sums and wording), `xray.ts` (schema, checks, samples, eval
+  scoring), `apply.ts` (form rules), `contrast.ts`.
 - `src/styles/`: `tokens.css` (colours, checked by `test/palette.test.ts`),
-  `base.css`, `hero.css`, `sections.css`.
+  `base.css`, `hero.css`, `sections.css`, `whatsapp.css`, `worth.css`,
+  `industry.css`.
 - `worker/`: `index.ts` (routes, clean-up cron), `xray.ts` (Workers AI in JSON
   mode, checked answers, one retry, labelled sample fallback, daily cap),
   `apply.ts`, `lib/guards.ts` (origin, Turnstile, hashed rate limits).
