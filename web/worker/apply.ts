@@ -1,13 +1,16 @@
-// POST /api/apply: stores a "Talk to us" message (a founding-sprint enquiry).
+// POST /api/apply: stores a "Talk to us" message (a founding-sprint enquiry),
+// then emails it to the owner's inbox (worker/notify.ts) once the visitor has
+// their answer.
 
 import { checkApplication } from "../src/lib/apply.ts";
-import { bypassing, checkOrigin, rateLimit, verifyTurnstile, type GuardEnv } from "./lib/guards.ts";
+import { bypassing, checkOrigin, rateLimit, verifyTurnstile } from "./lib/guards.ts";
 import { HttpError, json, readJson } from "./lib/http.ts";
+import { sendAlert, type NotifyEnv, type StoredApplication } from "./notify.ts";
 
 export const APPLY_MAX_BYTES = 24_000;
 export const APPLY_PER_HOUR = 3;
 
-export async function handleApply(req: Request, env: GuardEnv, url: URL): Promise<Response> {
+export async function handleApply(req: Request, env: NotifyEnv, url: URL, ctx: ExecutionContext): Promise<Response> {
   if (req.method !== "POST") throw new HttpError(405, "Use POST.");
   checkOrigin(req, env, url);
   const body = await readJson(req, APPLY_MAX_BYTES);
@@ -25,25 +28,28 @@ export async function handleApply(req: Request, env: GuardEnv, url: URL): Promis
   }
 
   const a = checked.value;
+  const row: StoredApplication = {
+    id: crypto.randomUUID(),
+    created_at: new Date().toISOString(),
+    name: a.name,
+    email: a.email,
+    phone: a.phone,
+    business: a.business,
+    city: a.city,
+    team_size: a.team,
+    task: a.task,
+    mode: a.mode,
+    message: a.message,
+    xray_json: a.xray ? JSON.stringify(a.xray) : null,
+  };
   await env.DB.prepare(
     `INSERT INTO applications (id, created_at, name, email, phone, business, city, team_size, task, mode, message, xray_json)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
-    .bind(
-      crypto.randomUUID(),
-      new Date().toISOString(),
-      a.name,
-      a.email,
-      a.phone,
-      a.business,
-      a.city,
-      a.team,
-      a.task,
-      a.mode,
-      a.message,
-      a.xray ? JSON.stringify(a.xray) : null,
-    )
+    .bind(row.id, row.created_at, row.name, row.email, row.phone, row.business, row.city, row.team_size, row.task, row.mode, row.message, row.xray_json)
     .run();
 
+  // The email goes after the response, so the visitor never waits on it.
+  ctx.waitUntil(sendAlert(env, row));
   return json({ ok: true }, 201);
 }

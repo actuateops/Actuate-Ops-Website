@@ -6,24 +6,26 @@
 // to the static assets.
 //
 //   POST /api/xray   a first sketch of a workflow (worker/xray.ts)
-//   POST /api/apply  a founding-sprint application (worker/apply.ts)
+//   POST /api/apply  a founding-sprint application (worker/apply.ts),
+//                    emailed to the owner (worker/notify.ts)
 
 import { handleApply } from "./apply.ts";
 import { HttpError, json } from "./lib/http.ts";
+import { retryAlerts, type NotifyEnv } from "./notify.ts";
 import { handleXray, type XrayEnv } from "./xray.ts";
 
 export { HttpError, json };
 
-export interface Env extends XrayEnv {
+export interface Env extends XrayEnv, NotifyEnv {
   ASSETS: Fetcher;
 }
 
-async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
+async function handleApi(req: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   switch (url.pathname) {
     case "/api/xray":
       return handleXray(req, env, url);
     case "/api/apply":
-      return handleApply(req, env, url);
+      return handleApply(req, env, url, ctx);
     default:
       throw new HttpError(404, `There's nothing at ${url.pathname}.`);
   }
@@ -43,11 +45,11 @@ export async function cleanUp(env: Env, now = Date.now()): Promise<void> {
 }
 
 export default {
-  async fetch(req, env): Promise<Response> {
+  async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       try {
-        return await handleApi(req, env, url);
+        return await handleApi(req, env, url, ctx);
       } catch (err) {
         if (err instanceof HttpError) return json({ error: err.message, field: err.field ?? null }, err.status);
         console.error(err);
@@ -56,7 +58,9 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
+  // Hourly: the clean-up, and email alerts that haven't gone out yet.
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(cleanUp(env));
+    ctx.waitUntil(retryAlerts(env));
   },
 } satisfies ExportedHandler<Env>;

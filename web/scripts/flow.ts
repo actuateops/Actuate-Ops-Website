@@ -2,7 +2,8 @@
 // `npm run preview` (wrangler dev on port 8787, local D1):
 //   sort the inbox → approve a message → payoff panel → the X-ray teaser →
 //   pause the hero → "Talk to us" with only the required fields →
-//   confirmation, then the row is read back from local D1.
+//   confirmation, then the row is read back from local D1, with the time
+//   its email alert went to the (simulated) send_email binding.
 //
 //   node scripts/flow.ts [baseUrl]
 //
@@ -161,11 +162,14 @@ try {
 try {
   const out = execFileSync(
     "npx",
-    ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT business, task, team_size, phone FROM applications WHERE email = 'flow.test@example.com'"],
+    ["wrangler", "d1", "execute", "DB", "--local", "--json", "--command", "SELECT business, task, team_size, phone, notified_at FROM applications WHERE email = 'flow.test@example.com'"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
   );
-  const rows = (JSON.parse(out) as { results: { business: string; task: string }[] }[])[0]?.results ?? [];
-  check(rows.length >= 1 && rows.at(-1)!.business === "Flow Test Traders", `d1: message stored (${JSON.stringify(rows.at(-1))})`);
+  const rows = (JSON.parse(out) as { results: { business: string; task: string; notified_at: string | null }[] }[])[0]?.results ?? [];
+  const row = rows.at(-1);
+  check(rows.length >= 1 && row!.business === "Flow Test Traders", `d1: message stored (${JSON.stringify(row)})`);
+  // Locally the alert isn't sent: wrangler dev prints it and saves the text to a file.
+  check(Boolean(row?.notified_at), `email: alert handed to the send_email binding (notified_at ${row?.notified_at ?? "empty: is NOTIFY_TO in .dev.vars?"})`);
   execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--command", "DELETE FROM applications WHERE email = 'flow.test@example.com'"], { stdio: "ignore" });
 } catch (err) {
   problems.push(`d1 check failed: ${err}`);

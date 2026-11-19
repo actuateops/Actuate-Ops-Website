@@ -1,8 +1,10 @@
 # Deploying suvriti.com
 
-Status (9 Nov 2026): local only, by choice. Nothing is created on Cloudflare
+Status (19 Nov 2026): local only, by choice. Nothing is created on Cloudflare
 yet: no Worker, no D1 database, no Turnstile site, no AI Gateway, no build
-trigger, and suvriti.com isn't registered.
+trigger, no Email Routing, and suvriti.com isn't registered (it was still
+free when checked in November 2026). The company name stays "Suvriti",
+without "AI".
 
 Local development does open one connection to Cloudflare: Workers AI
 bindings always run remotely, so `wrangler dev` starts a remote session for
@@ -17,6 +19,11 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 - D1 database `suvriti-web`: applications (kept 12 months), hashed rate-limit
   buckets (2 hours), X-ray run logs without visitor text (90 days), and a
   daily X-ray counter. An hourly cron deletes old rows.
+- Email alerts (`worker/notify.ts`): each application is emailed to your
+  inbox through the `send_email` binding `NOTIFY`, in plain text, with
+  Reply-To set to the visitor. Free, because the recipient is a verified
+  address in Email Routing. The form never waits on it or fails because of
+  it; alerts that didn't go out are retried by the hourly cron for 14 days.
 - Deploy on push: Cloudflare Workers Builds (Cloudflare's GitHub integration)
   watches `main`. No GitHub Actions and no secrets in the repository.
   - Root directory: repository root
@@ -32,8 +39,9 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 1. **GitHub**: create a repository for this folder and push `main`.
 2. **D1**: `npx wrangler d1 create suvriti-web`, then put the printed
    `database_id` into `wrangler.jsonc` (it's a placeholder now). The first
-   deploy applies `migrations/` in order: `0001_initial.sql` (tables) and
-   `0002_contact_phone.sql` (the optional phone field).
+   deploy applies `migrations/` in order: `0001_initial.sql` (tables),
+   `0002_contact_phone.sql` (the optional phone field) and
+   `0003_alert_sent.sql` (when each message was emailed to you).
 3. **Turnstile**: create a widget for the site's hostnames in the Cloudflare
    dashboard. Then:
    - set the site key as `PUBLIC_TURNSTILE_SITEKEY` in the Workers Builds
@@ -54,11 +62,40 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 7. **Check** the workers.dev address. It's kept out of search results by
    `public/_headers`. If forms should work there, add it to
    `ALLOWED_ORIGINS`.
-8. **Domain**: register suvriti.com, add it under Domains & Routes, and
-   redirect www to the bare domain. Add the domain to the Turnstile widget.
-9. **Email alerts** (later): Email Routing plus a `send_email` binding, so
-   each application also reaches your inbox. Today, applications are read
-   with `npx wrangler d1 execute DB --remote --command "SELECT * FROM applications ORDER BY created_at DESC"`.
+8. **Domain**: register suvriti.com. Cloudflare Registrar sells .com at cost
+   and puts the domain straight onto the account. Add it to the Worker under
+   Domains & Routes, redirect www to the bare domain, and add it to the
+   Turnstile widget.
+9. **Email**, in Compute, then Email Service, then Email Routing, on
+   suvriti.com:
+   - Turn on Email Routing. It adds the MX, SPF and DKIM records it needs.
+   - Destination addresses: add your personal inbox, then open the link in
+     the verification email Cloudflare sends to it.
+   - Routing rules: `info@suvriti.com` to that inbox. Add `hello@` the same
+     way if you want it too.
+   - Alerts: `npx wrangler secret put NOTIFY_TO` with that same personal
+     address. The `NOTIFY` binding and `NOTIFY_FROM` (`website@suvriti.com`,
+     any address on the domain works) are already in `wrangler.jsonc`.
+   - Test: send a message through the form. The email comes from "Suvriti
+     website", and pressing reply answers the visitor. If it lands in spam,
+     mark it "Not spam" once.
+   - Messages that arrived before this was set up are emailed by the next
+     hourly run, if they're less than 14 days old.
+   - Then change `BRAND.email` in `src/data/site.ts` to `info@suvriti.com`
+     (the footer, About, Talk to us and the privacy page all read it) and
+     push.
+   - Replying as info@ from your personal inbox (Gmail's "Send mail as")
+     needs an outgoing mail server. Email Routing only receives; Cloudflare
+     Email Sending's SMTP (Workers Paid) or another mail provider can send.
+
+## Reading messages
+
+Every message is emailed to you once step 9 is done. They're also in D1, with
+`notified_at` showing when each was emailed (empty means not yet):
+
+```bash
+npx wrangler d1 execute DB --remote --command "SELECT created_at, name, business, email, notified_at FROM applications ORDER BY created_at DESC LIMIT 20"
+```
 
 ## X-ray evals
 

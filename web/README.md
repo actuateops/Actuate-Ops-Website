@@ -20,7 +20,7 @@ type and Geist Mono for small labels.
 | About | `About` | The founder, an illustrated portrait (`public/images/founder.webp`) and direct contact |
 | X-ray | `XRay` | "Coming soon" with a worked example while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`; set it to `true` to show the live form (`POST /api/xray`) |
 | Questions | `Faq` | FAQ |
-| Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`). WhatsApp beside it for people who'd rather message |
+| Talk to us | `Talk` | Four required fields (name, email, business, task); phone, city, team size and more are optional (`POST /api/apply`). Each message is saved in D1 and emailed to you. WhatsApp beside it for people who'd rather message |
 | Closing | `Closing` | Last call to action: the form, WhatsApp, the examples |
 
 The one main action everywhere is "Talk to us" (`/#talk`, `CONTACT` in
@@ -64,9 +64,16 @@ npm run preview            # build, then pages + API through the Worker, http://
 ```
 
 Local secrets live in `.dev.vars` (git-ignored): `SITE_SECRET`,
-`TURNSTILE_SECRET` (Cloudflare's always-pass test secret), `XRAY_LIVE` and
-`DEV_BYPASS`. With `XRAY_LIVE="0"` the X-ray returns labelled samples and
-never calls a model.
+`TURNSTILE_SECRET` (Cloudflare's always-pass test secret), `XRAY_LIVE`,
+`DEV_BYPASS` and `NOTIFY_TO`. With `XRAY_LIVE="0"` the X-ray returns labelled
+samples and never calls a model.
+
+Email alerts aren't sent locally. `wrangler dev` stands in for the
+`send_email` binding: it prints each alert (from, to, subject) and saves the
+text to a file whose path it prints. To run the hourly job (clean-up and
+alert retries) by hand, start `npx wrangler dev --test-scheduled` and open
+`http://localhost:8787/cdn-cgi/handler/scheduled`. Live setup is step 9 in
+`DEPLOY.md`.
 
 ## Checks
 
@@ -79,7 +86,7 @@ npm run checks    # after build: size budgets, one h1, heading order, links and
 npm run shoot     # headless Chrome at desktop and phone size (needs a server;
                   # add --full to save every screen, --reduced for reduced motion)
 npm run flow      # the whole visitor path against `npm run preview`: inbox,
-                  # X-ray, application, and the row in local D1
+                  # X-ray, application, the row in local D1 and its email alert
 npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY.md)
 ```
 
@@ -99,9 +106,11 @@ npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY
 - `src/styles/`: `tokens.css` (colours, checked by `test/palette.test.ts`),
   `base.css`, `hero.css`, `sections.css`, `whatsapp.css`, `worth.css`,
   `industry.css`.
-- `worker/`: `index.ts` (routes, clean-up cron), `xray.ts` (Workers AI in JSON
+- `worker/`: `index.ts` (routes, hourly cron), `xray.ts` (Workers AI in JSON
   mode, checked answers, one retry, labelled sample fallback, daily cap),
-  `apply.ts`, `lib/guards.ts` (origin, Turnstile, hashed rate limits).
+  `apply.ts`, `notify.ts` (the email alert: plain text, Reply-To the
+  visitor, sent after the response, retried hourly for 14 days if it didn't
+  go), `lib/guards.ts` (origin, Turnstile, hashed rate limits).
 - `migrations/`: D1 schema. `evals/`: X-ray test cases and runner.
 - Content-Security-Policy: `astro.config.mjs` (`security.csp`), plus
   `frame-ancestors` and other headers in `public/_headers`.

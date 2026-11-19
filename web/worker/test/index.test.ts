@@ -3,12 +3,26 @@ import worker, { cleanUp, type Env } from "../index.ts";
 import { fakeD1 } from "./d1.ts";
 import { runXray } from "../xray.ts";
 import { rateLimit } from "../lib/guards.ts";
+import { retryAlerts } from "../notify.ts";
 
 const ORIGIN = "https://suvriti.com";
+
+/** A stand-in for the send_email binding that keeps what it was asked to send. */
+function mailbox() {
+  const sent: EmailMessageBuilder[] = [];
+  const NOTIFY = {
+    async send(message: EmailMessageBuilder) {
+      sent.push(message);
+      return { messageId: `m${sent.length}` };
+    },
+  } as unknown as SendEmail;
+  return { sent, NOTIFY };
+}
 
 function setup(overrides: Partial<Env> = {}) {
   const { d1, db } = fakeD1();
   const seen: string[] = [];
+  const { sent, NOTIFY } = mailbox();
   const env = {
     ASSETS: {
       async fetch(input: Request | string) {
@@ -19,10 +33,20 @@ function setup(overrides: Partial<Env> = {}) {
     DB: d1,
     SITE_SECRET: "test",
     TURNSTILE_SECRET: "secret",
+    NOTIFY,
+    NOTIFY_TO: "owner@example.com",
+    NOTIFY_FROM: "website@suvriti.com",
     ...overrides,
   } as unknown as Env;
-  return { env, db, seen };
+  return { env, db, seen, sent };
 }
+
+// Work handed to ctx.waitUntil (the alert email), awaited with settle().
+let pending: Promise<unknown>[] = [];
+const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p), passThroughOnException() {} };
+const settle = async () => {
+  while (pending.length) await Promise.all(pending.splice(0));
+};
 
 const post = (path: string, body: unknown, env: Env, headers: Record<string, string> = {}) =>
   worker.fetch(
@@ -32,6 +56,7 @@ const post = (path: string, body: unknown, env: Env, headers: Record<string, str
       body: typeof body === "string" ? body : JSON.stringify(body),
     }) as never,
     env,
+    ctx as never,
   );
 
 const application = {
@@ -52,25 +77,29 @@ const application = {
 let turnstileCalls = 0;
 beforeEach(() => {
   turnstileCalls = 0;
+  pending = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     turnstileCalls++;
     const token = (init.body as FormData).get("response");
     return Response.json({ success: !String(token).startsWith("bad"), action: "test" });
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("routing", () => {
   it("hands pages to the static assets", async () => {
     const { env, seen } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/privacy") as never, env);
+    const res = await worker.fetch(new Request("https://suvriti.com/privacy") as never, env, ctx as never);
     expect(res.status).toBe(200);
     expect(seen).toEqual(["/privacy"]);
   });
 
   it("answers unknown API paths with a JSON 404 and safe headers", async () => {
     const { env, seen } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/api/unknown") as never, env);
+    const res = await worker.fetch(new Request("https://suvriti.com/api/unknown") as never, env, ctx as never);
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toMatch(/^application\/json/);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -80,13 +109,13 @@ describe("routing", () => {
 
   it("doesn't mistake /apix for the API", async () => {
     const { env, seen } = setup();
-    await worker.fetch(new Request("https://suvriti.com/apix") as never, env);
+    await worker.fetch(new Request("https://suvriti.com/apix") as never, env, ctx as never);
     expect(seen).toEqual(["/apix"]);
   });
 
   it("only accepts POST", async () => {
     const { env } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/api/apply") as never, env);
+    const res = await worker.fetch(new Request("https://suvriti.com/api/apply") as never, env, ctx as never);
     expect(res.status).toBe(405);
   });
 });
@@ -144,12 +173,14 @@ describe("POST /api/apply", () => {
     expect((await post("/api/apply", application, setup({ TURNSTILE_SECRET: undefined }).env)).status).toBe(503);
   });
 
-  it("pretends to accept honeypot submissions without storing them", async () => {
-    const { env, db } = setup();
+  it("pretends to accept honeypot submissions without storing or emailing them", async () => {
+    const { env, db, sent } = setup();
     const res = await post("/api/apply", { ...application, website: "http://spam.example" }, env);
+    await settle();
     expect(res.status).toBe(201);
     expect(db.prepare("SELECT COUNT(*) AS n FROM applications").get()).toEqual({ n: 0 });
     expect(turnstileCalls).toBe(0);
+    expect(sent).toHaveLength(0);
   });
 
   it("refuses bodies that are too large or not JSON", async () => {
@@ -167,13 +198,120 @@ describe("POST /api/apply", () => {
   });
 
   it("keeps a valid attached X-ray and drops an invalid one", async () => {
-    const { env, db } = setup();
+    const { env, db, sent } = setup();
     const xray = (await runXray({ DB: env.DB }, "We answer quote requests from a spreadsheet")).xray;
     await post("/api/apply", { ...application, xray: { text: "quotes from a spreadsheet", xray } }, env);
     await post("/api/apply", { ...application, xray: { text: "junk", xray: { steps: [] } } }, env, { "cf-connecting-ip": "203.0.113.8" });
     const rows = db.prepare("SELECT xray_json FROM applications ORDER BY rowid").all() as { xray_json: string | null }[];
     expect(JSON.parse(rows[0]!.xray_json!).xray.workflow).toBe(xray.workflow);
     expect(rows[1]!.xray_json).toBeNull();
+    await settle();
+    expect(sent[0]!.text).toContain(`Their X-ray: ${xray.workflow}\n1. ${xray.steps[0]!.name}`);
+    expect(sent[1]!.text).not.toContain("Their X-ray");
+  });
+});
+
+describe("email alerts", () => {
+  const notifiedAt = (db: ReturnType<typeof setup>["db"]) => db.prepare("SELECT notified_at FROM applications").get();
+
+  it("emails each new message to your inbox, with Reply-To set to the visitor", async () => {
+    const { env, db, sent } = setup();
+    const res = await post("/api/apply", { ...application, phone: "98450 12345", message: "Mornings suit us." }, env);
+    expect(res.status).toBe(201);
+    await settle();
+    expect(sent).toHaveLength(1);
+    const mail = sent[0]!;
+    expect(mail).toMatchObject({
+      to: "owner@example.com",
+      from: { name: "Suvriti website", email: "website@suvriti.com" },
+      replyTo: "asha@example.com",
+      subject: "New message from Asha Rao, Rao Traders",
+    });
+    expect(mail.html).toBeUndefined();
+    expect(mail.text).toContain("Reply to this email to answer them at asha@example.com.");
+    expect(mail.text).toContain("The task that eats the most time\nWe answer quote requests by hand from a spreadsheet.");
+    expect(mail.text).toContain("Anything else\nMornings suit us.");
+    expect(mail.text).toContain("WhatsApp them: https://wa.me/919845012345");
+    expect(mail.text).toContain("Would like to work: Remote");
+    expect(mail.text).toMatch(/Sent: .+ IST\n/);
+    expect(notifiedAt(db)).toEqual({ notified_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) });
+  });
+
+  it("keeps the subject on one line, whatever was posted", async () => {
+    const { env, sent } = setup();
+    await post("/api/apply", { ...application, name: "Asha\nBcc: everyone@example.com", business: "Rao\r\nTraders\u2028Ltd" }, env);
+    await settle();
+    expect(sent[0]!.subject).toBe("New message from Asha Bcc: everyone@example.com, Rao Traders Ltd");
+  });
+
+  it("still saves the message when the email fails, and the hourly run sends it later, once", async () => {
+    const failing = { send: vi.fn(async () => Promise.reject(Object.assign(new Error("not verified"), { code: "E_RECIPIENT_NOT_ALLOWED" }))) };
+    const { env, db } = setup({ NOTIFY: failing as unknown as SendEmail });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await post("/api/apply", application, env)).status).toBe(201);
+    await settle();
+    expect(failing.send).toHaveBeenCalledTimes(1);
+    expect(notifiedAt(db)).toEqual({ notified_at: null });
+
+    const fixed = mailbox();
+    env.NOTIFY = fixed.NOTIFY;
+    const hourLater = Date.now() + 3_600_000;
+    expect(await retryAlerts(env, hourLater)).toBe(1);
+    expect(fixed.sent[0]!.subject).toBe("New message from Asha Rao, Rao Traders");
+    expect(await retryAlerts(env, hourLater + 3_600_000)).toBe(0);
+  });
+
+  it("waits until email is set up, then sends what arrived before", async () => {
+    const { env, db, sent } = setup({ NOTIFY_TO: undefined });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await post("/api/apply", application, env)).status).toBe(201);
+    await settle();
+    expect(notifiedAt(db)).toEqual({ notified_at: null });
+    expect(await retryAlerts(env, Date.now() + 3_600_000)).toBe(0);
+    env.NOTIFY_TO = "owner@example.com";
+    expect(await retryAlerts(env, Date.now() + 3_600_000)).toBe(1);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("retries messages from the last 14 days, oldest first, and leaves brand-new ones to the form's own send", async () => {
+    const { env, db, sent } = setup();
+    const now = Date.parse("2026-11-13T12:00:00Z");
+    const ago = (ms: number) => new Date(now - ms).toISOString();
+    const day = 86_400_000;
+    const insert = db.prepare(
+      "INSERT INTO applications (id, created_at, name, email, business, city, team_size, task, mode, notified_at) VALUES (?, ?, ?, 'x@example.com', 'Biz', '', '', 'A task to do.', '', ?)",
+    );
+    for (const [id, created, notified] of [
+      ["old", ago(20 * day), null],
+      ["done", ago(2 * day), ago(2 * day)],
+      ["b", ago(3 * day), null],
+      ["a", ago(5 * day), null],
+      ["new", ago(2 * 60_000), null],
+    ] as const) {
+      insert.run(id, created, id, notified);
+    }
+    expect(await retryAlerts(env, now)).toBe(2);
+    expect(sent.map((m) => m.subject)).toEqual(["New message from a, Biz", "New message from b, Biz"]);
+    // The time it was sent through the form, in India time.
+    expect(sent[0]!.text).toContain("Sent: Sun 8 Nov 2026, 5:30 pm IST\n");
+  });
+
+  it("drops the Reply-To when the mail service won't take the visitor's address", async () => {
+    const calls: EmailMessageBuilder[] = [];
+    const picky = {
+      async send(m: EmailMessageBuilder) {
+        calls.push(m);
+        if (m.replyTo) throw Object.assign(new Error("invalid reply-to"), { code: "E_VALIDATION_ERROR" });
+        return { messageId: "m1" };
+      },
+    };
+    const { env, db } = setup({ NOTIFY: picky as unknown as SendEmail });
+    await post("/api/apply", application, env);
+    await settle();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.replyTo).toBeUndefined();
+    expect(calls[1]!.text).toContain("Write to them at asha@example.com. Replying to this email won't reach them.");
+    expect(notifiedAt(db)).toEqual({ notified_at: expect.any(String) });
   });
 });
 
@@ -245,6 +383,7 @@ describe("POST /api/xray", () => {
         body: JSON.stringify({ text: ask.text }),
       }) as never,
       env,
+      ctx as never,
     );
     expect(local.status).toBe(200);
     expect(turnstileCalls).toBe(0);

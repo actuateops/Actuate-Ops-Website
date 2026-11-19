@@ -31,13 +31,23 @@
   // the X-ray returns a labelled sample. Calls always go to Cloudflare, even
   // in local development.
   "ai": { "binding": "AI" },
+  // Email alerts (worker/notify.ts): each "Talk to us" message is emailed to
+  // NOTIFY_TO, your own inbox, verified as a destination address in Email
+  // Routing. Sending to a verified address is free on every plan. Until it's
+  // set up, alerts wait in D1 and the hourly run retries them for 14 days.
+  // Locally, `wrangler dev` prints the email and saves it to a file instead
+  // of sending it.
+  "send_email": [{ "name": "NOTIFY" }],
   "vars": {
     "XRAY_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "XRAY_DAILY_CAP": "40"
+    "XRAY_DAILY_CAP": "40",
+    // Any address on the domain with Email Routing; it needn't be a mailbox.
+    "NOTIFY_FROM": "website@suvriti.com"
   },
-  // Hourly: forget expired rate-limit buckets, old applications and run logs.
+  // Hourly: forget expired rate-limit buckets, old applications and run
+  // logs, and send email alerts that haven't gone out yet.
   "triggers": { "crons": ["17 * * * *"] },
-  // Secrets (never in this file): SITE_SECRET, TURNSTILE_SECRET.
+  // Secrets (never in this file): SITE_SECRET, TURNSTILE_SECRET, NOTIFY_TO.
   // Local values live in .dev.vars (git-ignored).
   "observability": { "enabled": true }
 }
