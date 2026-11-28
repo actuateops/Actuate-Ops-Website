@@ -10,7 +10,7 @@ import { addDays, addMonths, formatDate } from "../shared/dates.ts";
 import { money } from "../shared/format.ts";
 import { balance } from "../shared/invoice.ts";
 import { createRec, deleteRec, getRec, getSetting, listAll, listRecs, mustGet, updateRec } from "./db.ts";
-import { need, nowOf, todayOf, type AppEnv } from "./context.ts";
+import { can, need, nowOf, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
 import { bad, body, HttpError, nowIso } from "./http.ts";
 import { linkToken, readToken } from "./guards.ts";
@@ -98,6 +98,7 @@ export interface Guest {
   dietary: string;
   notes: string;
   checked_in: Record<string, string> | null;
+  invited_at: string;
   nudged_at: string;
   status: string;
 }
@@ -325,6 +326,17 @@ export const eventsHooks: Record<string, Hooks> = {
       await syncBooking(env, b.id, u.id);
       return p;
     },
+    update: async (env, id, patch, u) => {
+      const cur = await mustGet<{ booking_id: string; amount: number }>(env.DB, id, "payout");
+      const b = await mustGet<Booking>(env.DB, cur.data.booking_id, "booking");
+      const amount = "amount" in patch ? Number(patch.amount) : cur.data.amount;
+      const owed = b.data.amount - (b.data.paid ?? 0) + cur.data.amount;
+      if (Number.isInteger(amount) && amount > owed) throw bad(`That's more than the ${money(owed)} owed to ${b.data.vendor_name}.`, "amount");
+      const { booking_id: _ignored, ...rest } = patch;
+      const p = await updateRec(env.DB, "payout", id, rest, { user: u.id });
+      await syncBooking(env, b.id, u.id);
+      return p;
+    },
     remove: async (env, id, u) => {
       const p = await mustGet<{ booking_id: string }>(env.DB, id, "payout");
       await deleteRec(env.DB, "payout", id, { user: u.id });
@@ -394,6 +406,13 @@ events.get("/pipeline", async (c) => {
   const items = await listAll<Enq>(c.env.DB, "enquiry", { from: undefined, sort: "-updated" });
   const recent = items.filter((i) => !["won", "lost"].includes(i.data.status) || i.updated_at >= `${addDays(today, -60)}T00:00`);
   return c.json({ items: recent, today });
+});
+
+events.get("/enquiries/:id", async (c) => {
+  need(c, "enquiries");
+  const enq = await mustGet<Enq>(c.env.DB, c.req.param("id"), "enquiry");
+  const ev = await c.env.DB.prepare("SELECT id FROM records WHERE entity = 'event' AND deleted_at IS NULL AND json_extract(data, '$.enquiry_id') = ?").bind(enq.id).first<{ id: string }>();
+  return c.json({ enquiry: enq, event_id: ev?.id ?? null });
 });
 
 events.post("/enquiries/:id/won", async (c) => {
@@ -467,7 +486,8 @@ events.get("/events/:id", async (c) => {
       pickups: guests.filter((g) => g.data.pickup).length,
       checkedIn: people(guests.filter((g) => g.data.checked_in && Object.keys(g.data.checked_in).length)),
     },
-    money: m,
+    // Roles without Money see the vendor side only (what's booked and owed to vendors).
+    money: can(c, "billing") ? m : { ...m, contract: null, plannedCost: null, invoiced: null, received: null, dueFromCustomer: null, margin: null, marginPct: null, cash: null, expenses: null, invoices: [], payouts: [], expensesList: [] },
   });
 });
 
@@ -477,8 +497,8 @@ events.post("/events/:id/invite", async (c) => {
   const { ids, again } = await body<{ ids?: string[]; again?: boolean }>(c.req.raw, 100_000);
   const event = await mustGet<Ev>(c.env.DB, c.req.param("id"), "event");
   const all = await listAll<Guest>(c.env.DB, "guest", { parent: event.id });
-  const chosen = all.filter((g) => (ids?.length ? ids.includes(g.id) : true) && g.data.phone && (again || g.data.status === "invited"));
-  if (!chosen.length) throw bad(ids?.length ? "None of those guests has a mobile number." : "Everyone with a mobile number has replied or been invited.");
+  const chosen = all.filter((g) => (ids?.length ? ids.includes(g.id) : true) && g.data.phone && (again || ids?.length || (g.data.status === "invited" && !g.data.invited_at)));
+  if (!chosen.length) throw bad(ids?.length ? "None of those guests has a mobile number." : "Everyone with a mobile number has been invited. Choose guests to send theirs again.");
   if (chosen.length > 400) throw bad("Send 400 invitations or fewer at a time.");
   let sent = 0;
   let failed = 0;
@@ -488,7 +508,10 @@ events.post("/events/:id/invite", async (c) => {
     const conv = await conversationFor(c.env.DB, g.data.phone, g.data.name, { entity: "guest", id: g.id });
     const msg = await sendNow(c.env, conv, await say(c.env, "events", "rsvp_invite", "en", vars), { by: u.id, meta: { guest_id: g.id, event_id: event.id }, template: { key: "rsvp_invite", lang: "en", vars } });
     if (msg.status === "failed") failed++;
-    else sent++;
+    else {
+      sent++;
+      await updateRec(c.env.DB, "guest", g.id, { invited_at: new Date().toISOString() }, { user: u.id, quiet: true });
+    }
   }
   return c.json({ sent, failed });
 });

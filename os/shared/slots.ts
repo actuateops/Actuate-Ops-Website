@@ -79,7 +79,8 @@ export function findSlots(q: SlotQuery): Slot[] {
 
   const found: Slot[] = [];
   for (const p of q.providers) {
-    const ranges = intersect(p.hours?.[wd] ?? clinic, clinic);
+    // A dentist with their own hours works only on the days they list.
+    const ranges = intersect(p.hours ? (p.hours[wd] ?? []) : clinic, clinic);
     const theirs = sameDay.filter((b) => b.provider_id === p.id).map(range);
     for (const [r0, r1] of ranges) {
       // Start on the step grid.

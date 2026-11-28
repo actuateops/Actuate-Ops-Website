@@ -83,7 +83,7 @@ export function fakeR2() {
     async get(key: string) {
       const v = store.get(key);
       if (!v) return null;
-      return { body: new Blob([v.bytes as BlobPart]).stream(), arrayBuffer: async () => v.bytes.slice().buffer, httpMetadata: { contentType: v.type } };
+      return { body: new Blob([v.bytes.slice().buffer]).stream(), arrayBuffer: async () => v.bytes.slice().buffer, httpMetadata: { contentType: v.type } };
     },
     async delete(keys: string | string[]) {
       for (const k of Array.isArray(keys) ? keys : [keys]) store.delete(k);

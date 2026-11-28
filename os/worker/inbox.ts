@@ -44,6 +44,17 @@ inbox.get("/queue", async (c) => {
   return c.json({ items, open: counts?.open ?? 0, urgent: counts?.urgent ?? 0 });
 });
 
+/** Numbers for the menu: what's waiting for a person, unread chats. */
+inbox.get("/counts", async (c) => {
+  const u = c.get("user");
+  if (!u) return c.json({ queue: 0, urgent: 0, unread: 0 });
+  const [q, m] = await Promise.all([
+    c.env.DB.prepare("SELECT COUNT(*) AS n, SUM(urgent) AS urgent FROM queue WHERE status = 'open'").first<{ n: number; urgent: number | null }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS n FROM conversations WHERE unread > 0").first<{ n: number }>(),
+  ]);
+  return c.json({ queue: q?.n ?? 0, urgent: q?.urgent ?? 0, unread: m?.n ?? 0 });
+});
+
 inbox.post("/queue/:id/approve", async (c) => {
   const u = need(c, "queue", "edit");
   const { text } = await body<{ text?: string }>(c.req.raw, 10_000);

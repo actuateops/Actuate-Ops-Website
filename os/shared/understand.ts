@@ -3,7 +3,7 @@
 // common, clear cases; anything unclear goes to a person. When AI is on, the
 // model's answer is checked against the same shapes (worker/ai.ts).
 
-import { addDays, weekdayOf } from "./dates.ts";
+import { addDays, formatDate, weekdayOf } from "./dates.ts";
 
 export type Lang = "en" | "hi" | "kn" | "ta" | "te" | "ml" | "mr" | "gu" | "bn";
 
@@ -319,7 +319,7 @@ export function noticeSummary(text: string, today: string): NoticeSummary {
   if (/hearing|personal appearance|appear/i.test(low)) actions.push("Note the hearing date and who will attend.");
   if (demand) actions.push("Confirm the demand with the client before replying.");
   if (!actions.length) actions.push("Read the notice in full and decide the reply.");
-  const summary = `${authority === "Other" ? "A" : `A ${authority}`} notice (${form})${period ? ` for ${period}` : ""}${demand ? ` with a demand of ₹${(demand / 100).toLocaleString("en-IN")}` : ""}${reply_by ? `, reply by ${reply_by}` : ""}.`;
+  const summary = `${authority === "Other" ? "A" : `A ${authority}`} notice (${form})${period ? ` for ${period}` : ""}${demand ? ` with a demand of ₹${(demand / 100).toLocaleString("en-IN")}` : ""}${reply_by ? `, reply by ${formatDate(reply_by)}` : ""}.`;
   return { authority, form, period, demand, reply_by, summary, actions };
 }
 

@@ -77,8 +77,8 @@ export interface EntityDef {
   statuses?: Option[];
   /** Default order in lists. */
   sort?: "title" | "-updated" | "day" | "-day" | "start" | "-start";
-  /** Numbered on creation, per financial year: e.g. "P" gives P-0001. */
-  number?: { key: string; prefix: string; fy?: boolean };
+  /** Numbered on creation, per financial year: e.g. "P" gives P-0001. `byToday`: the year is the day it's made, not its date field. */
+  number?: { key: string; prefix: string; fy?: boolean; byToday?: boolean };
   /** Money total computed from the data (invoices, plans, proposals). */
   amount?: (data: Record<string, unknown>) => number;
 }

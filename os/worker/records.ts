@@ -54,6 +54,7 @@ records.get("/:entity", async (c) => {
   canRead(c, def);
   const q = c.req.query();
   const list = (v?: string) => (v ? v.split(",").filter(Boolean) : undefined);
+  const match = Object.fromEntries(Object.entries(q).filter(([k]) => k.startsWith("f.")).map(([k, v]) => [k.slice(2), v]));
   return c.json(
     await listRecs(c.env.DB, def.name, {
       parent: q.parent || null,
@@ -61,6 +62,7 @@ records.get("/:entity", async (c) => {
       status: list(q.status),
       notStatus: list(q.not),
       ids: list(q.ids),
+      match,
       from: q.from || null,
       to: q.to || null,
       startFrom: q.startFrom || null,

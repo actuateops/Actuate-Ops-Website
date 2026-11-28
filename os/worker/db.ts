@@ -82,6 +82,8 @@ export interface ListQuery {
   startTo?: string | null;
   q?: string | null;
   ids?: string[];
+  /** Exact values of fields in the data (e.g. a document's month). */
+  match?: Record<string, string>;
   sort?: string | null;
   limit?: number;
   offset?: number;
@@ -103,6 +105,11 @@ export async function listRecs<T = Record<string, unknown>>(db: Db, ent: string,
     args.push(...q.ids);
   }
   if (q.ref) (where.push("ref_id = ?"), args.push(q.ref));
+  for (const [k, v] of Object.entries(q.match ?? {})) {
+    if (!def.fields.some((f) => f.key === k) || !/^[a-z_]+$/.test(k)) continue;
+    where.push(`json_extract(data, '$.${k}') = ?`);
+    args.push(v);
+  }
   if (q.status?.length) (where.push(`status IN (${q.status.map(() => "?").join(",")})`), args.push(...q.status));
   if (q.notStatus?.length) (where.push(`(status IS NULL OR status NOT IN (${q.notStatus.map(() => "?").join(",")}))`), args.push(...q.notStatus));
   if (q.from) (where.push("day >= ?"), args.push(q.from));
@@ -158,6 +165,11 @@ export async function nextNumber(db: Db, def: EntityDef, date: string): Promise<
   return n.fy ? `${n.prefix}/${fy}/${v}` : `${n.prefix}-${v}`;
 }
 
+const numberDate = (def: EntityDef, data: Record<string, unknown>, o: WriteOpts) => {
+  const today = o.today ?? new Date().toISOString().slice(0, 10);
+  return def.number?.byToday ? today : String(data.date || today);
+};
+
 /** Draft invoices don't take a number; it's given when they're issued, so numbers stay in sequence. */
 const needsNumber = (def: EntityDef, data: Record<string, unknown>) => def.number && !data[def.number.key] && !(def.name === "invoice" && data.status === "draft");
 
@@ -178,7 +190,7 @@ export async function createRec<T = Record<string, unknown>>(db: Db, ent: string
   const res = cleanRecord(def, input);
   if (!res.ok) throw new HttpError(400, res.error.message, res.error.field);
   const data = res.data;
-  if (needsNumber(def, data)) data[def.number!.key] = await nextNumber(db, def, String(data.date ?? o.today ?? new Date().toISOString().slice(0, 10)));
+  if (needsNumber(def, data)) data[def.number!.key] = await nextNumber(db, def, numberDate(def, data, o));
   const p = promote(def, data);
   const id = o.id ?? uid(`${ent.slice(0, 3)}_`);
   const at = nowIso();
@@ -207,7 +219,7 @@ export async function updateRec<T = Record<string, unknown>>(db: Db, ent: string
   const res = cleanRecord(def, patch, cur.data, true);
   if (!res.ok) throw new HttpError(400, res.error.message, res.error.field);
   const data = res.data;
-  if (needsNumber(def, data)) data[def.number!.key] = await nextNumber(db, def, String(data.date ?? o.today ?? new Date().toISOString().slice(0, 10)));
+  if (needsNumber(def, data)) data[def.number!.key] = await nextNumber(db, def, numberDate(def, data, o));
   const p = promote(def, data);
   const at = nowIso();
   await db

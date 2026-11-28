@@ -12,6 +12,9 @@ import { need, nowOf, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
 import { bad, body, HttpError } from "./http.ts";
 import type { Hooks } from "./hooks.ts";
+import { linkToken } from "./guards.ts";
+import { brandOf, firstName, originOf } from "./settings.ts";
+import { conversationFor, say, sendNow } from "./messaging.ts";
 
 export interface ClinicSettings {
   hours: Hours;
@@ -272,9 +275,14 @@ dental.get("/today", async (c) => {
     c.env.DB.prepare("SELECT COUNT(*) AS n FROM records WHERE entity = 'patient' AND deleted_at IS NULL AND created_at >= ?").bind(`${addDays(today, -30)}T00:00`).first<{ n: number }>(),
   ]);
   const live = appts.filter((a) => a.data.status !== "cancelled");
+  // Medical alerts for today's patients, shown in red on the list.
+  const ids = [...new Set(live.map((a) => a.data.patient_id))];
+  const alerts: Record<string, string> = {};
+  for (const p of ids.length ? await listAll<Patient>(c.env.DB, "patient", { ids }) : []) if (p.data.alert) alerts[p.id] = p.data.alert;
   return c.json({
     today,
     appointments: live,
+    alerts,
     providers: res.providers,
     counts: {
       total: live.length,
@@ -297,10 +305,17 @@ dental.get("/today", async (c) => {
 dental.post("/plans/:id/invoice", async (c) => {
   const u = need(c, "billing", "edit");
   const { items: chosen } = await body<{ items?: string[] }>(c.req.raw, 4000);
-  const plan = await mustGet<{ patient_id: string; title: string; items: { id: string; desc: string; tooth: string; price: number; status: string; treatment_id: string }[]; discount: number }>(c.env.DB, c.req.param("id"), "plan");
+  const plan = await mustGet<{ patient_id: string; title: string; items: { id: string; desc: string; tooth: string; price: number; status: string; treatment_id: string; invoice_id?: string }[]; discount: number }>(c.env.DB, c.req.param("id"), "plan");
   const patient = await mustGet<Patient>(c.env.DB, plan.data.patient_id, "patient");
-  const rows = plan.data.items.filter((i) => (chosen?.length ? chosen.includes(i.id) : i.status === "done"));
-  if (!rows.length) throw bad("Mark the treatments that were done first, or choose some.");
+  // A row is billed while its bill exists and isn't cancelled.
+  const billed = new Set<string>();
+  for (const id of new Set(plan.data.items.map((i) => i.invoice_id).filter((x): x is string => !!x))) {
+    const inv = await getRec<{ status: string }>(c.env.DB, id, "invoice");
+    if (inv && inv.data.status !== "cancelled") billed.add(id);
+  }
+  const open = plan.data.items.filter((i) => !i.invoice_id || !billed.has(i.invoice_id));
+  const rows = open.filter((i) => (chosen?.length ? chosen.includes(i.id) : i.status === "done"));
+  if (!rows.length) throw bad(open.length < plan.data.items.length ? "The done treatments are already billed. Mark more as done, or choose some." : "Mark the treatments that were done first, or choose some.");
   const treatments = await listAll<Treatment>(c.env.DB, "treatment");
   const inv = await createRec(
     c.env.DB,
@@ -318,7 +333,32 @@ dental.post("/plans/:id/invoice", async (c) => {
     },
     { user: u.id, today: todayOf(c.env) },
   );
+  const ids = new Set(rows.map((r) => r.id));
+  await updateRec(c.env.DB, "plan", plan.id, { items: plan.data.items.map((i) => (ids.has(i.id) ? { ...i, invoice_id: inv.id } : i)) }, { user: u.id, quiet: true });
   return c.json(inv, 201);
+});
+
+/** A prescription's link for the patient (it opens without signing in). */
+dental.get("/prescriptions/:id/link", async (c) => {
+  need(c, "clinical");
+  const rx = await mustGet(c.env.DB, c.req.param("id"), "prescription");
+  if (!c.env.LINK_SECRET || c.env.LINK_SECRET.length < 16) throw new HttpError(503, "Public links are switched off on this install (LINK_SECRET isn't set).");
+  return c.json({ link: `${await originOf(c.env)}/p/rx/${await linkToken(c.env, "rx", rx.id)}` });
+});
+
+/** Sends the prescription's link to the patient on WhatsApp. */
+dental.post("/prescriptions/:id/send", async (c) => {
+  const u = need(c, "clinical", "edit");
+  const rx = await mustGet<{ patient_id: string }>(c.env.DB, c.req.param("id"), "prescription");
+  const patient = await mustGet<Patient>(c.env.DB, rx.data.patient_id, "patient");
+  if (!patient.data.phone) throw bad("Add the patient's mobile number first.");
+  if (!c.env.LINK_SECRET || c.env.LINK_SECRET.length < 16) throw new HttpError(503, "Public links are switched off on this install (LINK_SECRET isn't set).");
+  const link = `${await originOf(c.env)}/p/rx/${await linkToken(c.env, "rx", rx.id)}`;
+  const brand = await brandOf(c.env);
+  const vars = { name: firstName(patient.data.name), clinic: brand.name, link };
+  const conv = await conversationFor(c.env.DB, patient.data.phone, patient.data.name, { entity: "patient", id: patient.id });
+  const msg = await sendNow(c.env, conv, await say(c.env, "dental", "rx", patient.data.language || "en", vars), { by: u.id, meta: { prescription_id: rx.id }, template: { key: "rx", lang: patient.data.language || "en", vars } });
+  return c.json({ ok: msg.status !== "failed", conversation_id: conv.id, link });
 });
 
 dental.get("/reports", async (c) => {
