@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Dental OS demo: a made-up clinic with sample data, used to show
+  // prospects. One-click sign-in by role, and "Reset demo" in Settings.
+  // Never copy DEMO="1" into a real client's install.
+  "name": "os-demo-dental",
+  "main": "../../worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "os-demo-dental",
+      // Placeholder: works for local development only. new-client fills in
+      // the real id when a demo is created on Cloudflare.
+      "database_id": "00000000-0000-4000-8000-00000000d001",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "os-demo-dental-files" }],
+  "send_email": [{ "name": "MAIL" }],
+  "vars": {
+    "PRODUCT": "dental",
+    "DEMO": "1",
+    "AUTO_MIGRATE": "1",
+    "TZ": "Asia/Kolkata",
+    "AI_LIVE": "0",
+    "MAIL_FROM": "no-reply@demo.suvriti.com"
+  },
+  // Hourly: reminders, recalls and other scheduled work (worker/jobs.ts).
+  "triggers": { "crons": ["7 * * * *"] },
+  "observability": { "enabled": true }
+}
