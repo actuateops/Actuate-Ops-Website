@@ -4,23 +4,52 @@
 
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, Outlet } from "react-router";
 import { post, upload } from "../lib/api.ts";
-import { Button, Note } from "../components/ui.tsx";
+import { Button, ButtonLink, Note } from "../components/ui.tsx";
 import { Icon } from "../components/Icons.tsx";
 import { BOOT_KEY, useBoot, useIsAdmin, useProduct } from "./boot.tsx";
 import { BrandMark } from "./Layout.tsx";
 
 const COLOURS = ["#0f766e", "#1d4ed8", "#be185d", "#7c3aed", "#c2410c", "#15803d", "#0e7490", "#b91c1c", "#334155", "#a16207"];
+/** The step survives a trip to Settings or Import and back. */
+const STEP_KEY = "os-setup-step";
+
+/** Settings and Import, opened from set-up before it's finished, with a way back. */
+export function SetupFrame() {
+  const boot = useBoot();
+  return (
+    <div className="setup-frame">
+      <header className="setup-frame__bar">
+        <span className="setup-frame__brand">
+          <BrandMark size={28} />
+          <span>{boot.brand.name}</span>
+        </span>
+        <ButtonLink to="/" icon="chevronLeft">
+          Back to set-up
+        </ButtonLink>
+      </header>
+      <main id="main" className="page">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
 
 export function Setup() {
   const boot = useBoot();
   const p = useProduct();
   const admin = useIsAdmin();
   const qc = useQueryClient();
-  const [step, setStep] = useState(0);
+  const [step, setStepNow] = useState(() => Math.min(3, Math.max(0, Number(sessionStorage.getItem(STEP_KEY)) || 0)));
+  const setStep = (n: number) => {
+    setStepNow(n);
+    sessionStorage.setItem(STEP_KEY, String(n));
+  };
   const [biz, setBiz] = useState({ ...boot.business });
   const [brand, setBrand] = useState({ ...boot.brand });
+  // A new owner's name starts as the front of their email: ask for the real one.
+  const [myName, setMyName] = useState(() => (boot.me && boot.me.name !== boot.me.email.split("@")[0] ? boot.me.name : ""));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -41,7 +70,10 @@ export function Setup() {
     setError(null);
     try {
       await post("/admin/setup", data);
-      if (data.done) await qc.invalidateQueries({ queryKey: BOOT_KEY });
+      // Fresh details everywhere: the new colour shows at once, and coming
+      // back to an earlier step shows what was saved.
+      await qc.invalidateQueries({ queryKey: BOOT_KEY });
+      if (data.done) sessionStorage.removeItem(STEP_KEY);
       else setStep(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save.");
@@ -170,13 +202,22 @@ export function Setup() {
                 </li>
               ))}
             </ul>
-            <Note>You can do this now in a new tab, or later. Set-up doesn't wait for it.</Note>
+            <Note>Do it now or after set-up: set-up doesn't wait for it. "Back to set-up" brings you back to this step.</Note>
           </>
         )}
         {step === 3 && (
           <>
             <h2>Your team</h2>
-            <p>Add the people who'll use {p.name} and choose each one's role. They sign in with a code sent to their email.</p>
+            <div className="field setup__me">
+              <label htmlFor="me-name" className="field__label">
+                Your name
+              </label>
+              <input id="me-name" value={myName} autoComplete="name" aria-describedby="me-name-hint" onChange={(e) => setMyName(e.target.value)} />
+              <p id="me-name-hint" className="field__hint">
+                As your team will see it, e.g. on the work you approve. Signed in as {boot.me?.email}.
+              </p>
+            </div>
+            <p>Then add the people who'll use {p.name} and choose each one's role. They sign in with a code sent to their email.</p>
             <ul className="role-list">
               {p.roles.map((r) => (
                 <li key={r.id}>
@@ -217,7 +258,7 @@ export function Setup() {
             </Button>
           )}
           {step === 3 && (
-            <Button variant="primary" busy={busy} onClick={() => void save({ done: true }, 4)}>
+            <Button variant="primary" busy={busy} onClick={() => void save({ ...(myName.trim() ? { me: { name: myName } } : {}), done: true }, 4)}>
               Finish set-up and open {p.name}
             </Button>
           )}

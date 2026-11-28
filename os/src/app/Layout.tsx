@@ -8,14 +8,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { post } from "../lib/api.ts";
 import { useApi } from "../lib/data.ts";
 import { Icon } from "../components/Icons.tsx";
-import { Avatar, Button } from "../components/ui.tsx";
+import { Avatar, brandLetters, Button } from "../components/ui.tsx";
 import { BOOT_KEY, useBoot, useCan, useIsAdmin, useProduct } from "./boot.tsx";
 import { SearchDialog } from "./Search.tsx";
 import { HelpDialog } from "./Help.tsx";
 
 export function BrandMark({ size = 36 }: { size?: number }) {
   const boot = useBoot();
-  return boot.brand.logo ? <img className="brand-mark brand-mark--logo" src="/api/brand/logo" alt="" width={size} height={size} /> : <Avatar name={boot.brand.short || boot.brand.name} colour="var(--brand)" size={size} />;
+  return boot.brand.logo ? <img className="brand-mark brand-mark--logo" src="/api/brand/logo" alt="" width={size} height={size} /> : <Avatar name={boot.brand.short || boot.brand.name} letters={brandLetters(boot.brand)} colour="var(--brand)" size={size} />;
 }
 
 export function Layout() {

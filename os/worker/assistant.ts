@@ -168,7 +168,7 @@ async function dentalInbound(env: Env, conv: Conv, m: IncomingMessage, file: Fil
   const { out: it } = await runTask(env, dentalTask, { text, today });
   const lang = it.language || "en";
   const name = firstName(patient?.data.name || conv.name);
-  const base = { name, clinic: brand.name, address: business.address, phone: business.phone };
+  const base = { name, clinic: brand.name, address: business.address, phone: phoneText(business.phone) };
   const t = (key: string, vars: Record<string, string | number | null | undefined> = {}) => say(env, "dental", key, lang, { ...base, ...vars });
   const dentistName = (id: string | null | undefined) => res.providers.find((p) => p.id === id)?.data.name ?? res.providers[0]?.data.name ?? brand.name;
   const state = conv.stateObj as DentalState;

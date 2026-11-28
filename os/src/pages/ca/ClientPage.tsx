@@ -414,7 +414,7 @@ function ComplianceTab({ items }: { items: Rec<Comp>[] }) {
         </>
       ),
     },
-    { key: "gstin", label: "GSTIN", wide: true, render: (r) => (r.data.gstin ? <span className="ca-code">{r.data.gstin}</span> : <span className="muted">No GSTIN</span>) },
+    { key: "gstin", label: "GSTIN", wide: true, render: (r) => (r.data.gstin ? <span className="ca-code">{r.data.gstin}</span> : <span className="muted" aria-label="Not a GST return">–</span>) },
     { key: "who", label: "Who", render: (r) => <Who id={r.data.assignee} /> },
     {
       key: "status",

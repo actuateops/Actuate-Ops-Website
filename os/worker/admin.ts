@@ -203,9 +203,15 @@ admin.put("/settings/:key", async (c) => {
 /** The set-up wizard's last step. */
 admin.post("/setup", async (c) => {
   const u = needAdmin(c);
-  const b = await body<{ brand?: Record<string, unknown>; business?: Record<string, unknown>; done?: boolean }>(c.req.raw, 100_000);
+  const b = await body<{ brand?: Record<string, unknown>; business?: Record<string, unknown>; me?: { name?: unknown }; done?: boolean }>(c.req.raw, 100_000);
   if (b.brand) await setSetting(c.env.DB, "brand", await VALIDATE.brand!(c.env, b.brand));
   if (b.business) await setSetting(c.env.DB, "business", await VALIDATE.business!(c.env, b.business));
+  // The owner's own name: until now it's the start of their email address.
+  if (b.me) {
+    const name = String(b.me.name ?? "").trim().replace(/\s+/g, " ");
+    if (!name || name.length > 80) throw bad("Give your name as your team will see it, in up to 80 characters.", "me_name");
+    await c.env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, u.id).run();
+  }
   if (b.done) {
     await setSetting(c.env.DB, "setup", { done: true, at: nowIso(), by: u.id });
     await audit(c.env.DB, u.id, "setup", null, null, "Finished set-up");

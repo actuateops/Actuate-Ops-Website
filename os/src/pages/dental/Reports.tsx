@@ -114,7 +114,12 @@ export function Reports() {
       <StatGrid count={4}>
         <Stat label="Collected" value={moneyShort(d.collected)} detail={`${money(d.invoiced)} billed in the same days`} />
         <Stat label="Still to collect" value={moneyShort(d.outstanding)} detail="On bills issued in these days" tone={d.outstanding > 0 ? "warn" : undefined} />
-        <Stat label="No-show rate" value={pct(d.noShowRate)} detail={`${num(d.appointments.noShow)} of ${num(kept)} booked patients didn't come`} tone={d.noShowRate >= 0.1 ? "bad" : undefined} />
+        <Stat
+          label="No-show rate"
+          value={kept ? pct(d.noShowRate) : "None yet"}
+          detail={kept ? `${num(d.appointments.noShow)} of ${num(kept)} booked patients didn't come` : "No appointments booked in these days"}
+          tone={kept && d.noShowRate >= 0.1 ? "bad" : undefined}
+        />
         <Stat label="Plans accepted" value={d.plans.total ? pct(d.plans.accepted / d.plans.total) : "None yet"} detail={d.plans.total ? `${num(d.plans.accepted)} of ${plural(d.plans.total, "plan")} made` : "No treatment plans in these days"} />
       </StatGrid>
 

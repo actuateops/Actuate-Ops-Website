@@ -8,7 +8,8 @@ import { Hono } from "hono";
 import type { Rec } from "../shared/schema.ts";
 import { proposalTotals } from "../shared/entities.ts";
 import { normalisePhone } from "../shared/schema.ts";
-import { addDays, formatDate, formatTime } from "../shared/dates.ts";
+import { phone as phoneText } from "../shared/format.ts";
+import { addDays, dayName, formatDate, formatTime, weekdayKey } from "../shared/dates.ts";
 import { getRec, listAll, mustGet, createRec, updateRec } from "./db.ts";
 import { product, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
@@ -187,7 +188,7 @@ pub.get("/rx/:token", async (c) => {
 pub.get("/booking", async (c) => {
   only(c.env, "dental");
   const [res, clinic] = await Promise.all([resources(c.env), clinicSettings(c.env)]);
-  const treatments = res.treatments.filter((t) => (clinic.online?.length ? clinic.online.includes(t.id) : ["consultation", "preventive", "paediatric"].includes(t.data.category)));
+  const treatments = res.treatments.filter((t) => (clinic.online?.length ? clinic.online.includes(t.id) : ["consultation", "preventive", "paediatric"].includes(t.data.category) && t.data.price > 0));
   return c.json({
     ...(await face(c.env)),
     treatments: treatments.map((t) => ({ id: t.id, name: t.data.name, duration: t.data.duration, price: t.data.price })),
@@ -204,8 +205,10 @@ pub.get("/booking/slots", async (c) => {
   const day = c.req.query("day") || todayOf(c.env);
   if (day > addDays(todayOf(c.env), 30)) throw bad("Bookings open 30 days ahead.");
   const providerId = c.req.query("dentist_id") || null;
-  const slots = await slotsFor(c.env, { day, duration: t.data.duration, provider_id: providerId, limit: 60 });
-  return c.json({ day, slots: slots.filter((s) => res.providers.find((p) => p.id === s.provider_id)?.data.kind !== "visiting").map((s) => ({ start: s.start, provider_id: s.provider_id, label: formatTime(s.start) })) });
+  const [slots, clinic] = await Promise.all([slotsFor(c.env, { day, duration: t.data.duration, provider_id: providerId, limit: 60 }), clinicSettings(c.env)]);
+  // Closed by the clinic's own hours, so the page can say so rather than "nothing free".
+  const closed = !(clinic.hours[weekdayKey(day)] ?? []).length;
+  return c.json({ day, closed, dayName: dayName(day), slots: slots.filter((s) => res.providers.find((p) => p.id === s.provider_id)?.data.kind !== "visiting").map((s) => ({ start: s.start, provider_id: s.provider_id, label: formatTime(s.start) })) });
 });
 
 pub.post("/booking", async (c) => {
@@ -228,7 +231,7 @@ pub.post("/booking", async (c) => {
   const appt = await book(c.env, { patient_id: patient.id, provider_id: free.provider_id, chair_id: free.chair_id, treatment_id: t.id, start: free.start, end: free.end, source: "online", notes: String(b.note ?? "").slice(0, 500) }, null);
   const [brand, business] = await Promise.all([brandOf(c.env), businessOf(c.env)]);
   const dentist = res.providers.find((p) => p.id === free.provider_id)?.data.name ?? "";
-  const vars = { name: firstName(name), dentist, day: formatDate(free.start.slice(0, 10), { weekday: true, noYear: true }), time: formatTime(free.start), clinic: brand.name, address: business.address };
+  const vars = { name: firstName(name), dentist, day: formatDate(free.start.slice(0, 10), { weekday: true, noYear: true }), time: formatTime(free.start), clinic: brand.name, address: business.address, phone: phoneText(business.phone) };
   const conv = await conversationFor(c.env.DB, phone, patient.data.name, { entity: "patient", id: patient.id });
   await sendNow(c.env, conv, await say(c.env, "dental", "booked", "en", vars), { meta: { appointment_id: appt.id, online: true }, template: { key: "booked", lang: "en", vars } });
   return c.json({ ok: true, when: `${vars.day} at ${vars.time}`, dentist, treatment: t.data.name, address: business.address });

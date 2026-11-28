@@ -56,7 +56,15 @@ export function themeVars(hex: string): Record<string, string> {
   const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   // White text when it reads better than near-black on this colour.
   const ink = (1.05 / (lum + 0.05) >= (lum + 0.05) / 0.06 ? "#ffffff" : "#0b1220");
-  return { "--brand": c, "--brand-ink": ink };
+  // Charts draw other lines beside the brand's: swap a default line colour
+  // that's too close in hue to tell apart (indigo next to a blue or purple
+  // brand, amber next to an orange one).
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const hue = !d ? 0 : ((max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360;
+  const sat = d / (1 - Math.abs(max + Math.min(r, g, b) - 1) || 1);
+  const near = (h: number) => sat > 0.25 && Math.min(Math.abs(hue - h), 360 - Math.abs(hue - h)) < 45;
+  return { "--brand": c, "--brand-ink": ink, "--chart-2": near(239) ? "#0d9488" : "#6366f1", "--chart-3": near(38) ? "#0d9488" : "#f59e0b" };
 }
 
 function useTheme(hex: string) {

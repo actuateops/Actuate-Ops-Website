@@ -123,21 +123,21 @@ imports.post("/:entity", async (c) => {
   if (!Array.isArray(rows) || !rows.length) throw bad("There are no rows to import.");
   if (rows.length > 2000) throw bad("Import 2,000 rows or fewer at a time.");
   const errors: { row: number; field: string; message: string }[] = [];
-  const ok: Record<string, unknown>[] = [];
+  const ok: { row: number; input: Record<string, unknown> }[] = [];
   for (const [i, raw] of rows.entries()) {
     const input = strip(def, { ...defaults, ...raw });
     const res = cleanRecord(def, input);
     if (!res.ok) errors.push({ row: i + 1, field: res.error.field, message: res.error.message });
-    else ok.push(input);
+    else ok.push({ row: i + 1, input });
   }
   if (dryRun) return c.json({ ok: ok.length, errors: errors.slice(0, 200), total: rows.length });
   let created = 0;
-  for (const [i, input] of ok.entries()) {
+  for (const { row, input } of ok) {
     try {
       await createOne(c, def, input, u);
       created++;
     } catch (err) {
-      errors.push({ row: i + 1, field: err instanceof HttpError ? (err.field ?? "") : "", message: err instanceof Error ? err.message : "Couldn't save this row." });
+      errors.push({ row, field: err instanceof HttpError ? (err.field ?? "") : "", message: err instanceof Error ? err.message : "Couldn't save this row." });
     }
   }
   return c.json({ created, errors: errors.slice(0, 200), total: rows.length });

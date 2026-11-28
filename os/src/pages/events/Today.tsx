@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
 import { EVENT_STATUSES, ENQUIRY_STATUSES } from "../../../shared/entities.ts";
-import { addDays, daysBetween, formatDate } from "../../../shared/dates.ts";
+import { addDays, daysBetween, formatDate, formatTime } from "../../../shared/dates.ts";
 import { money, moneyShort, num, plural } from "../../../shared/format.ts";
 import { useBoot, useCan } from "../../app/boot.tsx";
 import { useApi, useList } from "../../lib/data.ts";
@@ -199,6 +199,22 @@ function sinceWords(e: Rec<Enq>, tz: string, today: string): string {
   return n <= 0 ? "Today" : n === 1 ? "Yesterday" : `${n} days ago`;
 }
 
+/**
+ * Where today's functions stand by the clock: still to start, on now or
+ * over. A function with no end time, or one that ends after midnight,
+ * counts as running to the end of the day.
+ */
+function liveFlag(fns: { start?: string; end?: string }[], nowAt: string | null): { state: "later" | "on" | "over"; text: string } {
+  const timed = fns.filter((f) => f.start);
+  if (!nowAt || !timed.length) return { state: "on", text: "Happening today" };
+  const time = nowAt.includes("T") ? nowAt.slice(11, 16) : nowAt;
+  const first = timed.map((f) => f.start!).sort()[0]!;
+  const last = timed.map((f) => (!f.end || f.end < f.start! ? "24:00" : f.end)).sort().at(-1)!;
+  if (time < first) return { state: "later", text: `Starts at ${formatTime(first)}` };
+  if (time >= last) return { state: "over", text: "Done for today" };
+  return { state: "on", text: "Happening now" };
+}
+
 /** Today's event, big: the run sheet as it happens and guests at the door. */
 function LiveEvent({ h, today, nowAt, canTick, canCheckin, vendorName }: { h: TodayData["happening"][number]; today: string; nowAt: string | null; canTick: boolean; canCheckin: boolean; vendorName: (id: string) => string }) {
   const e = h.event;
@@ -207,13 +223,15 @@ function LiveEvent({ h, today, nowAt, canTick, canCheckin, vendorName }: { h: To
   const where = [e.data.venue || e.data.city, ...fns.map((f) => [f.name, timeRange(f.start, f.end)].filter(Boolean).join(" "))].filter(Boolean).join(" · ");
   const { yes, checkedIn, invited } = h.guests;
   const toCome = Math.max(0, yes - checkedIn);
+  const flag = liveFlag(fns, nowAt);
   return (
     <section className="card ev-live" data-pad aria-labelledby={`live-${e.id}`}>
       <header className="ev-live__head">
         <div className="ev-live__titles">
-          <p className="ev-live__flag">
-            <span className="ev-pulse" aria-hidden="true" />
-            Happening now{multi ? `, ${lower1(countdown(e.data.start, e.data.end, today))}` : ""}
+          <p className="ev-live__flag" data-state={flag.state}>
+            {flag.state === "on" && <span className="ev-pulse" aria-hidden="true" />}
+            {flag.text}
+            {multi ? `, ${lower1(countdown(e.data.start, e.data.end, today))}` : ""}
           </p>
           <h2 id={`live-${e.id}`} className="ev-live__title">
             Today: {e.data.name}
@@ -250,7 +268,7 @@ function LiveEvent({ h, today, nowAt, canTick, canCheckin, vendorName }: { h: To
           <h3 className="ev-label">Guests</h3>
           <p className="ev-bignum">
             <span className="ev-bignum__n">{num(checkedIn)}</span>
-            <span className="ev-bignum__of">{yes ? `of ${plural(yes, "person", "people")} coming` : "checked in"}</span>
+            <span className="ev-bignum__of">{yes ? `checked in, of ${plural(yes, "person", "people")} coming` : "checked in"}</span>
           </p>
           {yes > 0 && <Progress value={checkedIn} max={yes} label="Guests checked in" />}
           <p className="muted small">

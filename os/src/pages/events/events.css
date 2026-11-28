@@ -338,6 +338,10 @@ a.ev-linkbar__url:hover {
   font-size: 13px;
   font-weight: 700;
 }
+.ev-live__flag[data-state="later"],
+.ev-live__flag[data-state="over"] {
+  color: var(--muted);
+}
 .ev-pulse {
   inline-size: 8px;
   block-size: 8px;

@@ -111,13 +111,16 @@ app.get("/api/brand/icon", async (c) => {
       return res;
     }
   }
-  const letters = (brand.short || brand.name)
-    .split(/[\s&]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("")
-    .replace(/[^A-Z0-9]/g, "");
+  // An acronym like "MRA" as it is; otherwise the first letters of the name.
+  const letters = /^[A-Z0-9]{2,3}$/.test(brand.short.trim())
+    ? brand.short.trim()
+    : (brand.short || brand.name)
+        .split(/[\s&]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0]!.toUpperCase())
+        .join("")
+        .replace(/[^A-Z0-9]/g, "");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${brand.colour}"/><text x="32" y="41" font-family="system-ui, sans-serif" font-size="${letters.length > 1 ? 26 : 32}" font-weight="700" fill="#fff" text-anchor="middle">${letters || "•"}</text></svg>`;
   return new Response(svg, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=600" } });
 });

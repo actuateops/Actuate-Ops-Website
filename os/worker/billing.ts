@@ -7,7 +7,7 @@ import type { Rec } from "../shared/schema.ts";
 import { balance, invoiceTotals, rupeesInWords, type InvoiceRow } from "../shared/invoice.ts";
 import { isValidVpa, upiLink } from "../shared/upi.ts";
 import { money } from "../shared/format.ts";
-import { addMonths } from "../shared/dates.ts";
+import { addDays, addMonths } from "../shared/dates.ts";
 import { createRec, deleteRec, listAll, listRecs, mustGet, updateRec } from "./db.ts";
 import { need, product, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
@@ -169,6 +169,18 @@ billing.get("/summary", async (c) => {
     const m = addMonths(since, i).slice(0, 7);
     months.push({ month: m, billed: billed.results.find((r) => r.m === m)?.v ?? 0, collected: collected.results.find((r) => r.m === m)?.v ?? 0, spent: out.results.find((r) => r.m === m)?.v ?? 0 });
   }
+  // Twelve weeks too, for installs with only a little history.
+  const weekStartSql = "date(day, '-6 days', 'weekday 1')";
+  const sinceWeek = addDays(today, -7 * 11 - ((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const [wBilled, wCollected, wOut] = await Promise.all([
+    db.prepare(`SELECT ${weekStartSql} AS w, SUM(amount) AS v FROM records WHERE entity = 'invoice' AND deleted_at IS NULL AND status NOT IN ('draft', 'cancelled') AND day >= ? GROUP BY w`).bind(sinceWeek).all<{ w: string; v: number }>(),
+    db.prepare(`SELECT ${weekStartSql} AS w, SUM(amount) AS v FROM records WHERE entity = 'payment' AND deleted_at IS NULL AND day >= ? GROUP BY w`).bind(sinceWeek).all<{ w: string; v: number }>(),
+    db.prepare(`SELECT ${weekStartSql} AS w, SUM(amount) AS v FROM records WHERE entity IN ('payout', 'expense') AND deleted_at IS NULL AND day >= ? GROUP BY w`).bind(sinceWeek).all<{ w: string; v: number }>(),
+  ]);
+  const weeks = Array.from({ length: 12 }, (_, i) => {
+    const w = addDays(sinceWeek, i * 7);
+    return { week: w, billed: wBilled.results.find((r) => r.w === w)?.v ?? 0, collected: wCollected.results.find((r) => r.w === w)?.v ?? 0, spent: wOut.results.find((r) => r.w === w)?.v ?? 0 };
+  });
   const overdue = open.filter((i) => (i.data.due_date || i.data.date) < today);
   const byMode: Record<string, number> = {};
   for (const p of payments) byMode[p.data.mode] = (byMode[p.data.mode] ?? 0) + p.data.amount;
@@ -184,6 +196,7 @@ billing.get("/summary", async (c) => {
     drafts: drafts.total,
     byMode: Object.entries(byMode).map(([mode, amount]) => ({ mode, amount })),
     months,
+    weeks,
     product: product(c.env).id,
   });
 });

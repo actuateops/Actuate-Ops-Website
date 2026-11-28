@@ -223,8 +223,11 @@ export function Money({ value, short, muted }: { value: number | null | undefine
   return <span className={`num${muted ? " muted" : ""}`}>{short ? moneyShort(value) : money(value)}</span>;
 }
 
-export function Avatar({ name, colour, size = 32 }: { name: string; colour?: string; size?: number }) {
-  const letters = name
+/** A brand's mark: an acronym like "MRA" as it is, otherwise initials. */
+export const brandLetters = (b: { short: string; name: string }) => (/^[A-Z0-9&]{2,3}$/.test(b.short.trim()) ? b.short.trim() : undefined);
+
+export function Avatar({ name, colour, size = 32, letters: given }: { name: string; colour?: string; size?: number; letters?: string }) {
+  const letters = given ?? name
     .replace(/^(dr|ca|mr|mrs|ms)\.?\s+/i, "")
     .split(/\s+/)
     .filter(Boolean)
@@ -232,7 +235,7 @@ export function Avatar({ name, colour, size = 32 }: { name: string; colour?: str
     .map((w) => w[0]!.toUpperCase())
     .join("");
   return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4, background: colour }} aria-hidden="true">
+    <span className="avatar" style={{ width: size, height: size, fontSize: size * (letters.length > 2 ? 0.32 : 0.4), background: colour }} aria-hidden="true">
       {letters || "?"}
     </span>
   );

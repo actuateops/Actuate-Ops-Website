@@ -53,10 +53,11 @@ export function RecordDialog<T = Record<string, unknown>>({
     setErrors({});
     setFormError(null);
     if (!id) setValue({ ...initial });
-  }, [open, id]); // eslint-disable-line
+    // Reset only when the dialog opens or switches record.
+  }, [open, id]);
   useEffect(() => {
     if (open && id && existing.data) setValue({ ...(existing.data.data as Record<string, unknown>), ...initial });
-  }, [open, id, existing.data]); // eslint-disable-line
+  }, [open, id, existing.data]);
 
   const submit = async () => {
     setErrors({});

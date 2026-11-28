@@ -131,7 +131,7 @@ export function clashFor(b: Booked & { id?: string }, booked: (Booked & { id?: s
   const e = b.end;
   return (
     booked.find(
-      (x) => x.id !== b.id && x.start < e && s < x.end && ((b.provider_id && x.provider_id === b.provider_id) || (b.chair_id && x.chair_id === b.chair_id)),
+      (x) => (!b.id || x.id !== b.id) && x.start < e && s < x.end && ((b.provider_id && x.provider_id === b.provider_id) || (b.chair_id && x.chair_id === b.chair_id)),
     ) ?? null
   );
 }

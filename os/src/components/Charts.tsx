@@ -90,9 +90,18 @@ const bigHeight = () => (typeof window === "undefined" ? 480 : Math.round(Math.m
 /** A value axis: round ticks and room on the left for the longest label. */
 function axis(lo: number, hi: number, H: number, format: (v: number) => string) {
   const scale = niceScale(lo, hi, H >= 360 ? 7 : 5);
-  const labels = scale.ticks.map(format);
+  // Ticks that read the same collapse to one: an empty chart shows a single
+  // ₹0 line, not ₹0 six times.
+  const seen = new Set<string>();
+  const ticks = scale.ticks.filter((t) => {
+    const label = format(t);
+    if (seen.has(label)) return false;
+    seen.add(label);
+    return true;
+  });
+  const labels = ticks.map(format);
   const left = Math.max(44, Math.max(...labels.map((l) => l.length)) * 7 + 16);
-  return { ...scale, labels, left };
+  return { ...scale, ticks, labels, left };
 }
 
 function ExpandButton({ onClick, title }: { onClick: () => void; title: string }) {

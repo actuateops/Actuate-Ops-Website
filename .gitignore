@@ -7,3 +7,4 @@ dist/
 *.log
 # Headless-browser screenshots and temporary check output
 web/shots/
+os/shots/

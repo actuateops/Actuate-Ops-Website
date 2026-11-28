@@ -194,6 +194,23 @@ export async function seedDental(env: Env): Promise<void> {
   const providerKey: Record<string, string> = { [pr.ananya]: "ananya", [pr.karthik]: "karthik", [pr.sameer]: "sameer" };
   const ortho = ["Fatima Sheikh", "Aditya Joshi", "Ishita Reddy", "Farhan Ali", "Tanvi Desai", "Siddharth Menon"].map((n) => byName(n).id);
   const nowMin = minutesOf(now.time);
+  const clashes = (pid: string, d: string, t0: number, t1: number) =>
+    appts.some((a) => a.provider === pid && a.start.slice(0, 10) === d && minutesOf(a.start.slice(11, 16)) < t1 && t0 < minutesOf(a.end.slice(11, 16)));
+  // The showcase patients' next visits, booked first.
+  const openDay = (n: number) => {
+    let d = addDays(today, n);
+    while (weekdayKey(d) === "sun") d = addDays(d, 1);
+    return d;
+  };
+  const place = (patient: string, pid: string, key: string, day: string, at: string, status: string) => {
+    const treat = tr[key]!;
+    const s = `${day}T${at}`;
+    appts.push({ id: "", patient, provider: pid, tr: treat, start: s, end: `${day}T${hhmm(minutesOf(at) + treat.duration)}`, status });
+    (busy.get(day) ?? busy.set(day, new Set()).get(day)!).add(patient);
+  };
+  place(byName("Priya Sharma").id, pr.ananya, "crown", openDay(3), "11:00", "confirmed");
+  place(byName("Geetha Ramesh").id, pr.ananya, "denture", openDay(1), "12:00", "confirmed");
+  place(byName("Rahul Verma").id, pr.karthik, "filling", openDay(5), "17:30", "booked");
 
   for (let d = addDays(today, -30); d <= addDays(today, 10); d = addDays(d, 1)) {
     const wd = weekdayKey(d);
@@ -211,6 +228,10 @@ export async function seedDental(env: Env): Promise<void> {
           const key = r.weighted(MIX[providerKey[pid]!]!);
           const treat = tr[key]!;
           if (t + treat.duration > minutesOf(z)) break;
+          if (clashes(pid, d, t, t + treat.duration)) {
+            t += 15;
+            continue;
+          }
           const taken = busy.get(d) ?? new Set<string>();
           const pool = pid === pr.sameer ? ortho : patients.map((p) => p.id);
           const from = r.int(0, pool.length - 1);

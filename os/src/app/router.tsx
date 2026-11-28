@@ -4,13 +4,13 @@
 
 import { lazy, type ReactNode } from "react";
 import { createBrowserRouter, Route, Routes } from "react-router";
-import type { ProductId } from "../../shared/products.ts";
+import { isAdmin, productOf, type ProductId } from "../../shared/products.ts";
 import { ToastProvider } from "../components/Toast.tsx";
 import { ErrorNote, Loading } from "../components/ui.tsx";
 import { BootProvider, useBootQuery } from "./boot.tsx";
 import { Layout } from "./Layout.tsx";
 import { SignIn } from "./SignIn.tsx";
-import { Setup } from "./Setup.tsx";
+import { Setup, SetupFrame } from "./Setup.tsx";
 import { page, type ProductRoute } from "./page.tsx";
 import { dentalRoutes } from "../pages/dental/routes.tsx";
 import { caRoutes } from "../pages/ca/routes.tsx";
@@ -61,6 +61,14 @@ function AppRoot() {
         <SignIn />
       ) : !b.setupDone ? (
         <Routes>
+          {/* Set-up's steps link to these, so the owner can add records first. */}
+          {isAdmin(productOf(b.product), b.me.role) && (
+            <Route element={<SetupFrame />}>
+              <Route path="settings" element={page(<Settings />)} />
+              <Route path="settings/:tab" element={page(<Settings />)} />
+              <Route path="import/:entity" element={page(<Import />)} />
+            </Route>
+          )}
           <Route path="*" element={<Setup />} />
         </Routes>
       ) : (
