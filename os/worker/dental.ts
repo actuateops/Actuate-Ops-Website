@@ -94,9 +94,10 @@ export interface SlotAsk {
   limit?: number;
 }
 
-export async function slotsFor(env: Env, q: SlotAsk): Promise<Slot[]> {
-  const [clinic, res, appts] = await Promise.all([clinicSettings(env), resources(env), dayAppointments(env, q.day)]);
-  const now = nowOf(env);
+type Resources = Awaited<ReturnType<typeof resources>>;
+
+/** Free slots on one day, from a calendar already read. */
+function freeIn(clinic: ClinicSettings, res: Resources, appts: Rec<Appt>[], now: ReturnType<typeof nowOf>, q: SlotAsk): Slot[] {
   if (q.day < now.date) return [];
   const providers = (q.provider_id ? res.providers.filter((p) => p.id === q.provider_id) : res.providers).map((p) => ({ id: p.id, hours: p.data.hours ?? null }));
   const booked = appts
@@ -105,6 +106,34 @@ export async function slotsFor(env: Env, q: SlotAsk): Promise<Slot[]> {
   // Today: nothing sooner than 30 minutes from now.
   const from = q.day === now.date ? addMinutes(now.at, 30).slice(11, 16) : undefined;
   return findSlots({ day: q.day, duration: q.duration, providers, clinicHours: clinic.hours, chairs: res.chairs.map((c) => c.id), booked, step: clinic.step, from: from && from > now.time ? from : undefined, after: q.after ?? null, window: q.window ?? null, limit: q.limit ?? 40 });
+}
+
+export async function slotsFor(env: Env, q: SlotAsk): Promise<Slot[]> {
+  const [clinic, res, appts] = await Promise.all([clinicSettings(env), resources(env), dayAppointments(env, q.day)]);
+  return freeIn(clinic, res, appts, nowOf(env), q);
+}
+
+/**
+ * Free slots for a run of days, one per dentist when `each` is set, reading
+ * the calendar once (the website's departures board and day counts).
+ */
+export async function slotsOver(env: Env, q: Omit<SlotAsk, "day"> & { from: string; days: number; each?: boolean; only?: string[] }): Promise<{ day: string; slots: Slot[] }[]> {
+  const [clinic, res, list] = await Promise.all([
+    clinicSettings(env),
+    resources(env),
+    listRecs<Appt>(env.DB, "appointment", { startFrom: `${q.from}T00:00`, startTo: `${addDays(q.from, q.days)}T00:00`, sort: "start", limit: 2000 }),
+  ]);
+  const now = nowOf(env);
+  const out: { day: string; slots: Slot[] }[] = [];
+  for (let i = 0; i < q.days; i++) {
+    const day = addDays(q.from, i);
+    const appts = list.items.filter((a) => a.data.start.slice(0, 10) === day);
+    // Each dentist on their own, so a busy first dentist doesn't hide the others' times.
+    const ids = q.provider_id ? [q.provider_id] : q.each ? (q.only ?? res.providers.map((p) => p.id)) : [null];
+    const slots = ids.flatMap((id) => freeIn(clinic, res, appts, now, { ...q, day, provider_id: id }));
+    out.push({ day, slots: slots.sort((a, b) => a.start.localeCompare(b.start)) });
+  }
+  return out;
 }
 
 /** The first day (from `day`, up to two weeks ahead) with free slots. */

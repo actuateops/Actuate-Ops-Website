@@ -21,6 +21,7 @@ import { dental } from "./dental.ts";
 import { ca } from "./ca.ts";
 import { events } from "./events.ts";
 import { pub } from "./public.ts";
+import { customerArea, website } from "./website.ts";
 import { fileResponse, fileRow, saveFile } from "./files.ts";
 import { runJobs } from "./jobs.ts";
 import { ensureDemo } from "./seed/index.ts";
@@ -142,6 +143,9 @@ app.route("/api/admin", admin);
 app.route("/api", inbox);
 app.route("/api/whatsapp/webhook", webhook);
 app.route("/api/billing", billing);
+// The client's website and customer area (worker/website.ts), then the other public pages.
+app.route("/api/public/site", website);
+app.route("/api/public/me", customerArea);
 app.route("/api/public", pub);
 
 /** Product routes answer only on installs of that product. */

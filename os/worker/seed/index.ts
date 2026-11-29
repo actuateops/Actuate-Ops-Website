@@ -14,6 +14,7 @@ import { addDays } from "../../shared/dates.ts";
 import { DENTAL_CHATS, seedDental } from "./dental.ts";
 import { CA_CHATS, sampleBill, seedCa } from "./ca.ts";
 import { EVENTS_CHATS, seedEvents } from "./events.ts";
+import { seedSite } from "./site.ts";
 
 interface SeedState {
   day: string;
@@ -59,6 +60,7 @@ export async function resetDemo(env: Env, o: { keepBrand: boolean }): Promise<vo
   if (p === "dental") await seedDental(env);
   else if (p === "ca") await seedCa(env);
   else await seedEvents(env);
+  await seedSite(env, p);
   await sampleChats(env, p);
   await env.DB.prepare("DELETE FROM audit").run();
   await setSetting(env.DB, "seed", { day: todayOf(env), state: "done", at: nowIso() });

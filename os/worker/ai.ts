@@ -12,7 +12,7 @@ import { nowIso, uid } from "./http.ts";
 export const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const VISION_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 
-interface TaskDef<I, O> {
+export interface TaskDef<I, O> {
   name: string;
   system: string;
   user: (input: I) => string;
@@ -171,6 +171,64 @@ export const docTask: TaskDef<DocInput, DocFacts & { confidence: number }> = {
   },
   rules: ({ text, own }) => ({ ...docFacts(text ?? "", own), confidence: text ? 0.6 : 0 }),
 };
+
+export interface SiteReplyInput {
+  /** What the visitor wrote. */
+  question: string;
+  /** What the rules would say. */
+  draft: string;
+  /** Whether the rules answered it (false: they'd hand it to a person). */
+  answered: boolean;
+  lang: "en" | "hi";
+  business: string;
+  product: string;
+  /** All the model may use: the site's FAQs, the price list, aftercare notes, hours, services. */
+  facts: string;
+}
+
+export interface SiteReplyOut {
+  reply: string;
+  answered: boolean;
+}
+
+const numbersIn = (s: string) => (s.match(/\d[\d,.:]*/g) ?? []).map((n) => n.replace(/[,.:]+$/, "").replace(/,/g, ""));
+
+/**
+ * The website assistant's wording: friendlier words for the rules' answer,
+ * and open questions answered from the site's own facts. The rules' answer
+ * is the fallback, and any number the model writes must come from the facts
+ * or the draft, so it can't make up a price, time or date.
+ */
+export function siteReplyTask(input: SiteReplyInput): TaskDef<SiteReplyInput, SiteReplyOut> {
+  // Numbers may come from the draft and the site's facts, never from the visitor's own message ("is a crown ₹500?").
+  const allowed = new Set(numbersIn(`${input.draft} ${input.facts}`));
+  const guard =
+    input.product === "dental"
+      ? "Never diagnose or say what someone has; point them to the right visit or to the clinic."
+      : input.product === "ca"
+        ? "Never give tax advice or say what someone should claim or pay; point them to the right service or to the firm."
+        : "Never promise a price or a date; point them to a planner for a proposal.";
+  return {
+    name: "site.reply",
+    system: `You write replies for the website assistant of ${input.business}, an Indian business. Use only the facts given and the draft. Keep every name, time, date and price in the draft exactly as it is. ${guard} If the facts don't answer the visitor, set answered to false and say plainly that a person will help on WhatsApp or by phone. Write in ${input.lang === "hi" ? "simple Hindi" : "British English"}: plain words, sentence case, at most three short sentences, no exclamation marks, no em dashes. ${COMMON}`,
+    user: (i) => `Visitor's message:\n"""\n${i.question.slice(0, 2000)}\n"""\nFacts:\n"""\n${i.facts.slice(0, 8000)}\n"""\nDraft reply (${i.answered ? "it answers the message" : "it hands the message to a person"}):\n"""\n${i.draft}\n"""`,
+    schema: { type: "object", properties: { reply: { type: "string" }, answered: { type: "boolean" } }, required: ["reply", "answered"] },
+    check: (out) => {
+      const o = obj(out);
+      if (!o) return ["not an object"];
+      const errs: string[] = [];
+      const reply = typeof o.reply === "string" ? o.reply.trim() : "";
+      if (!reply) errs.push("reply is empty");
+      if (reply.length > 700) errs.push("reply must be 700 characters or fewer");
+      if (/[!—]/.test(reply)) errs.push("no exclamation marks or em dashes");
+      const made = numbersIn(reply).filter((n) => !allowed.has(n));
+      if (made.length) errs.push(`these numbers aren't in the facts or the draft: ${made.join(", ")}`);
+      if (typeof o.answered !== "boolean") errs.push("answered must be true or false");
+      return errs;
+    },
+    rules: (i) => ({ reply: i.draft, answered: i.answered }),
+  };
+}
 
 export interface AiResult<O> {
   out: O;

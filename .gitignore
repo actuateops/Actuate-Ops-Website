@@ -8,3 +8,5 @@ dist/
 # Headless-browser screenshots and temporary check output
 web/shots/
 os/shots/
+# Static design mocks, kept out of the product build
+os/mocks/

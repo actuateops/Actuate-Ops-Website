@@ -28,6 +28,38 @@ export async function body<T = Record<string, unknown>>(req: Request, max = 200_
   }
 }
 
+/** A multipart form, read with a size limit (so an upload can't be bigger than it says). */
+export async function formBody(req: Request, max: number, tooBig = "That's more than can be sent in one go."): Promise<FormData> {
+  const type = req.headers.get("content-type") ?? "";
+  if (!type.toLowerCase().startsWith("multipart/form-data")) throw new HttpError(415, "Send it as a form upload.");
+  if (Number(req.headers.get("content-length") ?? 0) > max) throw new HttpError(413, tooBig);
+  const reader = req.body?.getReader();
+  if (!reader) throw bad("Nothing was sent.");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new HttpError(413, tooBig);
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  try {
+    return await new Response(bytes, { headers: { "content-type": type } }).formData();
+  } catch {
+    throw bad("The upload wasn't a valid form.");
+  }
+}
+
 export const uid = (prefix = "") => `${prefix}${crypto.randomUUID().replace(/-/g, "").slice(0, 20)}`;
 export const nowIso = () => new Date().toISOString();
 

@@ -22,16 +22,28 @@ export const TEMPLATES: Record<string, Template[]> = {
       hi: "नमस्ते {name}, {dentist} के पास {day} को {t1} या {t2} बजे समय है। आपके लिए कौन-सा ठीक है? 1 या 2 लिखें।",
       kn: "ನಮಸ್ಕಾರ {name}, {day} ರಂದು {dentist} ಅವರ ಬಳಿ {t1} ಅಥವಾ {t2} ಸಮಯ ಲಭ್ಯವಿದೆ. ನಿಮಗೆ ಯಾವುದು ಅನುಕೂಲ? 1 ಅಥವಾ 2 ಎಂದು ಉತ್ತರಿಸಿ.",
     }),
-    T("booked", "Booking confirmed", {
-      en: "Done, {name}. You're booked with {dentist} on {day} at {time}. {clinic}, {address}. Reply MOVE if you need to change it.",
-      hi: "हो गया, {name}। {day} को {time} बजे {dentist} के साथ आपका समय तय है। {clinic}, {address}। बदलना हो तो MOVE लिखें।",
-      kn: "ಆಯಿತು, {name}. {day} ರಂದು {time} ಕ್ಕೆ {dentist} ಅವರೊಂದಿಗೆ ನಿಮ್ಮ ಸಮಯ ನಿಗದಿಯಾಗಿದೆ. {clinic}, {address}. ಬದಲಾಯಿಸಬೇಕಾದರೆ MOVE ಎಂದು ಉತ್ತರಿಸಿ.",
-    }),
-    T("cancelled", "Appointment cancelled", {
-      en: "Your appointment on {day} at {time} is cancelled, {name}. Message us whenever you'd like a new one.",
-      hi: "{name}, {day} को {time} बजे का आपका समय रद्द कर दिया गया है। नया समय चाहिए तो हमें संदेश भेजें।",
-      kn: "{name}, {day} ರಂದು {time} ಕ್ಕೆ ಇದ್ದ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ರದ್ದಾಗಿದೆ. ಹೊಸ ಸಮಯ ಬೇಕಾದಾಗ ನಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ.",
-    }),
+    // Starts a conversation when someone books on the website or the booking page.
+    T(
+      "booked",
+      "Booking confirmed",
+      {
+        en: "Done, {name}. You're booked with {dentist} on {day} at {time}. {clinic}, {address}. Reply MOVE if you need to change it.",
+        hi: "हो गया, {name}। {day} को {time} बजे {dentist} के साथ आपका समय तय है। {clinic}, {address}। बदलना हो तो MOVE लिखें।",
+        kn: "ಆಯಿತು, {name}. {day} ರಂದು {time} ಕ್ಕೆ {dentist} ಅವರೊಂದಿಗೆ ನಿಮ್ಮ ಸಮಯ ನಿಗದಿಯಾಗಿದೆ. {clinic}, {address}. ಬದಲಾಯಿಸಬೇಕಾದರೆ MOVE ಎಂದು ಉತ್ತರಿಸಿ.",
+      },
+      true,
+    ),
+    // Starts a conversation when a patient cancels on their own page.
+    T(
+      "cancelled",
+      "Appointment cancelled",
+      {
+        en: "Your appointment on {day} at {time} is cancelled, {name}. Message us whenever you'd like a new one.",
+        hi: "{name}, {day} को {time} बजे का आपका समय रद्द कर दिया गया है। नया समय चाहिए तो हमें संदेश भेजें।",
+        kn: "{name}, {day} ರಂದು {time} ಕ್ಕೆ ಇದ್ದ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್ಮೆಂಟ್ ರದ್ದಾಗಿದೆ. ಹೊಸ ಸಮಯ ಬೇಕಾದಾಗ ನಮಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ.",
+      },
+      true,
+    ),
     T("offer_one", "Offer one slot", {
       en: "Hi {name}, {dentist} is free on {day} at {t1}. Shall we book it? Reply YES, or tell us a time that suits you better.",
       hi: "नमस्ते {name}, {dentist} {day} को {t1} बजे खाली हैं। क्या यह समय बुक कर दें? YES लिखें, या कोई और समय बताएँ।",
@@ -69,6 +81,15 @@ export const TEMPLATES: Record<string, Template[]> = {
     T("aftercare", "Aftercare", { en: "Hi {name}, after today's {treatment}: avoid hot food for 2 hours and take medicines as prescribed. Message us if anything feels wrong." }, true),
     T("bill", "Bill with payment link", { en: "Hi {name}, your bill from {clinic} for {amount} is here: {link}" }, true),
     T("rx", "Prescription link", { en: "Hi {name}, your prescription from {clinic}: {link}" }, true),
+    T(
+      "me_link",
+      "Link to their own page",
+      {
+        en: "Hi {name}, here's your page at {clinic}, with your visits, treatment plan, bills and prescriptions: {link} The link works for 30 days.",
+        hi: "नमस्ते {name}, {clinic} में आपका पेज, जिसमें आपकी विज़िट, इलाज की योजना, बिल और पर्चे हैं: {link} यह लिंक 30 दिन तक चलेगा।",
+      },
+      true,
+    ),
   ],
   ca: [
     T("docs_reminder", "Missing documents", {
@@ -81,6 +102,7 @@ export const TEMPLATES: Record<string, Template[]> = {
     T("bill", "Invoice with payment link", { en: "Hi {name}, invoice {number} from {firm} for {amount} is here: {link}" }, true),
     T("fee_reminder", "Fee reminder", { en: "Hi {name}, a gentle reminder that invoice {number} for {amount} is due. You can pay here: {link}" }, true),
     T("handover", "A person will reply", { en: "Thank you, {name}. {firm} will get back to you shortly." }),
+    T("me_link", "Link to their own page", { en: "Hi {name}, here's the page for {client} at {firm}, with what we still need, your due dates and your invoices: {link} The link works for 30 days.", hi: "नमस्ते {name}, {firm} में {client} का पेज, जिसमें बाक़ी दस्तावेज़, आपकी तारीख़ें और बिल हैं: {link} यह लिंक 30 दिन तक चलेगा।" }, true),
   ],
   events: [
     T("enquiry_ack", "Enquiry reply", {
@@ -96,6 +118,7 @@ export const TEMPLATES: Record<string, Template[]> = {
     T("payment_reminder", "Payment milestone", { en: "Hi {name}, the next payment for {event} of {amount} is due on {date}. Pay here: {link}" }, true),
     T("proposal", "Proposal link", { en: "Hi {name}, here's our proposal for {event}: {link}. Happy to talk it through." }, true),
     T("handover", "A person will reply", { en: "Thank you, {name}. Someone from {company} will reply shortly." }),
+    T("me_link", "Link to their own page", { en: "Hi {name}, here's your event page from {company}, with your dates, payments and RSVPs: {link} The link works for 30 days." }, true),
   ],
 };
 

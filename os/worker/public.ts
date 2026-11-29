@@ -8,13 +8,13 @@ import { Hono } from "hono";
 import type { Rec } from "../shared/schema.ts";
 import { proposalTotals } from "../shared/entities.ts";
 import { normalisePhone } from "../shared/schema.ts";
-import { phone as phoneText } from "../shared/format.ts";
+import { moneyShort, phone as phoneText } from "../shared/format.ts";
 import { addDays, dayName, formatDate, formatTime, weekdayKey } from "../shared/dates.ts";
 import { getRec, listAll, mustGet, createRec, updateRec } from "./db.ts";
 import { product, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
 import { bad, body, HttpError } from "./http.ts";
-import { clientIp, rateLimit, readToken } from "./guards.ts";
+import { clientIp, rateLimit, readLink, readToken } from "./guards.ts";
 import { brandOf, businessOf, firstName } from "./settings.ts";
 import { invoiceView, type Inv } from "./billing.ts";
 import { acceptProposal, type Ev, type Guest, type Prop } from "./events.ts";
@@ -22,6 +22,8 @@ import { addDocuments, periodFor, readDocument, type Client, type Doc } from "./
 import { book, clinicSettings, patientByPhone, resources, slotsFor, type Patient } from "./dental.ts";
 import { conversationFor, queueItem, say, sendNow } from "./messaging.ts";
 import { enquiryTask, runTask } from "./ai.ts";
+import { bookable, contactOf, siteOf } from "./site.ts";
+import type { BookedCard, LeadCard } from "../shared/site.ts";
 
 export const pub = new Hono<AppEnv>();
 
@@ -29,7 +31,7 @@ const only = (env: Env, p: string) => {
   if (product(env).id !== p) throw new HttpError(404, "Not found.");
 };
 
-async function face(env: Env) {
+export async function face(env: Env) {
   const [brand, business] = await Promise.all([brandOf(env), businessOf(env)]);
   return {
     brand,
@@ -41,7 +43,7 @@ async function face(env: Env) {
 pub.get("/brand", async (c) => c.json(await face(c.env)));
 
 pub.get("/invoice/:token", async (c) => {
-  const id = await readToken(c.env, "invoice", c.req.param("token"));
+  const id = await readLink(c.env, "invoice", c.req.param("token"));
   const inv = await getRec<Inv>(c.env.DB, id, "invoice");
   if (!inv || inv.data.status === "draft") throw new HttpError(404, "This link doesn't work. Ask for a new one.");
   return c.json({ ...(await invoiceView(c.env, inv)), product: product(c.env).id });
@@ -50,7 +52,7 @@ pub.get("/invoice/:token", async (c) => {
 /** A proposal as the customer sees it: prices, never costs or margins. */
 pub.get("/proposal/:token", async (c) => {
   only(c.env, "events");
-  const id = await readToken(c.env, "proposal", c.req.param("token"));
+  const id = await readLink(c.env, "proposal", c.req.param("token"));
   const p = await getRec<Prop>(c.env.DB, id, "proposal");
   if (!p || p.data.status === "draft") throw new HttpError(404, "This link doesn't work. Ask for a new one.");
   const t = proposalTotals(p.data as unknown as Record<string, unknown>);
@@ -80,7 +82,7 @@ pub.post("/proposal/:token/accept", async (c) => {
   only(c.env, "events");
   const token = c.req.param("token");
   await rateLimit(c.env, `${clientIp(c.req.raw)}|${token}`, "accept", 10);
-  const id = await readToken(c.env, "proposal", token);
+  const id = await readLink(c.env, "proposal", token);
   const { name, agree } = await body<{ name?: string; agree?: boolean }>(c.req.raw, 2000);
   const who = String(name ?? "").trim();
   if (who.length < 2) throw bad("Type your full name to accept.", "name");
@@ -173,7 +175,7 @@ pub.post("/portal/:token/upload", async (c) => {
 
 pub.get("/rx/:token", async (c) => {
   only(c.env, "dental");
-  const id = await readToken(c.env, "rx", c.req.param("token"));
+  const id = await readLink(c.env, "rx", c.req.param("token"));
   const rx = await mustGet<{ patient_id: string; provider_id: string; date: string; items: unknown[]; advice: string }>(c.env.DB, id, "prescription");
   const [pt, dr] = await Promise.all([getRec<Patient & { dob: string; gender: string }>(c.env.DB, rx.data.patient_id, "patient"), getRec<{ name: string; reg_no: string; specialty: string }>(c.env.DB, rx.data.provider_id, "provider")]);
   return c.json({
@@ -220,9 +222,11 @@ pub.post("/booking", async (c) => {
   if (name.length < 2) throw bad("Enter your name.", "name");
   const phone = normalisePhone(String(b.phone ?? ""));
   if (!phone) throw bad("Enter your mobile number.", "phone");
-  const res = await resources(c.env);
+  const [res, clinic] = await Promise.all([resources(c.env), clinicSettings(c.env)]);
   const t = res.treatments.find((x) => x.id === b.treatment_id);
   if (!t) throw bad("Choose a treatment.", "treatment_id");
+  // Only what the clinic lets patients book themselves; anything else starts with a consultation.
+  if (!bookable(res.treatments, clinic).some((x) => x.id === t.id)) throw bad("That treatment can't be booked online. Book a consultation, and the dentist will plan the rest.", "treatment_id");
   const start = String(b.start ?? "");
   const free = (await slotsFor(c.env, { day: start.slice(0, 10), duration: t.data.duration, provider_id: b.provider_id || null, limit: 200 })).find((s) => s.start === start && (!b.provider_id || s.provider_id === b.provider_id));
   if (!free) throw new HttpError(409, "That time was just taken. Choose another.", "start");
@@ -234,7 +238,20 @@ pub.post("/booking", async (c) => {
   const vars = { name: firstName(name), dentist, day: formatDate(free.start.slice(0, 10), { weekday: true, noYear: true }), time: formatTime(free.start), clinic: brand.name, address: business.address, phone: phoneText(business.phone) };
   const conv = await conversationFor(c.env.DB, phone, patient.data.name, { entity: "patient", id: patient.id });
   await sendNow(c.env, conv, await say(c.env, "dental", "booked", "en", vars), { meta: { appointment_id: appt.id, online: true }, template: { key: "booked", lang: "en", vars } });
-  return c.json({ ok: true, when: `${vars.day} at ${vars.time}`, dentist, treatment: t.data.name, address: business.address });
+  const contact = contactOf(business, await siteOf(c.env));
+  const card: BookedCard = {
+    type: "booked",
+    start: free.start,
+    end: free.end,
+    when: `${vars.day} at ${vars.time}`,
+    dentist,
+    treatment: t.data.name,
+    address: business.address,
+    maps: contact.maps,
+    calendar: { title: `${t.data.name} at ${brand.name}`, start: free.start, end: free.end, location: business.address },
+    text: `You're booked${dentist ? ` with ${dentist}` : ""} on ${vars.day} at ${vars.time}. The details are on their way on WhatsApp.`,
+  };
+  return c.json({ ok: true, when: `${vars.day} at ${vars.time}`, dentist, treatment: t.data.name, address: business.address, card });
 });
 
 // ---------- Event OS: the enquiry form ----------
@@ -242,8 +259,9 @@ pub.post("/booking", async (c) => {
 pub.post("/enquiry", async (c) => {
   only(c.env, "events");
   await rateLimit(c.env, clientIp(c.req.raw), "enquiry", 5);
-  const b = await body<Record<string, string | number | undefined>>(c.req.raw, 8000);
-  if (b.website) return c.json({ ok: true });
+  const b = await body<Record<string, unknown>>(c.req.raw, 12_000);
+  const sent: LeadCard = { type: "lead", lead: "enquiry", state: "sent", title: "Thank you", text: "A planner will call you today to talk it through.", actions: [] };
+  if (b.website) return c.json({ ok: true, card: sent });
   const name = String(b.name ?? "").trim();
   if (name.length < 2) throw bad("Enter your name.", "name");
   const phone = normalisePhone(String(b.phone ?? ""));
@@ -251,15 +269,20 @@ pub.post("/enquiry", async (c) => {
   const message = String(b.message ?? "").slice(0, 4000);
   const today = todayOf(c.env);
   const { out: f } = await runTask(c.env, enquiryTask, { text: message, today });
-  const guests = Number(b.guests) || f.guests || null;
+  const guests = (Number.isInteger(Number(b.guests)) && Number(b.guests) > 0 && Number(b.guests) <= 100_000 ? Number(b.guests) : null) || f.guests || null;
+  // What the website's planner worked out, if it came from there.
+  const budget = Number.isInteger(b.budget) && (b.budget as number) > 0 && (b.budget as number) <= 1e13 ? (b.budget as number) : f.budget;
+  const functions = Array.isArray(b.functions) ? b.functions.filter((x): x is string => typeof x === "string").map((x) => x.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60)).filter(Boolean).slice(0, 10) : [];
+  const details = b.details && typeof b.details === "object" && !Array.isArray(b.details) ? Object.entries(b.details as Record<string, unknown>).filter(([k, v]) => /^[a-z_]{1,30}$/.test(k) && ["string", "number", "boolean"].includes(typeof v)).slice(0, 12).map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v).slice(0, 120)}`) : [];
+  const notes = [functions.length ? `Functions from the website's planner: ${functions.join(", ")}.` : "", details.length ? `${details.join("; ")}.` : ""].filter(Boolean).join(" ");
   const date = typeof b.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : f.date && f.date >= today ? f.date : "";
   const type = typeof b.event_type === "string" && b.event_type ? b.event_type : (f.event_type ?? "");
   const enq = await createRec(
     c.env.DB,
     "enquiry",
-    { name, phone, email: String(b.email ?? ""), event_type: type, date, city: String(b.city ?? "") || f.city || "", guests, budget: f.budget, source: "website", message, follow_up: today, status: "new" },
+    { name, phone, email: String(b.email ?? "").trim().slice(0, 120), event_type: type, date, city: String(b.city ?? "").slice(0, 80) || f.city || "", venue: String(b.venue ?? "").slice(0, 120), guests, budget, source: "website", message, notes, follow_up: today, status: "new" },
     { user: null },
   );
-  await queueItem(c.env.DB, { kind: "follow_up", title: `New enquiry from ${name} on the website`, detail: `${[type, date && formatDate(date), guests && `${guests} guests`].filter(Boolean).join(", ")}. Call them today.`, entity: "enquiry", entity_id: enq.id });
-  return c.json({ ok: true });
+  await queueItem(c.env.DB, { kind: "follow_up", title: `New enquiry from ${name} on the website`, detail: `${[type, date && formatDate(date), guests && `${guests} guests`, budget && `budget ${moneyShort(budget)}`].filter(Boolean).join(", ")}.${notes ? ` ${notes}` : ""} Call them today.`, entity: "enquiry", entity_id: enq.id });
+  return c.json({ ok: true, card: sent });
 });

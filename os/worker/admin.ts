@@ -19,6 +19,7 @@ import { JOBS, runJobs } from "./jobs.ts";
 import { resetDemo } from "./seed/index.ts";
 import { aiLive } from "./ai.ts";
 import { waConnected } from "./messaging.ts";
+import { cleanSite, defaultSite, siteOf } from "./site.ts";
 import type { Env } from "./env.ts";
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
@@ -151,6 +152,8 @@ const VALIDATE: Record<string, (env: Env, v: Record<string, unknown>) => Promise
     const out: EventsSettings = { milestones: milestones.length ? milestones : DEFAULT_EVENTS.milestones, sac: text(v.sac ?? DEFAULT_EVENTS.sac, 8, "The SAC code") || DEFAULT_EVENTS.sac };
     return out;
   },
+  /** The public website's content (worker/site.ts says what each field is). */
+  site: (env, v) => cleanSite(env, v),
 };
 
 export const admin = new Hono<AppEnv>();
@@ -159,7 +162,7 @@ admin.get("/settings", async (c) => {
   needAdmin(c);
   const env = c.env;
   const p = product(env);
-  const [brand, business, modules, ai, templates, clinic, firm, tally, events, runs] = await Promise.all([
+  const [brand, business, modules, ai, templates, clinic, firm, tally, events, runs, site] = await Promise.all([
     brandOf(env),
     businessOf(env),
     getSetting<string[] | null>(env.DB, "modules", null),
@@ -170,6 +173,7 @@ admin.get("/settings", async (c) => {
     p.id === "ca" ? getSetting<TallyLedgers>(env.DB, "tally", DEFAULT_LEDGERS) : null,
     p.id === "events" ? getSetting<EventsSettings>(env.DB, "events", DEFAULT_EVENTS) : null,
     env.DB.prepare("SELECT task, provider, COUNT(*) AS n, AVG(ms) AS ms, SUM(ok) AS ok FROM ai_runs WHERE at >= ? GROUP BY task, provider").bind(new Date(Date.now() - 30 * 86_400_000).toISOString()).all<{ task: string; provider: string; n: number; ms: number; ok: number }>(),
+    siteOf(env),
   ]);
   return c.json({
     brand,
@@ -181,11 +185,12 @@ admin.get("/settings", async (c) => {
     firm,
     tally,
     events,
+    site,
     jobs: JOBS[p.id] ?? [],
     whatsapp: { connected: waConnected(env), simulated: !waConnected(env) },
     links: !!env.LINK_SECRET && env.LINK_SECRET.length >= 16,
     email: !!env.MAIL && !!env.MAIL_FROM,
-    defaults: { brand: defaultBrand(env), business: DEFAULT_BUSINESS },
+    defaults: { brand: defaultBrand(env), business: DEFAULT_BUSINESS, site: defaultSite(env, brand, business) },
   });
 });
 
@@ -194,7 +199,8 @@ admin.put("/settings/:key", async (c) => {
   const key = c.req.param("key");
   const validate = VALIDATE[key];
   if (!validate) throw new HttpError(404, "There's no such setting.");
-  const value = await validate(c.env, await body(c.req.raw, 100_000));
+  // The website's content (FAQs, notes, past events) can run longer than the other settings.
+  const value = await validate(c.env, await body(c.req.raw, key === "site" ? 200_000 : 100_000));
   await setSetting(c.env.DB, key, value);
   await audit(c.env.DB, u.id, "settings", null, key, `Changed ${key}`);
   return c.json({ ok: true, value });

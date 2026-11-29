@@ -72,11 +72,17 @@ Until `WA_TOKEN` and `WA_PHONE_ID` are set, messages go to the built-in simulato
 
   | Product | Templates |
   |---|---|
-  | Dental OS | `os_reminder`, `os_recall`, `os_review`, `os_aftercare`, `os_bill`, `os_rx` |
-  | CA OS | `os_docs_reminder`, `os_filed`, `os_bill`, `os_fee_reminder` |
-  | Event OS | `os_rsvp_invite`, `os_bill`, `os_payment_reminder`, `os_proposal` |
+  | Dental OS | `os_reminder`, `os_recall`, `os_review`, `os_aftercare`, `os_bill`, `os_rx`, `os_booked`, `os_cancelled`, `os_me_link` |
+  | CA OS | `os_docs_reminder`, `os_filed`, `os_bill`, `os_fee_reminder`, `os_me_link` |
+  | Event OS | `os_rsvp_invite`, `os_bill`, `os_payment_reminder`, `os_proposal`, `os_me_link` |
+
+  `os_booked` and `os_cancelled` go out when a patient books or cancels on the website or booking page, and `os_me_link` carries the link to a customer's own page. If `os_me_link` can't be sent, a follow-up goes to Needs a person.
 
   The wording is in Settings → Messages, and it has to match what Meta approved.
+
+## The client's website
+
+The `site` setting switches the site on (it's off on a new install) and holds its words, photos and FAQs. It's saved through `PUT /api/admin/settings/site`; its Settings page comes with the website's front end. The site and its customer area are served by the same Worker as the back office, so the site's address (`host` in the site's settings, e.g. `smileline.in`) has to be another custom domain on this Worker, with the back office at `PUBLIC_URL` (e.g. `app.smileline.in`). A front end on another server can't call it: posts from other sites are refused. Links to customers' own pages use the site's address once it's set.
 
 ## AI
 
