@@ -5,9 +5,9 @@ White-label platforms that Suvriti sets up for a client and runs under the clien
 - **Dental OS**, for a dental clinic: calendar by dentist and chair, a booking page, patients with medical alerts, the dental chart, treatment plans, prescriptions, billing with UPI, lab orders, stock, WhatsApp reminders and recalls, and reports.
 - **CA OS**, for a CA firm: clients with PAN, GSTINs and services, the compliance calendar, work with partner sign-off, documents and upload links, GST month-end (checks, GSTR-2B match, Tally export), notices, the DSC register, fee billing, a client portal, and reports.
 - **Event OS**, for an event company: enquiries, proposals the customer accepts online, events with functions and run sheets, vendors and payouts, guests with WhatsApp RSVPs and QR passes, check-in at the door, money per event, and reports.
-- **OB/GYN OS**, for a women's health and maternity clinic, on the same clinic core as Dental OS. Being built.
-- **Dance OS**, for a dance studio. Being built.
-- **Jewellery OS**, for a jewellery design studio. Being built.
+- **OB/GYN OS**, for a women's health and maternity clinic, on the same clinic core as Dental OS: pregnancies on the clinic's own schedule with due dates and antenatal visits, scans with the PCPNDT Form F register and monthly report, labs and vaccines, the maternity home's beds, discreet WhatsApp reminders, and a page for each patient behind a date-of-birth check. Nothing records or tells the baby's sex.
+- **Dance OS**, for a dance studio: the weekly timetable, a phone-first roll call with make-up credits, students and their guardians, monthly fee runs with the sibling discount, free trials, instructors' pay, shows and costumes, sangeet choreography, private lessons and studio hire, and grade exams.
+- **Jewellery OS**, for a jewellery design studio: today's rates and one price calculator, the catalogue and stock by purity, custom orders from brief to delivery with design approval online, repairs, craftsmen's metal accounts, old gold exchange, savings plans, and bills with the PAN and cash checks.
 
 One codebase runs all six. Each client gets their own install: a Worker, a D1 database and an R2 file store, carrying their name, logo and colour. `PRODUCT` picks the product, and the owner can switch optional modules off in Settings. Going live is in [DEPLOY.md](DEPLOY.md).
 

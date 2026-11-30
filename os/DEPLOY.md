@@ -75,6 +75,11 @@ Until `WA_TOKEN` and `WA_PHONE_ID` are set, messages go to the built-in simulato
   | Dental OS | `os_reminder`, `os_recall`, `os_review`, `os_aftercare`, `os_bill`, `os_rx`, `os_booked`, `os_cancelled`, `os_me_link` |
   | CA OS | `os_docs_reminder`, `os_filed`, `os_bill`, `os_fee_reminder`, `os_me_link` |
   | Event OS | `os_rsvp_invite`, `os_bill`, `os_payment_reminder`, `os_proposal`, `os_me_link` |
+  | OB/GYN OS | `os_booked`, `os_cancelled`, `os_reminder`, `os_recall`, `os_step_due`, `os_vaccine_due`, `os_postnatal_due`, `os_screening_due`, `os_weekly_note`, `os_review`, `os_bill`, `os_rx`, `os_me_link` |
+  | Dance OS | `os_trial_booked`, `os_trial_reminder`, `os_trial_follow_up`, `os_trial_missed`, `os_fee_invoice`, `os_fee_reminder`, `os_class_cancelled`, `os_class_changed`, `os_holiday_notice`, `os_birthday`, `os_rehearsal`, `os_choreo_session`, `os_choreo_quote`, `os_pack_expiring`, `os_bill`, `os_me_link` |
+  | Jewellery OS | `os_consult_booked`, `os_design_ready`, `os_order_ready`, `os_repair_ready`, `os_ready_reminder`, `os_advance_received`, `os_instalment_due`, `os_greeting_birthday`, `os_greeting_anniversary`, `os_bill`, `os_me_link` |
+
+  OB/GYN OS's conversation starters never name a scan, test, pregnancy or condition, as the tests check, so a message on a shared phone gives nothing away.
 
   `os_booked` and `os_cancelled` go out when a patient books or cancels on the website or booking page, and `os_me_link` carries the link to a customer's own page. If `os_me_link` can't be sent, a follow-up goes to Needs a person.
 
