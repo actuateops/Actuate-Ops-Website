@@ -38,7 +38,7 @@ import { clean } from "../../website.ts";
 import { danceTask, tidyRead } from "./ai.ts";
 import { confirmTrial } from "./api.ts";
 import { batchesFor } from "./whatsapp.ts";
-import { bookMakeup, bookTrial, choreoEstimate, creditsOf, excuse, familyQuote, makeupOptions, CHOREO_LABEL } from "./ops.ts";
+import { bookMakeup, bookTrial, choreoEstimate, creditsOf, excuse, familyQuote, makeupByWords, makeupOptions, whyNoMakeup, CHOREO_LABEL } from "./ops.ts";
 import {
   ageOf,
   agesLabel,
@@ -391,7 +391,7 @@ export async function askDance(env: Env, site: SiteContent, text: string, ctx: A
     case "fees": {
       const kids = rd.ages.length ? rd.ages.map((a) => ({ age: a as number | null, style })) : rd.children >= 2 ? Array.from({ length: rd.children }, () => ({ age: null as number | null, style })) : [];
       const quote = kids.length ? familyQuote(w, kids) : null;
-      const card: DanceFeesCard = { type: "dance_fees", title: hi ? "फ़ीस" : quote && quote.lines.length > 1 ? "Two classes a week, each month" : "Fees", plans: plansOf(w), quote, sibling_pct: w.s.fees.sibling_pct, due_label: `Fees are due by the ${ordinal(w.s.fees.due_day)}.`, note: `The first class is free, and a brother or sister gets ${w.s.fees.sibling_pct}% off.`, actions: [] };
+      const card: DanceFeesCard = { type: "dance_fees", title: hi ? "फ़ीस" : quote && quote.lines.length > 1 ? "Your family's fees each month" : "Fees", plans: plansOf(w), quote, sibling_pct: w.s.fees.sibling_pct, due_label: `Fees are due by the ${ordinal(w.s.fees.due_day)}.`, note: `The first class is free, and a brother or sister gets ${w.s.fees.sibling_pct}% off.`, actions: [] };
       let reply: string;
       if (quote && quote.lines.length > 1) {
         const ids = fitsFor(w, kids);
@@ -530,7 +530,7 @@ export async function dancePage(env: Env, person: Person, expires: string): Prom
     listAll<Note>(env.DB, "practice_note", { parent: st.id, sort: "-day", limit: 10 }),
     listAll<Exam>(env.DB, "exam", { parent: st.id, sort: "-day" }),
     listAll<Enrol>(env.DB, "enrolment", { parent: st.id, status: ["active"] }),
-    creditsOf(env, st.id),
+    creditsOf(env, st, w),
   ]);
   const mine = batchesOf(st.data);
   const upcomingList = sessionsOf(w, today, addDays(today, 21))
@@ -769,9 +769,22 @@ danceMe.post("/:token/excuse", async (c) => {
   if (!r) throw new HttpError(404, "That class isn't on your page.");
   await queueItem(c.env.DB, { kind: "info", title: `${st.data.name} can't come to ${r.session.batch} ${formatDate(date, { weekday: true, noYear: true })}`, detail: `Marked as missed with notice from their page.${b.reason ? ` They wrote: "${clean(b.reason, 200)}".` : ""}`, entity: "student", entity_id: st.id });
   const w = await worldOf(c.env, today, addDays(date, 45));
-  const options = makeupOptions(w, (await getRec<Student>(c.env.DB, st.id, "student"))!, r.attendance.data, 3).map((x) => sessionItem(w, x));
+  const fresh = (await getRec<Student>(c.env.DB, st.id, "student"))!;
+  const options = makeupOptions(w, fresh, r.attendance.data, 3).map((x) => sessionItem(w, x));
   const who = isMinor(st.data, today) ? firstName(st.data.name) : "you";
-  return c.json({ ok: true, reply: `Done: ${r.session.batch} ${formatDate(date, { weekday: true, noYear: true })} is marked as missed with notice.${options.length ? ` ${cap(who === "you" ? "you can" : `${who} can`)} make it up in one of these classes.` : ""}`, credit_id: r.attendance.id, options });
+  // Only a make-up there's a class left for is promised; otherwise the reply says why not.
+  const why = whyNoMakeup(w, fresh, r.attendance.data);
+  const by = makeupByWords(w, r.session.date);
+  const after = options.length
+    ? ` ${cap(who === "you" ? "you can" : `${who} can`)} make it up in one of these classes.`
+    : why === "limit"
+      ? ` ${cap(who === "you" ? "you've" : `${who} has`)} had this month's make-up classes already, so this one can't be made up.`
+      : why && why !== "off"
+        ? ` There's no other class of the same style and level ${who} can join ${by}, so this one can't be made up.`
+        : why
+          ? ""
+          : ` Every class it could be made up in ${by} is full for now, so the studio will help.`;
+  return c.json({ ok: true, reply: `Done: ${r.session.batch} ${formatDate(date, { weekday: true, noYear: true })} is marked as missed with notice.${after}`, credit_id: r.attendance.id, options });
 });
 
 danceMe.post("/:token/makeup", async (c) => {

@@ -13,6 +13,7 @@ import { BootProvider, useBootQuery } from "./boot.tsx";
 import { Layout } from "./Layout.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { Setup, SetupFrame } from "./Setup.tsx";
+import { ModuleGuard } from "./Guard.tsx";
 import { page, type ProductRoute } from "./page.tsx";
 import { allPublicRoutes, uiOf } from "./registry.ts";
 
@@ -34,12 +35,14 @@ function routesOf(product: string): ProductRoute[] {
   return [...(own.some((r) => r.path === "") ? [] : [{ path: "", element: page(<StubToday />) }]), ...own, ...SHARED];
 }
 
+const guarded = (module: string, node: ReactNode) => page(<ModuleGuard module={module}>{node}</ModuleGuard>);
+
 const SHARED: ProductRoute[] = [
-  { path: "queue", element: page(<Queue />) },
-  { path: "messages", element: page(<Inbox />) },
-  { path: "messages/:id", element: page(<Inbox />) },
-  { path: "billing", element: page(<Billing />) },
-  { path: "billing/:id", element: page(<InvoicePage />) },
+  { path: "queue", element: guarded("queue", <Queue />) },
+  { path: "messages", element: guarded("messages", <Inbox />) },
+  { path: "messages/:id", element: guarded("messages", <Inbox />) },
+  { path: "billing", element: guarded("billing", <Billing />) },
+  { path: "billing/:id", element: guarded("billing", <InvoicePage />) },
   { path: "settings", element: page(<Settings />) },
   { path: "settings/:tab", element: page(<Settings />) },
   { path: "import/:entity", element: page(<Import />) },

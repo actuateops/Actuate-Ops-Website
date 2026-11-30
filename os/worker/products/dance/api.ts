@@ -44,6 +44,8 @@ import {
   payoutsFor,
   rollCall,
   saveRoll,
+  usableCredits,
+  whyNoMakeup,
   CHOREO_LABEL,
 } from "./ops.ts";
 import {
@@ -365,7 +367,9 @@ danceApi.post("/attendance/excuse", async (c) => {
   const r = await excuse(c.env, st, date, b.batch_id || null, str(b.note), u.id);
   if (!r) throw new HttpError(409, `${st.data.name} doesn't have a class on ${formatDate(date, { weekday: true, noYear: true })}.`, "date");
   const w = await worldOf(c.env, todayOf(c.env), addDays(date, 45));
-  return c.json({ ...r, options: makeupOptions(w, (await getRec<Student>(c.env.DB, st.id, "student"))!, r.attendance.data, 6) });
+  const fresh = (await getRec<Student>(c.env.DB, st.id, "student"))!;
+  // why: null when it can be made up (perhaps once a place frees up), or why it can't, so the dialog never promises one.
+  return c.json({ ...r, options: makeupOptions(w, fresh, r.attendance.data, 6), why: whyNoMakeup(w, fresh, r.attendance.data) });
 });
 
 // ---------- Students ----------
@@ -424,7 +428,7 @@ danceApi.get("/students/:id", async (c) => {
   ]);
   const month = rows.filter((r) => r.data.date >= monthStart && r.data.status !== "booked");
   const marked = month.filter((r) => !r.data.makeup_for || r.data.status === "makeup");
-  const credits = rows.filter((a) => ["excused", "absent"].includes(a.data.status) && a.data.credit_until >= today && !a.data.used_by);
+  const credits = await usableCredits(env, rows, [st], w);
   const mineIds = batchesOf(st.data);
   const c2 = contactOf(st.data, today);
   return c.json({
@@ -476,9 +480,9 @@ danceApi.post("/students/:id/notes", async (c) => {
 danceApi.get("/students/:id/makeups", async (c) => {
   need(c, "attendance");
   const st = await studentFor(c, c.req.param("id"));
-  const credits = await creditsOf(c.env, st.id);
-  const until = credits.reduce((m, x) => (x.data.credit_until > m ? x.data.credit_until : m), todayOf(c.env));
-  const w = await worldOf(c.env, todayOf(c.env), until);
+  const today = todayOf(c.env);
+  const w = await worldOf(c.env, today, addDays(today, 62));
+  const credits = await creditsOf(c.env, st, w);
   return c.json({ credits: credits.map((cr) => ({ id: cr.id, missed: cr.data.date, batch: cr.data.batch_name, until: cr.data.credit_until, options: makeupOptions(w, st, cr.data, 8) })) });
 });
 
@@ -592,7 +596,8 @@ danceApi.get("/trials", async (c) => {
     from,
     to,
     items: items.map((t) => ({ ...t, learner: t.data.child_name || t.data.name, status_label: optionLabel(TRIAL_STATUSES, t.data.status) })),
-    stats: { days: 90, booked: recent.length, came, no_show: past.filter((t) => t.data.status === "no_show").length, joined, show_rate: past.length ? Math.round((came / past.length) * 100) / 100 : null, conversion: came ? Math.round((joined / came) * 100) / 100 : null, by_source: Object.values(bySource).sort((a, b) => b.booked - a.booked) },
+    // held: of those booked, the ones whose class has been (or that were marked); the rest are still to come today.
+    stats: { days: 90, booked: recent.length, held: past.length, came, no_show: past.filter((t) => t.data.status === "no_show").length, joined, show_rate: past.length ? Math.round((came / past.length) * 100) / 100 : null, conversion: came ? Math.round((joined / came) * 100) / 100 : null, by_source: Object.values(bySource).sort((a, b) => b.booked - a.booked) },
   });
 });
 
@@ -777,7 +782,9 @@ danceApi.get("/choreo/:id", async (c) => {
   const b = await mustGet<Choreo>(c.env.DB, c.req.param("id"), "choreo");
   const s = await danceSettings(c.env);
   const invoices = await listAll<Inv>(c.env.DB, "invoice", { ref: b.id, sort: "day" });
-  return c.json({ booking: b, estimate: choreoEstimate(s, { kind: b.data.kind, dancers: b.data.dancers, songs: b.data.songs, sessions: b.data.sessions, date: b.data.event_date || null, weeks: null, location: b.data.location }, todayOf(c.env)), invoices: invoices.map((i) => ({ id: i.id, number: i.data.number, date: i.data.date, label: i.data.items?.[0]?.desc ?? "", total: i.amount ?? 0, paid: i.data.paid ?? 0, due: dueOf(i), status: i.data.status })), billed: invoices.filter((i) => i.data.status !== "cancelled").reduce((t, i) => t + (i.amount ?? 0), 0) });
+  // Once sessions are in the diary, they are the plan: no estimated pace from today ("six sessions in two weeks") beside them.
+  const planned = (b.data.schedule ?? []).length > 0;
+  return c.json({ booking: b, estimate: choreoEstimate(s, { kind: b.data.kind, dancers: b.data.dancers, songs: b.data.songs, sessions: b.data.sessions, date: planned ? null : b.data.event_date || null, weeks: null, location: b.data.location }, todayOf(c.env)), invoices: invoices.map((i) => ({ id: i.id, number: i.data.number, date: i.data.date, label: i.data.items?.[0]?.desc ?? "", total: i.amount ?? 0, paid: i.data.paid ?? 0, due: dueOf(i), status: i.data.status })), billed: invoices.filter((i) => i.data.status !== "cancelled").reduce((t, i) => t + (i.amount ?? 0), 0) });
 });
 
 /** Sends the quote on WhatsApp and marks the booking quoted. */

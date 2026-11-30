@@ -5,6 +5,7 @@
 import { useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
+import { formatDate } from "../../../shared/dates.ts";
 import { money, moneyShort } from "../../../shared/format.ts";
 import { CATEGORIES, LOCATIONS, OCCASION_TAGS, PIECE_STATUSES, STYLES } from "../../../shared/products/jewellery/entities.ts";
 import type { Breakdown } from "../../../shared/products/jewellery/pricing.ts";
@@ -145,7 +146,7 @@ function PieceView({ v }: { v: View }) {
                 ["Wastage", d.wastage ? `${d.wastage}%` : ""],
                 ["Certificate", d.certificate],
                 ["Good for", (d.occasions ?? []).map((o) => labelOf(OCCASION_TAGS, o)).join(", ")],
-                ["Where it is", [labelOf(LOCATIONS, d.location), d.location_note].filter(Boolean).join(": ")],
+                ["Where it is", placeOf(labelOf(LOCATIONS, d.location), d.location_note)],
                 ["On the website", d.on_site ? (d.featured ? "Yes, highlighted" : "Yes") : "No"],
               ]}
             />
@@ -163,7 +164,7 @@ function PieceView({ v }: { v: View }) {
                         Count
                       </th>
                       <th scope="col" data-align="end">
-                        Carats
+                        Weight
                       </th>
                       <th scope="col" data-align="end">
                         Price
@@ -182,7 +183,7 @@ function PieceView({ v }: { v: View }) {
                         <td data-align="end" data-label="Count">
                           <span className="table__cell num">{s.count ?? "–"}</span>
                         </td>
-                        <td data-align="end" data-label="Carats">
+                        <td data-align="end" data-label="Weight">
                           <span className="table__cell num">{s.carat ? `${s.carat} ct` : s.weight ? g3(s.weight) : "–"}</span>
                         </td>
                         <td data-align="end" data-label="Price">
@@ -332,6 +333,13 @@ function Photos({ v, editable, stone }: { v: View; editable: boolean; stone: str
   );
 }
 
+/** "Locker 2" rather than "Locker: Locker 2" when the note already says where. */
+function placeOf(label: string, note: string | null | undefined): string {
+  const n = (note ?? "").trim();
+  if (!n) return label;
+  return n.toLowerCase().includes(label.toLowerCase()) ? n : `${label}: ${n}`;
+}
+
 function CostCard({ v, onEdit }: { v: View; onEdit?: () => void }) {
   const c = v.cost;
   const value = v.breakdown.value;
@@ -357,7 +365,7 @@ function CostCard({ v, onEdit }: { v: View; onEdit?: () => void }) {
               </dd>
             </div>
           </dl>
-          <p className="muted small jw-gap-top">{[c.data.supplier ? `From ${c.data.supplier}` : "", c.data.date ? `on ${c.data.date.split("-").reverse().join("-")}` : "", c.data.notes].filter(Boolean).join(", ")}</p>
+          <p className="muted small jw-gap-top">{[c.data.supplier ? `Made by or bought from: ${c.data.supplier}` : "", formatDate(c.data.date), c.data.notes].filter(Boolean).join(" · ")}</p>
         </>
       ) : (
         <Empty icon="rupee" title="No cost price yet">

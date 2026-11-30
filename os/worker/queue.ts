@@ -4,6 +4,7 @@
 
 import type { QueueItem } from "../shared/api.ts";
 import type { Env } from "./env.ts";
+import { can, type Ctx } from "./context.ts";
 import { HttpError, nowIso } from "./http.ts";
 import { addMessage, conversationFor, modeFor, queueItem, resolveQueue, sendDraft, sendNow } from "./messaging.ts";
 import { runAction } from "./assistant.ts";
@@ -13,6 +14,25 @@ interface Row extends Omit<QueueItem, "payload"> {
 }
 
 export const toItem = (r: Row): QueueItem => ({ ...r, payload: r.payload ? (JSON.parse(r.payload) as Record<string, unknown>) : null });
+
+/**
+ * An item can belong to a module (payload.module): OB/GYN OS's blood
+ * pressure flags are Antenatal visits', its abnormal results Lab tests'. A
+ * role without that module neither sees nor counts the item, so the front
+ * desk isn't shown readings and results meant for the doctor. Items
+ * without one are for everyone with the queue, as they always were.
+ */
+export const hiddenFrom = (c: Ctx, payload: unknown): boolean => {
+  const m = (payload as { module?: unknown } | null | undefined)?.module;
+  return typeof m === "string" && !!m && !can(c, m);
+};
+
+/** What's open for the signed-in role: the menu's count, Today's and the queue's own. */
+export async function openCounts(c: Ctx): Promise<{ open: number; urgent: number }> {
+  const rows = await c.env.DB.prepare("SELECT urgent, json_extract(payload, '$.module') AS module FROM queue WHERE status = 'open'").all<{ urgent: number | null; module: string | null }>();
+  const mine = rows.results.filter((r) => !r.module || can(c, r.module));
+  return { open: mine.length, urgent: mine.filter((r) => r.urgent).length };
+}
 
 export async function getItem(env: Env, id: string): Promise<QueueItem> {
   const r = await env.DB.prepare("SELECT * FROM queue WHERE id = ?").bind(id).first<Row>();

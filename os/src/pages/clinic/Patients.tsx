@@ -19,7 +19,7 @@ export function Patients() {
   const boot = useBoot();
   const can = useCan();
   const nav = useNavigate();
-  const { text } = useClinic();
+  const { text, checkupRecalls } = useClinic();
   const [adding, setAdding] = useState(false);
   const edit = can("patients", "edit");
   const today = boot.today;
@@ -39,20 +39,25 @@ export function Patients() {
     { key: "code", label: "Patient no.", wide: true, render: (r) => <span className="dn-code">{r.data.code}</span> },
     { key: "phone", label: "Mobile", render: (r) => (r.data.phone ? <span className="num">{phone(r.data.phone)}</span> : <span className="muted">Not given</span>) },
     { key: "last_visit", label: "Last visit", wide: true, render: (r) => (r.data.last_visit ? date(r.data.last_visit) : <span className="muted">No visits yet</span>) },
-    {
-      key: "recall_due",
-      label: "Recall due",
-      render: (r) =>
-        !r.data.recall_due ? (
-          <span className="muted">Not set</span>
-        ) : r.data.recall_due <= today ? (
-          <Badge tone="warn" dot>
-            Due {date(r.data.recall_due)}
-          </Badge>
-        ) : (
-          date(r.data.recall_due)
-        ),
-    },
+    // Check-up recalls, for a product that uses them (Dental's); OB/GYN OS sends its own screening recalls.
+    ...(checkupRecalls
+      ? [
+          {
+            key: "recall_due",
+            label: "Recall due",
+            render: (r: Rec<Patient>) =>
+              !r.data.recall_due ? (
+                <span className="muted">Not set</span>
+              ) : r.data.recall_due <= today ? (
+                <Badge tone="warn" dot>
+                  Due {date(r.data.recall_due)}
+                </Badge>
+              ) : (
+                date(r.data.recall_due)
+              ),
+          },
+        ]
+      : []),
   ];
 
   const importLink = (describedBy: string) => (

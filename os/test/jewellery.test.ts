@@ -109,6 +109,8 @@ describe("Jewellery OS demo", () => {
     const stock = await b.get<{ totals: Data }>("/api/jewellery/stock");
     expect(stock.status).toBe(200);
     expect(stock.json.totals).not.toHaveProperty("cost");
+    // Sales prices pieces, so it gets the making charges.
+    expect((await b.get<{ settings: Data }>("/api/jewellery/settings")).json.settings).toHaveProperty("making");
     await b.as("accounts");
     const acc = await b.get<{ totals: Data }>("/api/jewellery/stock");
     expect(acc.json.totals).toHaveProperty("cost");
@@ -121,7 +123,18 @@ describe("Jewellery OS demo", () => {
     expect(w.status, w.text).toBe(200);
     const keys = keysIn(w.json);
     for (const k of ["quote", "labour", "price", "advance", "budget", "rate", "rates", "amount", "estimate", "cost", "paid"]) expect(keys.has(k), k).toBe(false);
-    for (const path of ["/api/r/order", "/api/r/repair", "/api/r/job", "/api/r/invoice", "/api/jewellery/orders", "/api/billing/summary", "/api/jewellery/rates"]) expect((await b.get(path)).status, path).toBe(403);
+    // Needs a person too: its drafted WhatsApp replies quote rates and prices.
+    for (const path of ["/api/r/order", "/api/r/repair", "/api/r/job", "/api/r/invoice", "/api/jewellery/orders", "/api/billing/summary", "/api/jewellery/rates", "/api/queue"]) expect((await b.get(path)).status, path).toBe(403);
+    // Repairs come without their quote, even the record's own amount.
+    const repairs = await b.get<{ items: { amount: number | null }[] }>("/api/jewellery/repairs");
+    expect(repairs.status, repairs.text).toBe(200);
+    expect(repairs.json.items.length).toBeGreaterThan(0);
+    expect(repairs.json.items.every((r) => r.amount === null)).toBe(true);
+    expect(keysIn(repairs.json).has("quote")).toBe(false);
+    // The studio's settings: the purities and hours the workshop needs, none of its pricing.
+    const set = await b.get<{ settings: Data }>("/api/jewellery/settings");
+    expect(set.status, set.text).toBe(200);
+    expect(Object.keys(set.json.settings).sort()).toEqual(["consult", "hours", "order_weeks", "purities", "repair_days"]);
     const kavya = w.json.orders.find((o) => o.title === "Anniversary diamond bracelet")!;
     const moved = await b.post<{ order: Rec<{ stage: string }> }>(`/api/jewellery/orders/${kavya.id}/stage`, { stage: "setting" });
     expect(moved.status, moved.text).toBe(200);

@@ -23,7 +23,7 @@ import { todayOf } from "../../context.ts";
 import type { ServerProduct } from "../../products.ts";
 import { nextAppointment } from "../../clinic.ts";
 import { obgynApi } from "./api.ts";
-import { obgynSetting, riskLabels, type Preg } from "./data.ts";
+import { obgynSetting, type Preg } from "./data.ts";
 import { obgynHooks } from "./records.ts";
 import { obgynInbound } from "./whatsapp.ts";
 import { obgynJobs } from "./jobs.ts";
@@ -47,7 +47,8 @@ export const obgynServer: ServerProduct = {
       const [next, preg] = await Promise.all([nextAppointment(env, rec.id), listAll<Preg>(env.DB, "pregnancy", { parent: rec.id, status: ["ongoing"], limit: 1 })]);
       const p = preg[0];
       const d = p ? datesOf(p.data, todayOf(env)) : null;
-      return { next, pregnancy: p && d ? { id: p.id, week_label: d.short, weeks_text: d.label, edd: d.edd, risk_labels: riskLabels(p.data.risks) } : null };
+      // Her week and due date, which the whole team may see; not her risk flags, as the front desk reads WhatsApp too.
+      return { next, pregnancy: p && d ? { id: p.id, week_label: d.short, weeks_text: d.label, edd: d.edd } : null };
     },
   },
   web: obgynWeb,

@@ -14,7 +14,7 @@ import { Icon } from "../../components/Icons.tsx";
 import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, KeyValues, Loading, PageHead, Stat, StatGrid, Status } from "../../components/ui.tsx";
 import { BatchDialog } from "./BatchDialog.tsx";
 import { ClassDialog } from "./ClassDialog.tsx";
-import { ageLabel, classState, dayWord, labelOf, lower1, pct, placesWords, RollBadge, rollTo, runs, StateBadge, timeRange, useLocalNow, type BatchLite, type Session } from "./common.tsx";
+import { ageLabel, classState, dayWord, labelOf, lower1, orWords, pct, placesWords, RollBadge, rollTo, runs, StateBadge, timeRange, useLocalNow, type BatchLite, type Session } from "./common.tsx";
 
 interface BatchView {
   batch: Rec<{ name: string; about: string; online_trials: boolean; status: string; starts_on: string; ends_on: string }>;
@@ -87,7 +87,7 @@ function BatchBody({ v }: { v: BatchView }) {
           <>
             {todays && can("attendance", "edit") && teaches(todays) && (
               <ButtonLink to={rollTo(b.id, today)} variant="primary" icon="checklist">
-                Take today's roll call
+                {classState(todays, now) === "done" ? "Open today's roll call" : "Take today's roll call"}
               </ButtonLink>
             )}
             {can("timetable", "edit") && (
@@ -106,7 +106,7 @@ function BatchBody({ v }: { v: BatchView }) {
       </StatGrid>
       <div className="dn-daygrid">
         <div className="dn-col">
-          <Card title="Next classes" sub={ownBatch ? `The next three weeks. Choose one to see who's coming${can("attendance") ? ", take its roll call" : ""}${can("timetable", "edit") ? " or change it" : ""}.` : "The next three weeks, with the places left."} pad={false} className="dn-tlcard">
+          <Card title="Next classes" sub={ownBatch ? `The next three weeks. Choose one to see who's coming${orWords([can("attendance", "edit") ? "take its roll call" : can("attendance") ? "open its roll call" : "", can("timetable", "edit") ? "change it" : ""])}.` : "The next three weeks, with the places left."} pad={false} className="dn-tlcard">
             {v.upcoming.length ? (
               <ul className="dn-lines">
                 {v.upcoming.map((x) => {

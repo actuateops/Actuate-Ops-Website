@@ -36,6 +36,8 @@ export interface Clinic {
   text: ClinicText;
   /** Appointment statuses in the product's words ("In the chair", "With the doctor"). */
   statuses: Option[];
+  /** Whether patients' "Recall due" shows (Dental's check-up recalls); off for a product with its own recalls. */
+  checkupRecalls: boolean;
 }
 
 /** The install's clinic words and statuses. */
@@ -48,6 +50,7 @@ export function useClinic(): Clinic {
       W: { provider: cap(w.provider), providers: cap(w.providers), room: cap(w.room), rooms: cap(w.rooms), service: cap(w.service), services: cap(w.services) },
       text: { ...DENTAL_TEXT, ...w.text },
       statuses: entity("appointment")?.statuses ?? APPOINTMENT_STATUSES,
+      checkupRecalls: w.checkupRecalls !== false,
     };
   }, [p]);
 }

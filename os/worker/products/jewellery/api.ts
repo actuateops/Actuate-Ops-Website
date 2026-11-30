@@ -130,7 +130,9 @@ api.get("/today", async (c) => {
 api.get("/settings", async (c) => {
   need(c, "dashboard");
   const s = await settingsOf(c.env);
-  return c.json({ settings: { purities: s.purities, making: s.making, styles: s.styles, wastage: s.wastage, hallmark: s.hallmark, old_gold_deduction: s.old_gold_deduction, gst: s.gst, advance_pct: s.advance_pct, order_weeks: s.order_weeks, repair_days: s.repair_days, pan_limit: s.pan_limit, cash_limit: s.cash_limit, hours: s.hours, consult: s.consult, plan: s.plan }, purities: PURITY_OPTIONS, categories: CATEGORIES, styles: STYLES, specialities: SPECIALITIES, occasions: OCCASION_TAGS, pay_modes: JEWELLERY_PAY_MODES, stages: ORDER_STAGES });
+  // Making charges, limits and plan terms are pricing: only for roles that see prices (not the workshop's craftsmen).
+  const pricing = can(c, "rates") ? { making: s.making, styles: s.styles, wastage: s.wastage, hallmark: s.hallmark, old_gold_deduction: s.old_gold_deduction, gst: s.gst, advance_pct: s.advance_pct, pan_limit: s.pan_limit, cash_limit: s.cash_limit, plan: s.plan } : {};
+  return c.json({ settings: { purities: s.purities, ...pricing, order_weeks: s.order_weeks, repair_days: s.repair_days, hours: s.hours, consult: s.consult }, purities: PURITY_OPTIONS, categories: CATEGORIES, styles: STYLES, specialities: SPECIALITIES, occasions: OCCASION_TAGS, pay_modes: JEWELLERY_PAY_MODES, stages: ORDER_STAGES });
 });
 
 // ---------- Rates ----------
@@ -419,7 +421,8 @@ api.get("/repairs", async (c) => {
   const today = todayOf(c.env);
   const money_ = can(c, "repairs");
   const list = await listAll<Repair>(c.env.DB, "repair", { status: q.status ? q.status.split(",") : undefined, sort: "day" });
-  return c.json({ items: list.map((r) => ({ ...r, data: money_ ? r.data : withoutQuote(r.data, true), view: withoutQuote(repairView(r, today), !money_), late: !!r.data.ready_by && r.data.ready_by < today && !["ready", "delivered", "cancelled"].includes(r.data.status) })) });
+  // The record's promoted amount is the quote too, so it goes with it.
+  return c.json({ items: list.map((r) => ({ ...r, amount: money_ ? r.amount : null, data: money_ ? r.data : withoutQuote(r.data, true), view: withoutQuote(repairView(r, today), !money_), late: !!r.data.ready_by && r.data.ready_by < today && !["ready", "delivered", "cancelled"].includes(r.data.status) })) });
 });
 
 /** A repair moves on: with a craftsman, ready (weighed out; the customer is told), delivered (billed at the quote). */

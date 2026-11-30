@@ -266,7 +266,7 @@ function History({ d }: { d: RatesData }) {
           zeroLine="auto"
           readout={(r) => (
             <span>
-              <strong>{dayLabel(r.date, d.today)}</strong> {keys.map((k) => `${purityLabel(k)} ${r[k] ? money(r[k]) : "–"}`).join(" · ")}
+              <strong>{dayLabel(r.date, d.today)}:</strong> {keys.map((k) => `${purityLabel(k)} ${r[k] ? money(r[k]) : "–"}`).join(" · ")}
             </span>
           )}
           tooltip={(r) => (
@@ -282,7 +282,7 @@ function History({ d }: { d: RatesData }) {
           summary={`The studio's rates a gram for the last ${points.length} days it set them.`}
         />
       </Card>
-      <Card title="Every day's rates" sub="Newest first. Rupees a gram." pad={false} className="jw-tablecard">
+      <Card title="Every day's rates" sub="Newest first. Rupees a gram." pad={false} className="jw-tablecard jw-dense">
         <Table rows={d.history} columns={columns} caption="Rates by day" />
       </Card>
     </>

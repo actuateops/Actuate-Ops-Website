@@ -141,7 +141,8 @@ function OrderView({ v }: { v: View }) {
             <Code value={d.number} what="order number" />
             <span>
               for <Link to={`/customers/${d.customer_id}`}>{d.customer_name}</Link>
-              {d.due && !closed ? ` · ${dueLower(d.due, boot.today)}` : ""}
+              {/* A ready piece is waiting for the customer, so it isn't late. */}
+              {d.due && !closed ? ` · ${dueLower(d.due, boot.today, d.stage === "ready")}` : ""}
             </span>
           </span>
         }
@@ -154,7 +155,8 @@ function OrderView({ v }: { v: View }) {
               </Button>
             )}
             {canPay && (
-              <Button icon="rupee" onClick={() => setDialog("pay")}>
+              // The main action when there's nothing else to do here (accounts, or an order waiting on the workshop).
+              <Button variant={primary ? "secondary" : "primary"} icon="rupee" onClick={() => setDialog("pay")}>
                 Take a payment
               </Button>
             )}

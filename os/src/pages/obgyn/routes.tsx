@@ -10,6 +10,11 @@ import { page, type ProductRoute } from "../../app/page.tsx";
 import { useBoot, useCan, useIsAdmin, useProduct } from "../../app/boot.tsx";
 import { ButtonLink, Empty, PageHead } from "../../components/ui.tsx";
 
+// The shared pages a role may not have (a nurse has neither billing nor WhatsApp), guarded here the same way.
+const Billing = lazy(() => import("../shared/Billing.tsx").then((m) => ({ default: m.Billing })));
+const InvoicePage = lazy(() => import("../shared/Invoice.tsx").then((m) => ({ default: m.InvoicePage })));
+const Inbox = lazy(() => import("../shared/Inbox.tsx").then((m) => ({ default: m.Inbox })));
+
 const Today = lazy(() => import("./Today.tsx").then((m) => ({ default: m.Today })));
 const Pregnancies = lazy(() => import("./Pregnancies.tsx").then((m) => ({ default: m.Pregnancies })));
 const PregnancyPage = lazy(() => import("./Pregnancy.tsx").then((m) => ({ default: m.PregnancyPage })));
@@ -31,16 +36,20 @@ function Guard({ module, children }: { module: string; children: ReactNode }) {
   if (can(module)) return <>{children}</>;
   const mod = p.modules.find((m) => m.id === module);
   const off = !!boot.modules && !!mod && !mod.core && !boot.modules.includes(module);
+  // The page's name as the menu has it ("Labs and vaccines"), else the module's.
+  const title = p.nav.find((n) => n.module === module)?.label ?? mod?.label ?? "Not available";
+  // What the part does, without the owner's advice on switching it off ("Switch it off if the clinic has no ultrasound").
+  const about = (mod?.about ?? "").replace(/\s*Switch it off[^.]*\./g, "").trim();
   return (
     <>
-      <PageHead title={mod?.label ?? "Not available"} />
+      <PageHead title={title} />
       {off ? (
-        <Empty icon="settings" title={`${mod?.label ?? "This part"} is switched off`} action={admin ? <ButtonLink to="/settings/modules">Open Settings</ButtonLink> : undefined}>
+        <Empty icon="settings" title={`${title} is switched off`} action={admin ? <ButtonLink to="/settings/modules">Open Settings</ButtonLink> : undefined}>
           <p>{admin ? "Switch it on in Settings, Modules, to use it." : "The owner can switch it on in Settings."}</p>
         </Empty>
       ) : (
         <Empty icon="shield" title="Your role can't open this">
-          <p>{mod?.about ? `${mod.about} ` : ""}Ask the owner if you need it.</p>
+          <p>{about ? `${about} ` : ""}Ask the owner if you need it.</p>
         </Empty>
       )}
     </>
@@ -62,4 +71,9 @@ export const obgynRoutes: ProductRoute[] = [
   { path: "maternity", element: guarded("maternity", <Maternity />) },
   { path: "maternity/:id", element: guarded("maternity", <AdmissionPage />) },
   { path: "reports", element: guarded("reports", <Reports />) },
+  // The app's shared pages, first here so a role without them is told so instead of meeting refused requests.
+  { path: "billing", element: guarded("billing", <Billing />) },
+  { path: "billing/:id", element: guarded("billing", <InvoicePage />) },
+  { path: "messages", element: guarded("messages", <Inbox />) },
+  { path: "messages/:id", element: guarded("messages", <Inbox />) },
 ];

@@ -539,19 +539,19 @@ export async function seedJewellery(env: Env): Promise<void> {
     const v = Math.round((12000 * rt.k22) / 1000);
     return v - Math.round((v * 2) / 100);
   })();
-  const padma = stockBill("padma", padmaGold.n, ["Diamond tennis bracelet"], (total, date) => [{ date, amount: padmaValue, mode: "old_gold", reference: "OG-0021", note: "Old gold OG-0021" }, { date, amount: total - padmaValue, mode: "card", reference: r.digits(12) }]);
-  exchange(21, "padma", padmaGold.n, padmaGold.items, { invoice: padma.id });
+  const padma = stockBill("padma", padmaGold.n, ["Diamond tennis bracelet"], (total, date) => [{ date, amount: padmaValue, mode: "old_gold", reference: "OG-0022", note: "Old gold OG-0022" }, { date, amount: total - padmaValue, mode: "card", reference: r.digits(12) }]);
+  exchange(22, "padma", padmaGold.n, padmaGold.items, { invoice: padma.id });
   const kiranN = openBack(-25);
   const kiranValue = (() => {
     const v = Math.round((6000 * rateAt(kiranN).k22) / 1000);
     return v - Math.round((v * 2) / 100);
   })();
-  const kiran = stockBill("kiran", kiranN, ["Box chain, 18 inch"], (total, date) => [{ date, amount: kiranValue, mode: "old_gold", reference: "OG-0024", note: "Old gold OG-0024" }, { date, amount: total - kiranValue, mode: "cash", reference: "" }]);
-  exchange(24, "kiran", kiranN, [{ desc: "A broken chain", gross: 6000, less: 0, purity: "k22", fineness: 914 }], { invoice: kiran.id });
+  const kiran = stockBill("kiran", kiranN, ["Box chain, 18 inch"], (total, date) => [{ date, amount: kiranValue, mode: "old_gold", reference: "OG-0021", note: "Old gold OG-0021" }, { date, amount: total - kiranValue, mode: "cash", reference: "" }]);
+  exchange(21, "kiran", kiranN, [{ desc: "A broken chain", gross: 6000, less: 0, purity: "k22", fineness: 914 }], { invoice: kiran.id });
   const harithaN = openBack(-6);
-  const haritha = exchange(22, "haritha", harithaN, [{ desc: "An old chain", gross: 18600, less: 0, purity: "k22", fineness: 916 }], { order: orderIds.haritha });
-  bills.find((x) => x.link_id === orderIds.haritha)!.payments.push({ date: d(harithaN), amount: haritha.total, mode: "old_gold", reference: "OG-0022", note: "Old gold OG-0022" });
-  exchange(23, "zainab", 0, [{ desc: "A pair of old earrings", gross: 8200, less: 300, purity: "k18", fineness: 748 }]);
+  const haritha = exchange(23, "haritha", harithaN, [{ desc: "An old chain", gross: 18600, less: 0, purity: "k22", fineness: 916 }], { order: orderIds.haritha });
+  bills.find((x) => x.link_id === orderIds.haritha)!.payments.push({ date: d(harithaN), amount: haritha.total, mode: "old_gold", reference: "OG-0023", note: "Old gold OG-0023" });
+  exchange(24, "zainab", 0, [{ desc: "A pair of old earrings", gross: 8200, less: 300, purity: "k18", fineness: 748 }]);
   stockBill("rahul", openBack(-3), ["Gold hoops"], (total, date) => [{ date, amount: total, mode: "upi", reference: r.digits(12) }]);
   stockBill("nikhat", openBack(-1), ["Silver anklets, pair"], (total, date) => [{ date, amount: total, mode: "cash", reference: "" }]);
   // Meera is buying the diamond studs today: a draft bill, the studs reserved for her.

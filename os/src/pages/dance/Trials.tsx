@@ -23,7 +23,8 @@ interface TrialsData {
   from: string;
   to: string;
   items: Item[];
-  stats: { days: number; booked: number; came: number; no_show: number; joined: number; show_rate: number | null; conversion: number | null; by_source: { source: string; booked: number; joined: number }[] };
+  /** held: of those booked, the ones whose class has been; the rest are still to come today. */
+  stats: { days: number; booked: number; held: number; came: number; no_show: number; joined: number; show_rate: number | null; conversion: number | null; by_source: { source: string; booked: number; joined: number }[] };
 }
 
 const TONE: Record<string, "info" | "brand" | "bad" | "good" | "neutral"> = { booked: "info", attended: "brand", no_show: "bad", joined: "good", not_joined: "neutral" };
@@ -79,7 +80,7 @@ function TrialsBody({ d, onBook }: { d: TrialsData; onBook: () => void }) {
   return (
     <>
       <StatGrid count={4}>
-        <Stat label={`Booked, last ${s.days} days`} value={num(s.booked)} detail={`${num(coming.length)} still to come`} />
+        <Stat label={`Booked, last ${s.days} days`} value={num(s.booked)} detail={s.booked > s.held ? `${num(s.booked - s.held)} of them still to come today` : s.booked ? "Every one has had its class" : "None booked yet"} />
         <Stat label="Came" value={num(s.came)} detail={s.show_rate === null ? "Shows once trials have happened" : `${pct(s.show_rate)} of those booked turned up`} />
         <Stat label="Joined" value={num(s.joined)} tone={s.joined ? "good" : undefined} detail={s.conversion === null ? "Shows once someone has come" : `${pct(s.conversion)} of those who came`} />
         <Stat label="Didn't come" value={num(s.no_show)} tone={s.no_show ? "warn" : undefined} detail="A follow-up goes the next day" />

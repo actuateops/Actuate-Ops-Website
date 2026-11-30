@@ -115,7 +115,7 @@ export function Reports() {
         <Stat label="Repairs' turnaround" value={r.repairs.average_days === null ? "None yet" : `${r.repairs.average_days} days`} detail={r.repairs.done ? `${plural(r.repairs.done, "repair")}, ${num(r.repairs.on_time)} by the date promised` : "No repairs finished yet"} />
       </StatGrid>
       <SalesChart from={from} to={to} months={period === "365"} total={s.value} />
-      <div className="grid-2">
+      <div className="grid-2 jw-even">
         <Card title="Sold by category" sub="Before GST, with the pieces and the net weight in each.">
           <BarList items={s.by_category.map((g) => ({ label: g.label, value: g.value, detail: `${plural(g.count, "piece")}, ${g.net_label}` }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
         </Card>
@@ -123,7 +123,7 @@ export function Reports() {
           <BarList items={s.by_purity.map((g) => ({ label: g.label, value: g.value, detail: `${g.net_label}, ${moneyShort(g.making)} making` }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
         </Card>
         <Card title="Where sales came from" sub="Pieces from stock, custom orders, repairs and other jewellery.">
-          <BarList items={s.by_source.map((g) => ({ label: g.label, value: g.value, detail: plural(g.count, "line") }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
+          <BarList items={s.by_source.map((g) => ({ label: g.label, value: g.value, detail: plural(g.count, "piece") }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
         </Card>
         <Card title="Old gold and savings plans" sub="Old gold taken in during the period; plans as they stand today.">
           <dl className="jw-sums">
@@ -225,6 +225,12 @@ function SalesChart({ from, to, months, total }: { from: string; to: string; mon
       </Card>
     );
   if (sales.error || bills.error) return <ErrorNote error={sales.error ?? bills.error} />;
+  // The latest week (or month) is still going, so it's read as "so far",
+  // with the last whole one beside it: a dip at the end isn't a fall.
+  const nowKey = months ? to.slice(0, 7) : weekStart(to);
+  const name = (p: Point) => (p.key === nowKey ? (months ? "This month so far" : "This week so far") : p.long);
+  const last = points.at(-1);
+  const prev = points.at(-2);
   return (
     <Card>
       <LineChart<Point>
@@ -236,9 +242,16 @@ function SalesChart({ from, to, months, total }: { from: string; to: string; mon
         yFormat={(v) => moneyShort(v)}
         readout={(p) => (
           <span>
-            <strong>{p.long}</strong> {money(p.value)} sold
+            <strong>{name(p)}:</strong> {money(p.value)} sold
           </span>
         )}
+        footer={
+          last && prev && last.key === nowKey ? (
+            <span>
+              <strong>{name(last)}:</strong> {money(last.value)} sold · <strong>{prev.long}:</strong> {money(prev.value)}
+            </span>
+          ) : undefined
+        }
         summary={`Jewellery sold ${months ? "each month" : "each week"} before GST, ${moneyShort(total)} in all.`}
       />
     </Card>

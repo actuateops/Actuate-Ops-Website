@@ -26,7 +26,7 @@ import { AdmitDialog } from "./MaternityDialogs.tsx";
 import { BookStepDialog, OutcomeDialog, PregnancyDialog, VisitDialog, bookLabel } from "./PregnancyDialogs.tsx";
 import { AddScanDialog, ScanReportDialog } from "./ScanDialogs.tsx";
 import { Timeline } from "./Timeline.tsx";
-import { Code, Facts, RiskBadges, StepStatusBadge, TabLabel, dayDate, firstName, shortDate, statusesOf, useAccess, type Access, type Invoice, type LabRow, type PregnancyData, type ScanRow, type StepView, type VisitRow } from "./kit.tsx";
+import { Code, Facts, RiskBadges, StepStatusBadge, TabInView, TabLabel, bookedText, dayDate, firstName, shortDate, statusesOf, useAccess, type Access, type Invoice, type LabRow, type PregnancyData, type ScanRow, type StepView, type VisitRow } from "./kit.tsx";
 import "../clinic/clinic.css";
 import "./obgyn.css";
 
@@ -134,6 +134,7 @@ export function PregnancyPage() {
       <DatesCard d={d} />
 
       <Tabs label={`${p.patient_name}'s pregnancy`} tabs={tabs} value={tab} onChange={go} />
+      <TabInView />
 
       {canVisit && (
         <VisitDialog
@@ -186,7 +187,7 @@ function DatesCard({ d }: { d: PregnancyData }) {
         <div className="og-dates__item">
           <span className="og-dates__label">Last period</span>
           <span className="og-dates__value">{t.lmp_label}</span>
-          <span className="og-dates__sub">{t.by === "scan" ? `Counted back from the dating scan's due date${t.edd_lmp ? `; by her last period it was ${shortDate(t.edd_lmp, boot.today)}` : ""}` : "Her due date is 40 weeks after this"}</span>
+          <span className="og-dates__sub">{t.by === "scan" ? `Counted back from the dating scan's due date${t.edd_lmp ? `; by her last period it was ${shortDate(t.edd_lmp, boot.today)}` : ""}` : "Her due date is 40 weeks later"}</span>
         </div>
         <div className="og-terms" aria-hidden="true">
           <span className="og-terms__bar">
@@ -203,7 +204,9 @@ function DatesCard({ d }: { d: PregnancyData }) {
           <span className="og-terms__labels">
             <span data-on={t.trimester === 1 || undefined}>First trimester</span>
             <span data-on={t.trimester === 2 || undefined}>Second</span>
-            <span data-on={t.trimester === 3 || undefined}>Third, to 40 weeks</span>
+            <span data-on={t.trimester === 3 || undefined}>
+              Third<span className="og-terms__more">, to 40 weeks</span>
+            </span>
           </span>
         </div>
       </div>
@@ -238,7 +241,7 @@ function ScheduleTab({ d, a, onBook, onTab, onEdit }: { d: PregnancyData; a: Acc
               <p className="og-next__title">Next: {next.name}</p>
               <StepStatusBadge status={next.status} label={next.status_label} />
             </div>
-            <p className="og-next__sub">{next.status === "booked" && next.booked ? `Booked for ${next.booked.label}${next.booked.doctor ? ` with ${next.booked.doctor}` : ""}.` : [next.window_label, next.weeks_label, next.service?.price_label].filter(Boolean).join(" · ")}</p>
+            <p className="og-next__sub">{next.status === "booked" && next.booked ? `${bookedText(next.booked)}.` : [next.window_label, next.weeks_label, next.service?.price_label].filter(Boolean).join(" · ")}</p>
             {next.status === "booked" && next.booked ? (
               <Link className="og-steplink" to={`/calendar?day=${next.booked.start.slice(0, 10)}&appt=${next.booked.appointment_id}`}>
                 Open it in the calendar
@@ -294,7 +297,7 @@ function ScheduleTab({ d, a, onBook, onTab, onEdit }: { d: PregnancyData; a: Acc
               <Vital label="Blood pressure" value={last.data.bp_sys !== null ? `${last.data.bp_sys}/${last.data.bp_dia ?? "?"}` : null} tone={last.data.bp_flag ? "bad" : undefined} />
               <Vital label="Weight" value={last.data.weight} unit="kg" />
               <Vital label="Fundal height" value={last.data.fundal_height} unit="cm" />
-              <Vital label="Baby's heartbeat" value={last.data.fhr} unit="a min" />
+              <Vital label="Baby's heartbeat" value={last.data.fhr} unit="bpm" />
             </div>
             {last.data.notes && <p className="og-text og-gap">{last.data.notes}</p>}
             <button type="button" className="og-cardlink og-linkbtn" onClick={() => onTab("visits")}>
@@ -349,8 +352,9 @@ function VisitsTab({ d, canEdit, onNew }: { d: PregnancyData; canEdit: boolean; 
     <div className="og-stack">
       <div className="dn-tabhead">
         <p className="muted">Weight, blood pressure, fundal height and the baby's heartbeat at each visit. Readings at or over {v.limit.sys}/{v.limit.dia} are flagged for her doctor.</p>
+        {/* The same as the main button at the top, so it's the quieter one here. */}
         {onNew && (
-          <Button variant="primary" icon="plus" onClick={onNew}>
+          <Button icon="plus" onClick={onNew}>
             Record a visit
           </Button>
         )}
@@ -416,7 +420,7 @@ function VisitsTab({ d, canEdit, onNew }: { d: PregnancyData; canEdit: boolean; 
                   title="Fundal height"
                   subtitle="In centimetres, at each visit."
                   points={v.fundal}
-                  series={[{ key: "f", label: "Fundal height", value: (x) => x.value, cls: "line--third" }]}
+                  series={[{ key: "f", label: "Fundal height", value: (x) => x.value, cls: "line--brand" }]}
                   xLabel={(x) => x.week}
                   yFormat={(n) => `${Math.round(n)} cm`}
                   zeroLine={false}
@@ -476,8 +480,9 @@ function ScansTab({ d, canEdit, onNew }: { d: PregnancyData; canEdit: boolean; o
     <div className="og-stack">
       <div className="dn-tabhead">
         <p className="muted">Her scans in this pregnancy, each with its Form F in the PCPNDT register.</p>
+        {/* Also at the top of the page. */}
         {canEdit && (
-          <Button variant="primary" icon="plus" onClick={onNew}>
+          <Button icon="plus" onClick={onNew}>
             Add a scan
           </Button>
         )}
@@ -549,7 +554,13 @@ export function ScanTable({ rows, today, canEdit, onOpen, empty, showPatient }: 
                 <Link to={`/scans/form-f/${r.form_f.id}`} className="dn-plainlink dn-nowrap" onClick={(e) => e.stopPropagation()}>
                   {r.form_f.ref_no}
                 </Link>
-                {r.form_f.status === "complete" ? <Badge tone="good">Complete</Badge> : <Badge tone="warn">{`${plural(r.form_f.missing.length, "thing")} to add`}</Badge>}
+                {r.form_f.status === "complete" ? (
+                  <Badge tone="good" dot>
+                    Complete
+                  </Badge>
+                ) : (
+                  <Badge tone="warn" dot>{`${plural(r.form_f.missing.length, "thing")} to add`}</Badge>
+                )}
               </span>
             ) : (
               <span className="muted">Not needed</span>
@@ -613,57 +624,60 @@ function LabsTab({ d }: { d: PregnancyData }) {
 /** Tests as a table: when, which, where it's got to, the result and the next step. */
 export function LabTable({ rows, today, onResult, empty, showPatient }: { rows: LabRow[]; today: string; onResult: (l: LabRow) => void; empty: ReactNode; showPatient?: boolean }) {
   const a = useAccess();
+  // In og-list, a phone's stacked row leaves out a next step that has nothing to do.
   return (
-    <Table
-      rows={rows}
-      caption="Tests"
-      empty={empty}
-      columns={[
-        {
-          key: "date",
-          label: "Ordered",
-          render: (r) => (
-            <span className="dn-cellstack og-nowrap">
-              <span>{shortDate(r.data.date, today)}</span>
-              <span className="dn-cellsub">{r.data.lab || ""}</span>
-            </span>
-          ),
-        },
-        ...(showPatient
-          ? [
-              {
-                key: "patient",
-                label: "Patient",
-                render: (r: LabRow) => (
-                  <Link to={`/patients/${r.data.patient_id}?tab=tests`} className="dn-plainlink dn-nowrap">
-                    {r.data.patient_name}
-                  </Link>
-                ),
-              },
-            ]
-          : []),
-        { key: "test", label: "Test", render: (r) => r.test_label },
-        {
-          key: "result",
-          label: "Result",
-          render: (r) =>
-            r.data.result || r.data.value !== null ? (
-              <span className="dn-cellstack">
-                <span className="og-clamp">{r.data.result || `${r.data.value} ${r.data.unit}`}</span>
-                {r.data.abnormal && (
-                  <span>
-                    <Badge tone="bad">Abnormal</Badge>
-                  </span>
-                )}
+    <div className="og-list">
+      <Table
+        rows={rows}
+        caption="Tests"
+        empty={empty}
+        columns={[
+          {
+            key: "date",
+            label: "Ordered",
+            render: (r) => (
+              <span className="dn-cellstack og-nowrap">
+                <span>{shortDate(r.data.date, today)}</span>
+                <span className="dn-cellsub">{r.data.lab || ""}</span>
               </span>
-            ) : (
-              <span className="muted">{r.data.sample_on ? `Sample taken ${shortDate(r.data.sample_on, today)}` : "Not back yet"}</span>
             ),
-        },
-        { key: "status", label: "Status", render: (r) => <Status options={LAB_STATUSES} value={r.data.status} /> },
-        ...(a.labsEdit ? [{ key: "act", label: "Next step", render: (r: LabRow) => <LabActions lab={r} onResult={onResult} /> }] : []),
-      ]}
-    />
+          },
+          ...(showPatient
+            ? [
+                {
+                  key: "patient",
+                  label: "Patient",
+                  render: (r: LabRow) => (
+                    <Link to={`/patients/${r.data.patient_id}?tab=tests`} className="dn-plainlink dn-nowrap">
+                      {r.data.patient_name}
+                    </Link>
+                  ),
+                },
+              ]
+            : []),
+          { key: "test", label: "Test", render: (r) => r.test_label },
+          {
+            key: "result",
+            label: "Result",
+            render: (r) =>
+              r.data.result || r.data.value !== null ? (
+                <span className="dn-cellstack">
+                  <span className="og-clamp">{r.data.result || `${r.data.value} ${r.data.unit}`}</span>
+                  {r.data.abnormal && (
+                    <span>
+                      <Badge tone="bad">Abnormal</Badge>
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="muted">{r.data.sample_on ? `Sample taken ${shortDate(r.data.sample_on, today)}` : "Not back yet"}</span>
+              ),
+          },
+          { key: "status", label: "Status", render: (r) => <Status options={LAB_STATUSES} value={r.data.status} /> },
+          ...(a.labsEdit ? [{ key: "act", label: "Next step", render: (r: LabRow) => <LabActions lab={r} onResult={onResult} /> }] : []),
+        ]}
+      />
+    </div>
   );
 }
 

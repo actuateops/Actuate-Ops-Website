@@ -207,7 +207,8 @@ export async function saveLab(env: Env, input: Record<string, unknown>, by: stri
       detail: `${lab.data.result || (typeof lab.data.value === "number" ? `${lab.data.value} ${lab.data.unit}` : "")}`.trim() + `. Marked abnormal on ${formatDate(lab.data.result_on || today, { weekday: true, noYear: true })}. When a doctor has seen it, mark it seen on the test.`,
       entity: "patient",
       entity_id: patient.id,
-      payload: { lab_id: lab.id, pregnancy_id: pregId || null },
+      // A result: only roles with Lab tests see it in Needs a person (worker/inbox.ts).
+      payload: { lab_id: lab.id, pregnancy_id: pregId || null, module: "labs" },
     });
   }
   return lab;

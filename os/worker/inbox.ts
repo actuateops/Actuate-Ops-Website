@@ -6,14 +6,21 @@ import { Hono } from "hono";
 import type { Conversation, Message } from "../shared/api.ts";
 import { normalisePhone } from "../shared/schema.ts";
 import { getRec } from "./db.ts";
-import { isDemo, need, product, type AppEnv } from "./context.ts";
+import { isDemo, need, product, type AppEnv, type Ctx } from "./context.ts";
 import { bad, body, HttpError } from "./http.ts";
 import { conversationFor, getConversation, parseWebhook, resolveQueue, sendNow, verifySignature, waConnected } from "./messaging.ts";
-import { approveDraft, approveItem, discardDraft, dismissItem, getItem, replacedByHand, toItem } from "./queue.ts";
+import { approveDraft, approveItem, discardDraft, dismissItem, getItem, hiddenFrom, openCounts, replacedByHand, toItem } from "./queue.ts";
 import { handleInbound, simulate } from "./assistant.ts";
 import { serverOf } from "./products.ts";
 
 export const inbox = new Hono<AppEnv>();
+
+/** An item this role may act on; one it can't see (hiddenFrom, ./queue.ts) is as good as not there. */
+async function itemFor(c: Ctx, id: string) {
+  const item = await getItem(c.env, id);
+  if (hiddenFrom(c, item.payload)) throw new HttpError(404, "That item doesn't exist.");
+  return item;
+}
 
 inbox.get("/queue", async (c) => {
   need(c, "queue");
@@ -29,6 +36,7 @@ inbox.get("/queue", async (c) => {
   const items = [];
   for (const r of rows.results) {
     const item = { ...toItem(r as never), draft: r.draft ?? null, draft_status: r.draft_status ?? null, conv_name: r.conv_name ?? null, conv_phone: r.conv_phone ?? null, batch: null as null | { count: number; preview: { name: string; body: string }[] } };
+    if (hiddenFrom(c, item.payload)) continue;
     if (item.kind === "batch" && Array.isArray(item.payload?.message_ids)) {
       const ids = (item.payload!.message_ids as string[]).slice(0, 3);
       const preview = ids.length
@@ -40,30 +48,29 @@ inbox.get("/queue", async (c) => {
     }
     items.push(item);
   }
-  const counts = await c.env.DB.prepare("SELECT COUNT(*) AS open, SUM(urgent) AS urgent FROM queue WHERE status = 'open'").first<{ open: number; urgent: number | null }>();
-  return c.json({ items, open: counts?.open ?? 0, urgent: counts?.urgent ?? 0 });
+  const counts = await openCounts(c);
+  return c.json({ items, open: counts.open, urgent: counts.urgent });
 });
 
 /** Numbers for the menu: what's waiting for a person, unread chats. */
 inbox.get("/counts", async (c) => {
   const u = c.get("user");
   if (!u) return c.json({ queue: 0, urgent: 0, unread: 0 });
-  const [q, m] = await Promise.all([
-    c.env.DB.prepare("SELECT COUNT(*) AS n, SUM(urgent) AS urgent FROM queue WHERE status = 'open'").first<{ n: number; urgent: number | null }>(),
-    c.env.DB.prepare("SELECT COUNT(*) AS n FROM conversations WHERE unread > 0").first<{ n: number }>(),
-  ]);
-  return c.json({ queue: q?.n ?? 0, urgent: q?.urgent ?? 0, unread: m?.n ?? 0 });
+  const [q, m] = await Promise.all([openCounts(c), c.env.DB.prepare("SELECT COUNT(*) AS n FROM conversations WHERE unread > 0").first<{ n: number }>()]);
+  return c.json({ queue: q.open, urgent: q.urgent, unread: m?.n ?? 0 });
 });
 
 inbox.post("/queue/:id/approve", async (c) => {
   const u = need(c, "queue", "edit");
   const { text } = await body<{ text?: string }>(c.req.raw, 10_000);
+  await itemFor(c, c.req.param("id"));
   await approveItem(c.env, c.req.param("id"), typeof text === "string" ? text : null, u.id);
   return c.json({ ok: true });
 });
 
 inbox.post("/queue/:id/dismiss", async (c) => {
   const u = need(c, "queue", "edit");
+  await itemFor(c, c.req.param("id"));
   await dismissItem(c.env, c.req.param("id"), u.id);
   return c.json({ ok: true });
 });
@@ -71,7 +78,7 @@ inbox.post("/queue/:id/dismiss", async (c) => {
 /** For items with nothing to send: the person has dealt with it. */
 inbox.post("/queue/:id/done", async (c) => {
   const u = need(c, "queue", "edit");
-  const item = await getItem(c.env, c.req.param("id"));
+  const item = await itemFor(c, c.req.param("id"));
   if (item.status !== "open") throw new HttpError(409, "Someone has already dealt with this.");
   await resolveQueue(c.env.DB, item.id, u.id, "Done");
   return c.json({ ok: true });

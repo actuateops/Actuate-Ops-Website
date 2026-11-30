@@ -111,9 +111,14 @@ function Estimate({ customer: preset }: { customer: string }) {
                 </label>
                 <NumInput id={`${id}-f${i}`} value={it.fineness} onChange={(x) => set(i, { fineness: x })} placeholder="916" />
               </span>
-              <button type="button" className="items__remove jw-stones__remove" aria-label={`Remove item ${i + 1}`} disabled={items.length === 1} onClick={() => setItems(items.filter((_, j) => j !== i))}>
-                ×
-              </button>
+              {/* One item can't be removed, so it has no remove button; its place is kept so nothing moves when a second is added. */}
+              {items.length > 1 ? (
+                <button type="button" className="items__remove jw-stones__remove" aria-label={`Remove item ${i + 1}`} onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                  ×
+                </button>
+              ) : (
+                <span className="jw-og__noremove" aria-hidden="true" />
+              )}
             </div>
           ))}
           <Button size="small" variant="quiet" icon="plus" onClick={() => setItems([...items, blankItem()])}>

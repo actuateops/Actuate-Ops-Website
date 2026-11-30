@@ -19,7 +19,7 @@ import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, Loading, Note, PageH
 import { BookDialog } from "../clinic/BookDialog.tsx";
 import { OgIcon } from "./icons.tsx";
 import { BookStepDialog, type StepToBook } from "./PregnancyDialogs.tsx";
-import { AlertText, ApptActions, CardLink, KIND_WORD, RiskBadges, WeekBadge, dentistStyle, minutesBetween, shortName, useAccess, useApptStatus, useClinic, useNow, type Appt, type Provider } from "./kit.tsx";
+import { AlertText, ApptActions, CardLink, RiskBadges, WeekBadge, dentistStyle, kindNote, minutesBetween, shortName, useAccess, useApptStatus, useClinic, useNow, type Appt, type Provider } from "./kit.tsx";
 import "../clinic/clinic.css";
 import "./obgyn.css";
 
@@ -108,7 +108,7 @@ export function Today() {
   const head = (
     <PageHead
       title="Today"
-      sub={`${formatDate(boot.today, { weekday: true, long: true, noYear: true })}. Who's booked in, who's waiting, and what each pregnancy's schedule says is due.`}
+      sub={`${formatDate(boot.today, { weekday: true, long: true, noYear: true })}. Who's booked in, who's here and what's due in the schedule.`}
       actions={
         <>
           {a.calendar && (
@@ -163,8 +163,9 @@ export function Today() {
       <Reminders d={d} />
       <StatGrid count={4}>
         <Stat label="Appointments today" value={num(c.total)} detail={[`${num(c.done)} done`, c.unconfirmed ? `${num(c.unconfirmed)} not confirmed` : ""].filter(Boolean).join(" · ")} to={a.calendar ? `/calendar?day=${d.today}` : undefined} />
-        <Stat label="Waiting or with the doctor" value={num(c.waiting + c.with_doctor)} detail={`${num(c.waiting)} waiting, ${num(c.with_doctor)} with the doctor`} tone={c.waiting > 0 ? "warn" : undefined} />
-        <Stat label="Ongoing pregnancies" value={num(d.pregnancies.ongoing)} detail={[`${num(d.pregnancies.high_risk)} high risk`, `${num(d.due_soon.length)} due in two weeks`].join(" · ")} to="/pregnancies" />
+        <Stat label="Here now" value={num(c.waiting + c.with_doctor)} detail={`${num(c.waiting)} waiting, ${num(c.with_doctor)} with the doctor`} tone={c.waiting > 0 ? "warn" : undefined} />
+        {/* Risk flags are clinical detail: the front desk sees the count of pregnancies and who's due, not how many are high risk. */}
+        <Stat label="Ongoing pregnancies" value={num(d.pregnancies.ongoing)} detail={[a.clinical ? `${num(d.pregnancies.high_risk)} high risk` : "", `${num(d.due_soon.length)} due in two weeks`].filter(Boolean).join(" · ")} to="/pregnancies" />
         <Stat label="Needs a person" value={num(d.queue.open)} detail={d.queue.urgent ? `${num(d.queue.urgent)} urgent` : "Nothing urgent"} tone={d.queue.urgent ? "bad" : undefined} to={can("queue") ? "/queue" : undefined} />
       </StatGrid>
 
@@ -221,7 +222,8 @@ export function Today() {
                         {r.pregnancy && <RiskBadges labels={r.pregnancy.risk_labels} compact />}
                       </span>
                       {r.alert && <AlertText text={r.alert} />}
-                      <span className="list__sub">{[r.treatment_name || "Consultation", r.doctor, r.room].filter(Boolean).join(" · ")}</span>
+                      {/* What for and with whom, as Dental's diary has it; the room shows once she's here (Waiting room) and in the calendar. */}
+                      <span className="list__sub">{[r.treatment_name || "Consultation", r.doctor].filter(Boolean).join(" · ")}</span>
                     </div>
                     <span className="og-day__status">
                       <Status options={statuses} value={r.status} />
@@ -351,7 +353,8 @@ function DueCard({ d, canBook, onBook }: { d: TodayData; canBook: boolean; onBoo
                   <RiskBadges labels={[]} high={s.high_risk} compact />
                 </span>
                 <span className="list__sub">
-                  {s.step} <span className="og-dim">({KIND_WORD[s.kind].toLowerCase()})</span> · {s.status === "overdue" ? `was due by ${s.due_by_label}` : `due by ${s.due_by_label}`}
+                  {s.step}
+                  {kindNote(s.step, s.kind) && <span className="og-dim"> ({kindNote(s.step, s.kind).toLowerCase()})</span>} · {s.status === "overdue" ? `was due by ${s.due_by_label}` : `due by ${s.due_by_label}`}
                 </span>
               </div>
               <span className="og-due__badge">{s.status === "overdue" ? <Badge tone="bad">{s.days_late ? `${plural(s.days_late, "day")} late` : "Overdue"}</Badge> : <Badge tone="brand">Due now</Badge>}</span>
@@ -403,7 +406,7 @@ function DoctorCard({ d }: { d: TodayData }) {
             </li>
           ))}
           {labs.map((l) => (
-            <li key={l.id} className="og-labrow">
+            <li key={l.id} className="og-labrow" data-act={a.doctor || undefined}>
               <span className="og-flag" aria-hidden="true">
                 <OgIcon name="test" />
               </span>
@@ -412,7 +415,8 @@ function DoctorCard({ d }: { d: TodayData }) {
                   {l.patient_name}
                 </Link>
                 <span className="list__sub">
-                  {l.test_label}: {l.result || "marked abnormal"} · {l.result_on_label}
+                  {/* The result as the lab wrote it, without its full stop before the date. */}
+                  {l.test_label}: {l.result.trim().replace(/[.\s]+$/, "") || "marked abnormal"} · {l.result_on_label}
                 </span>
               </div>
               <span className="list__end">

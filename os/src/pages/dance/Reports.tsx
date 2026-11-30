@@ -41,7 +41,8 @@ export function Reports() {
   const boot = useBoot();
   const can = useCan();
   const q = useApi<ReportData>("/dance/reports");
-  const head = <PageHead title="Reports" sub="Students by style and batch, attendance and who stays, how free trials turn into students, fees, private work and instructor pay. Every number comes from the studio's own records." />;
+  // Only what this role can see is named: instructor pay is for those with Instructor pay.
+  const head = <PageHead title="Reports" sub={`Students by style and batch, attendance and who stays, how free trials turn into students, fees, private work${can("payouts") ? " and instructor pay" : ""}. Every number comes from the studio's own records.`} />;
   if (q.isLoading)
     return (
       <>
@@ -152,7 +153,7 @@ export function Reports() {
 
       <div className="dn-daygrid dn-daygrid--even">
         {r.fees && (
-          <Card title="Overdue fees" sub={r.fees.overdue.count ? `${money(r.fees.overdue.amount)} on ${plural(r.fees.overdue.count, "invoice")} past the due date.` : "Nothing overdue."} actions={can("fees") && r.fees.overdue.count > 0 ? <Link to="/fees?tab=overdue" className="dn-cardlink-sm">Remind families</Link> : undefined}>
+          <Card title="Overdue fees" sub={r.fees.overdue.count ? `${money(r.fees.overdue.amount)} on ${plural(r.fees.overdue.count, "family invoice")} past the due date.` : "Nothing overdue."} actions={can("fees") && r.fees.overdue.count > 0 ? <Link to="/fees?tab=overdue" className="dn-cardlink-sm">Remind families</Link> : undefined}>
             {r.fees.overdue.items.length ? (
               <ul className="list">
                 {r.fees.overdue.items.slice(0, 8).map((i) => (

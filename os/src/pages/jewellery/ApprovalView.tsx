@@ -137,7 +137,7 @@ export function ApprovalView() {
           What it comes to
         </h2>
         <dl className="jw-sums jw-gap-top">
-          <div className="jw-sums__total">
+          <div>
             <dt>Estimate</dt>
             <dd className="num">About {m.estimate.label}</dd>
           </div>
@@ -148,7 +148,7 @@ export function ApprovalView() {
             </div>
           )}
           {m.advance.paid.amount > 0 && (
-            <div>
+            <div className="jw-sums__total">
               <dt>Balance, on collection</dt>
               <dd className="num">About {m.balance.label}</dd>
             </div>
@@ -178,6 +178,7 @@ export function ApprovalView() {
             e.preventDefault();
             setError(null);
             if (decision === "approve" && name.trim().length < 2) return setError("Type your name to approve the design.");
+            if (decision === "approve" && !agree) return setError(`Tick "I approve version ${des.version} of this design" to approve it.`);
             if (decision === "changes" && note.trim().length < 3) return setError("Tell us what you'd like changed.");
             setBusy(true);
             try {
@@ -228,7 +229,7 @@ export function ApprovalView() {
               {error}
             </p>
           )}
-          <Button type="submit" variant="primary" busy={busy} disabled={decision === "approve" && !agree}>
+          <Button type="submit" variant="primary" busy={busy}>
             {decision === "approve" ? "Approve the design" : "Send my changes"}
           </Button>
         </form>

@@ -5,8 +5,8 @@
 // statuses in colour, and what the signed-in role may see. Nothing here has
 // a place for the baby's sex: the PCPNDT Act forbids recording it.
 
-import { Fragment, type ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { Fragment, useEffect, type ReactNode } from "react";
+import { Link, NavLink, useSearchParams } from "react-router";
 import type { Rec, Tone } from "../../../shared/schema.ts";
 import { optionTone } from "../../../shared/schema.ts";
 import { formatDate, formatMonth, nextMonth, prevMonth } from "../../../shared/dates.ts";
@@ -490,6 +490,39 @@ export function StepStatusBadge({ status, label }: { status: StepStatus; label: 
 }
 
 export const KIND_WORD: Record<StepKind, string> = { visit: "Visit", scan: "Scan", test: "Test", vaccine: "Vaccine" };
+
+/** A step's kind beside its name, only when the name doesn't say it already: "Postnatal check" gets "Visit", "Dating scan" nothing. */
+export function kindNote(name: string, kind: StepKind): string {
+  const word = KIND_WORD[kind];
+  return new RegExp(`\\b${word}s?\\b`, "i").test(name) ? "" : word;
+}
+
+/** "Today at 5 pm" mid-sentence: "today at 5 pm". Dates keep their capitals. */
+export const midSentence = (label: string) => label.replace(/^(Today|Tomorrow|Yesterday)\b/, (w) => w.toLowerCase());
+
+/** "Booked for Sat 26 Dec at 11 am with Dr Meera Kulkarni". */
+export const bookedText = (b: { label: string; doctor: string }) => `Booked for ${midSentence(b.label)}${b.doctor ? ` with ${b.doctor}` : ""}`;
+
+/**
+ * On a phone a page's tabs scroll sideways, so a page opened on a later tab
+ * (?tab=bills) would have the chosen one out of sight. Put this after the
+ * tabs: it brings the chosen tab into the strip's view (the page itself
+ * doesn't move) when the page opens and whenever the tab changes. It
+ * renders nothing.
+ */
+export function TabInView() {
+  const [params] = useSearchParams();
+  const tab = params.get("tab") ?? "";
+  useEffect(() => {
+    const el = document.querySelector<HTMLElement>('.tabs__tab[aria-selected="true"]');
+    const list = el?.parentElement;
+    if (!el || !list || list.scrollWidth <= list.clientWidth) return;
+    const r = el.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    if (r.left < box.left || r.right > box.right) list.scrollLeft += r.left - box.left - 16;
+  }, [tab]);
+  return null;
+}
 
 /** A sub-heading with a line under it, inside a card. */
 export function Part({ title, children, end }: { title: string; children: ReactNode; end?: ReactNode }) {

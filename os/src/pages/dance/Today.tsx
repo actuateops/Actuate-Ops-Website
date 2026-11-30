@@ -138,7 +138,7 @@ function TodayBody({ d }: { d: TodayData }) {
   if (can("queue")) stats.push(<Stat key="queue" label="Needs a person" value={num(d.queue.open)} tone={d.queue.urgent ? "bad" : undefined} detail={d.queue.urgent ? `${num(d.queue.urgent)} urgent` : d.queue.open ? "Drafts and messages to look at" : "Nothing waiting"} to="/queue" />);
   if (d.fees) {
     stats.push(<Stat key="collected" label={`Fees collected in ${formatMonth(d.fees.month).split(" ")[0]}`} value={moneyShort(d.fees.collected)} detail={d.fees.billed ? `Of ${moneyShort(d.fees.billed)} billed this month` : "Nothing billed this month yet"} to="/fees" />);
-    stats.push(<Stat key="overdue" label="Fees overdue" value={moneyShort(d.fees.overdue.amount)} tone={d.fees.overdue.count ? "warn" : undefined} detail={d.fees.overdue.count ? `On ${plural(d.fees.overdue.count, "invoice")} past the due date` : "Nothing overdue"} to="/fees?tab=overdue" />);
+    stats.push(<Stat key="overdue" label="Fees overdue" value={moneyShort(d.fees.overdue.amount)} tone={d.fees.overdue.count ? "warn" : undefined} detail={d.fees.overdue.count ? `On ${plural(d.fees.overdue.count, "family invoice")} past the due date` : "Nothing overdue"} to="/fees?tab=overdue" />);
   }
   if (stats.length < 4) stats.push(<Stat key="away" label={mine ? "Away from your classes" : "Away today"} value={num(d.absences.length)} detail={d.makeups.length ? `${plural(d.makeups.length, "make-up")} booked in` : "No make-ups booked in"} />);
 
@@ -172,11 +172,12 @@ function TodayBody({ d }: { d: TodayData }) {
             )}
           </Card>
           <TrialsCard d={d} />
+          {/* Fees sit under the classes so the two columns end near each other. */}
+          {d.fees && <FeesCard d={d} />}
         </div>
         <div className="dn-col">
           <PeopleCard d={d} />
           <ComingUp d={d} />
-          {d.fees && <FeesCard d={d} />}
           {d.private && <PrivateCard d={d} />}
         </div>
       </div>
@@ -589,7 +590,7 @@ function FeesCard({ d }: { d: TodayData }) {
         </p>
         {f.billed > 0 && <Progress value={f.collected} max={f.billed} label={`Fees collected for ${monthName}`} />}
         <p className="muted small">
-          {[d.collected_today ? `${money(d.collected_today)} came in today` : "No payments yet today", f.overdue.count ? `${money(f.overdue.amount)} overdue on ${plural(f.overdue.count, "invoice")}` : "nothing overdue"].join("; ")}.
+          {[d.collected_today ? `${money(d.collected_today)} came in today` : "No payments yet today", f.overdue.count ? `${money(f.overdue.amount)} overdue on ${plural(f.overdue.count, "family invoice")}` : "nothing overdue"].join("; ")}.
         </p>
         <p className="muted small">
           Invoices go out on the {ordinal(f.run.invoice_day)} of each month at 8 am and are due by the {ordinal(f.run.due_day)}.{" "}

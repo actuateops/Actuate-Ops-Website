@@ -110,7 +110,7 @@ export function Students() {
       ) : (
         <>
           <p className="muted small dn-count-line" aria-live="polite">
-            {filtered ? `${plural(items.length, "student")} match.` : `${plural(items.length, "student")} learning now (active, on trial or paused). Choose Left to see those who've left.`}
+            {filtered ? `${plural(items.length, "student")} match.` : `${plural(items.length, "current student")}: active, on trial or paused. Choose Left to see those who've left.`}
           </p>
           <Table
             rows={items}

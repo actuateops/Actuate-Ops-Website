@@ -11,10 +11,10 @@ import { useApi, useList } from "../../lib/data.ts";
 import { useBoot } from "../../app/boot.tsx";
 import { Tabs, type TabDef } from "../../components/Tabs.tsx";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHead, SearchBox, Segmented, Stat, StatGrid, Status, Table, Toolbar } from "../../components/ui.tsx";
-import { GivenDialog, OrderTestDialog, RecordVaccineDialog, ResultDialog, type VaccineDue } from "./LabDialogs.tsx";
+import { GivenDialog, OrderTestDialog, RecordVaccineDialog, ResultDialog, VaccineDueBadge, isLater, type VaccineDue } from "./LabDialogs.tsx";
 import { BookStepDialog, type StepToBook } from "./PregnancyDialogs.tsx";
 import { LabTable } from "./Pregnancy.tsx";
-import { TabLabel, WeekBadge, shortDate, useAccess, type LabRow, type ScreeningRow, type Service, type VaxRow } from "./kit.tsx";
+import { TabInView, TabLabel, WeekBadge, shortDate, useAccess, type LabRow, type ScreeningRow, type Service, type VaxRow } from "./kit.tsx";
 import "../clinic/clinic.css";
 import "./obgyn.css";
 
@@ -23,9 +23,6 @@ interface Screening {
   due: ScreeningRow[];
   soon: ScreeningRow[];
 }
-
-/** A dose recorded for a day still to come (the second HPV dose, six months on): coming up, not due yet. */
-const isLater = (v: VaccineDue, today: string) => v.source === "dose" && !!v.due_by && v.due_by > today;
 
 /** Of the results still to enter, how many have the sample taken: "All 3 have the sample taken". */
 function sampleLine(total: number, taken: number): string {
@@ -163,6 +160,7 @@ export function Labs() {
         )}
       </StatGrid>
       <Tabs label="Labs and vaccines" tabs={tabs} value={tab} onChange={(t) => setParams(t === "results" ? {} : { tab: t }, { replace: true })} />
+      <TabInView />
       {dialogs}
     </>
   );
@@ -229,7 +227,7 @@ function Vaccines({ due, recorded }: { due: VaccineDue[]; recorded: VaxRow[] }) 
             },
             { key: "v", label: "Vaccine", render: (x) => `${x.vaccine_label}${x.dose ? `, dose ${x.dose}` : ""}` },
             { key: "when", label: "Due", render: (x) => x.due_label },
-            { key: "status", label: "Status", render: (x) => (x.status === "overdue" ? <Badge tone="bad">Overdue</Badge> : x.status === "booked" ? <Badge tone="info">Booked</Badge> : isLater(x, boot.today) ? <Badge>Later</Badge> : <Badge tone="warn">Due</Badge>) },
+            { key: "status", label: "Status", render: (x) => <VaccineDueBadge status={x.status} later={isLater(x, boot.today)} /> },
             ...(a.labsEdit
               ? [
                   {
@@ -283,24 +281,27 @@ function ScreeningPanel({ q }: { q: ReturnType<typeof useApi<Screening>> }) {
   if (q.error || !q.data) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;
   const d = q.data;
   const pap = services.data?.items.find((t) => /pap/i.test(t.data.name));
+  // Both tables have the same columns at the same widths, so they line up one above the other.
   const columns = (late: boolean) => [
     {
       key: "who",
       label: "Patient",
+      width: "24%",
       render: (r: ScreeningRow & { id: string }) => (
         <Link to={`/patients/${r.patient_id}?tab=screening`} className="dn-plainlink">
           {r.patient_name}
         </Link>
       ),
     },
-    { key: "last", label: "Last test", render: (r: ScreeningRow) => `${r.last.test_label}, ${r.last.date_label}` },
-    { key: "due", label: "Due", render: (r: ScreeningRow) => (late ? <Badge tone="warn" dot>{`Since ${shortDate(r.due_on, boot.today)}`}</Badge> : shortDate(r.due_on, boot.today)) },
-    { key: "recall", label: "Recall sent", wide: true, render: (r: ScreeningRow) => (r.recalled_on ? shortDate(r.recalled_on, boot.today) : <span className="muted">Not yet</span>) },
+    { key: "last", label: "Last test", width: "28%", render: (r: ScreeningRow) => `${r.last.test_label}, ${r.last.date_label}` },
+    { key: "due", label: "Due", width: "20%", render: (r: ScreeningRow) => (late ? <Badge tone="warn" dot>{`Since ${shortDate(r.due_on, boot.today)}`}</Badge> : shortDate(r.due_on, boot.today)) },
+    { key: "recall", label: "Recall sent", wide: true, width: "16%", render: (r: ScreeningRow) => (r.recalled_on ? shortDate(r.recalled_on, boot.today) : <span className="muted">Not yet</span>) },
     ...(a.book && pap
       ? [
           {
             key: "act",
             label: "Next step",
+            width: "12%",
             render: (r: ScreeningRow & { id: string }) => (
               <Button size="small" onClick={() => setBooking({ step: { name: "Pap smear", kind: "test", service_id: pap.id, window: { from: boot.today, to: r.due_on > boot.today ? r.due_on : boot.today } }, patient: { id: r.patient_id, name: r.patient_name } })} aria-label={`Book a Pap smear for ${r.patient_name}`}>
                 Book

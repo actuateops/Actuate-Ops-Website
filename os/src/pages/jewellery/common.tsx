@@ -530,8 +530,8 @@ export function stonesShort(stones: StoneRow[] | null | undefined): string {
 }
 
 /** "Due Tue 22 Dec" for the middle of a sentence: "due Tue 22 Dec", "3 days late". */
-export const dueLower = (date: string | null | undefined, today: string) => {
-  const s = dueWords(date, today);
+export const dueLower = (date: string | null | undefined, today: string, done = false) => {
+  const s = dueWords(date, today, done);
   return s.charAt(0).toLowerCase() + s.slice(1);
 };
 

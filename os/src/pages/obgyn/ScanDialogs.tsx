@@ -3,7 +3,7 @@
 // findings and, optionally, the report file. Neither has a place for the
 // baby's sex, and text that states it is refused before it's sent.
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
 import { formatDate, formatMonth } from "../../../shared/dates.ts";
@@ -217,6 +217,7 @@ function ScanReport({ scan, onClose, canEdit }: { scan: ScanRow; onClose: () => 
   const s = scan.data;
   const [findings, setFindings] = useState(s.findings);
   const [file, setFile] = useState<File | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const save = useAction(async () => {
     let report_file: string | undefined;
@@ -244,7 +245,15 @@ function ScanReport({ scan, onClose, canEdit }: { scan: ScanRow; onClose: () => 
               <Link to={`/scans/form-f/${f.id}`} className="dn-plainlink">
                 {f.ref_no}
               </Link>
-              {f.status === "complete" ? <Badge tone="good">Complete</Badge> : <Badge tone="warn">Incomplete: {f.missing.length} to add</Badge>}
+              {f.status === "complete" ? (
+                <Badge tone="good" dot>
+                  Complete
+                </Badge>
+              ) : (
+                <Badge tone="warn" dot>
+                  Incomplete: {f.missing.length} to add
+                </Badge>
+              )}
             </span>
           ) : null,
         ],
@@ -296,11 +305,37 @@ function ScanReport({ scan, onClose, canEdit }: { scan: ScanRow; onClose: () => 
         <textarea id={`${base}-findings`} rows={6} value={findings} maxLength={8000} aria-describedby={`${base}-findings-hint`} onChange={(e) => setFindings(e.target.value)} />
       </Field>
       <div className="field">
-        <label className="field__label" htmlFor={`${base}-file`}>
+        <span className="field__label" id={`${base}-file-label`}>
           {s.report_file ? "Replace the report file (optional)" : "Report file (optional)"}
-        </label>
-        <input id={`${base}-file`} type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <p className="field__hint">A PDF or photo of the printed report, kept with the scan.</p>
+        </span>
+        {/* The browser's own file box, behind a button in the app's style. */}
+        <input ref={picker} type="file" accept="application/pdf,image/*" hidden aria-labelledby={`${base}-file-label`} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        <div className="og-file">
+          <Button icon="upload" aria-describedby={`${base}-file-hint`} onClick={() => picker.current?.click()}>
+            {file ? "Choose another file" : "Choose a file"}
+          </Button>
+          {file ? (
+            <span className="og-file__name">
+              {file.name}
+              <Button
+                size="small"
+                variant="quiet"
+                aria-label={`Remove ${file.name}`}
+                onClick={() => {
+                  setFile(null);
+                  if (picker.current) picker.current.value = "";
+                }}
+              >
+                Remove
+              </Button>
+            </span>
+          ) : (
+            <span className="muted small">No file chosen</span>
+          )}
+        </div>
+        <p className="field__hint" id={`${base}-file-hint`}>
+          A PDF or photo of the printed report, kept with the scan.
+        </p>
       </div>
       {error && (
         <p className="form-error" role="alert">

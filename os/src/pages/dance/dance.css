@@ -322,6 +322,10 @@
   text-decoration: none;
   font-variant-numeric: tabular-nums;
 }
+/* Short dates and codes in narrow tables stay on one line ("18 Nov", not "18" over "Nov"). */
+.dn-nowrap {
+  white-space: nowrap;
+}
 .dn-numcode__link:hover {
   color: var(--brand-700);
   text-decoration: underline;
@@ -366,6 +370,26 @@
 }
 .dn-pick:hover {
   background: var(--surface-2);
+}
+.dn-pick__text {
+  display: none;
+}
+/* The shared table turns into cards at 700px, and a tick box leading a card needs its word. */
+@media (max-width: 700px) {
+  .dn-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    inline-size: auto;
+    padding-inline: 6px 12px;
+    margin-inline-start: -6px;
+  }
+  .dn-pick__text {
+    display: inline;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
 }
 .dn-linklike {
   padding: 0;
@@ -867,6 +891,10 @@
 @media (max-width: 760px) {
   .dn-weekbar__view {
     display: none;
+  }
+  /* The title often wraps under the buttons here: no indent, so it lines up with them. */
+  .dn-weekbar__title {
+    margin-inline-start: 0;
   }
   .dn-weekbar__tools {
     inline-size: 100%;
@@ -1817,6 +1845,15 @@
   font-size: 17px;
   font-weight: 750;
 }
+/* Registration and how a dancer without a style was priced: two short notes, kept apart. */
+.dn-quotenotes {
+  display: grid;
+  gap: 6px;
+  margin-block: 4px 2px;
+}
+.dn-quotenotes > p {
+  margin: 0;
+}
 .dn-estimate {
   display: grid;
   gap: 8px;
@@ -2134,6 +2171,13 @@
 .dn-reh[data-past] .dn-at {
   color: var(--muted);
 }
+/* Wide enough for "Sun 14 Feb", so every rehearsal's time starts in one column. */
+.dn-reh .dn-at {
+  min-inline-size: 6.4em;
+}
+.dn-showkey {
+  margin-block: -2px 14px;
+}
 .dn-picklist {
   display: grid;
   max-block-size: min(46vh, 420px);
@@ -2351,12 +2395,13 @@
   padding: 0;
   list-style: none;
 }
+/* The time on the left and its button on the right in every row, so no row's button drops below on a phone. */
 .dn-freelist > li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 6px 10px;
+  min-block-size: 46px;
   padding: 6px 8px 6px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;

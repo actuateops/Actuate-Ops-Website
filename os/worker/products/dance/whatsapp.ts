@@ -31,7 +31,7 @@ import type { ActionFn, IncomingMessage } from "../../products.ts";
 import type { FileRow } from "../../files.ts";
 import { siteOf } from "../../site.ts";
 import { danceTask, tidyRead } from "./ai.ts";
-import { bookMakeup, bookTrial, choreoEstimate, creditsOf, excuse, familyQuote, freeTimes, invoiceWords, makeupOptions, openInvoices, CHOREO_LABEL } from "./ops.ts";
+import { bookMakeup, bookTrial, choreoEstimate, creditsOf, excuse, familyQuote, freeTimes, invoiceWords, makeupByWords, makeupOptions, openInvoices, whyNoMakeup, CHOREO_LABEL } from "./ops.ts";
 import { ageFits, ageOf, agesLabel, andList, batchesOf, contactOf, dayWords, hoursWords, isMinor, orList, planLabel, roomOf, runs, sessionsOf, studentsByPhone, timeIn, upcoming, whenLabel, worldOf, type Batch, type Choreo, type Session, type Show, type Student, type World } from "./core.ts";
 
 const P = "dance";
@@ -202,17 +202,30 @@ export async function danceInbound(env: Env, conv: Conv, m: IncomingMessage, fil
       await reply({ text: await t("no_class_day", { learner, day: dayWords(date, today, lang), next: next ? `${next.batch}, ${at(next, today, lang)}` : lang === "hi" ? "अभी तय नहीं" : "not on the timetable yet" }), routine: false, title: `${st.data.name} can't come ${dayWords(date, today)}, but has no class then`, detail: text, entity: "student", entity_id: st.id });
       return "no_class";
     }
-    const options = makeupOptions(w, st, { batch_id: x.batch_id, date: x.date }, 2);
+    const missed = { batch_id: x.batch_id, date: x.date };
+    const options = makeupOptions(w, st, missed, 2);
     const wish = rd.reason === "unwell" ? (lang === "hi" ? `${learner} जल्दी ठीक हो जाए। ` : `Get well soon, ${learner}. `) : "";
-    const makeup = !w.s.makeup.enabled
-      ? ""
-      : options.length
-        ? lang === "hi"
-          ? `मेक-अप क्लास के लिए ${options.map((o, i) => `${o.batch}, ${at(o, today, "hi")} के लिए ${i + 1}`).join(" या ")} लिखें।`
-          : `${learner} can make it up in ${options.length === 1 ? `${options[0]!.batch} ${at(options[0]!, today, "en")}: reply 1 to book it` : `another class: reply ${options.map((o, i) => `${i + 1} for ${o.batch} ${at(o, today, "en")}`).join(" or ")}`}.`
-        : lang === "hi"
-          ? "इस महीने मेक-अप के लिए कोई खाली क्लास नहीं है, फ़्रंट डेस्क मदद करेगा।"
-          : "There isn't another class with a free place to make it up in this month, so the front desk will help.";
+    // Never promise a make-up there's no class left for: say why instead.
+    const why = whyNoMakeup(w, st, missed);
+    const by = makeupByWords(w, x.date, lang);
+    const makeup =
+      !w.s.makeup.enabled || why === "off"
+        ? ""
+        : options.length
+          ? lang === "hi"
+            ? `मेक-अप क्लास के लिए ${options.map((o, i) => `${o.batch}, ${at(o, today, "hi")} के लिए ${i + 1}`).join(" या ")} लिखें।`
+            : `${learner} can make it up in ${options.length === 1 ? `${options[0]!.batch} ${at(options[0]!, today, "en")}: reply 1 to book it` : `another class: reply ${options.map((o, i) => `${i + 1} for ${o.batch} ${at(o, today, "en")}`).join(" or ")}`}.`
+          : why === "limit"
+            ? lang === "hi"
+              ? `${isMinor(st.data, today) ? `${learner} के` : "आपके"} इस महीने के मेक-अप हो चुके हैं, इसलिए इसका मेक-अप नहीं हो पाएगा।`
+              : `${isMinor(st.data, today) ? `${learner} has` : "You've"} had this month's make-up classes already, so this one can't be made up.`
+            : why
+              ? lang === "hi"
+                ? `इसका मेक-अप नहीं हो पाएगा: ${by} इसी स्टाइल और लेवल की कोई और क्लास नहीं है।`
+                : `There's no other class of the same style and level ${isMinor(st.data, today) ? learner : "you"} can join ${by}, so this one can't be made up.`
+              : lang === "hi"
+                ? `${by} मेक-अप के लिए अभी किसी क्लास में जगह नहीं है, फ़्रंट डेस्क मदद करेगा।`
+                : `Every class it could be made up in ${by} is full for now, so the front desk will help.`;
     await reply({
       text: await t("excused", { wish, whose: isMinor(st.data, today) ? `${learner}'s` : "your", batch: x.batch, day: lang === "hi" ? dayWords(x.date, today, "hi") : x.date === today ? "today" : `on ${dayWords(x.date, today)}`, makeup }),
       action: { type: "excuse", student_id: st.id, batch_id: x.batch_id, date: x.date, note: rd.reason ? `${rd.reason[0]!.toUpperCase()}${rd.reason.slice(1)}, from WhatsApp` : "From WhatsApp", offer: options.map(offered) },
@@ -229,7 +242,7 @@ export async function danceInbound(env: Env, conv: Conv, m: IncomingMessage, fil
   const makeup = async (): Promise<string> => {
     const rule = `A missed class can be made up in another batch of the same style and level, ${w.s.makeup.window === "30_days" ? "within 30 days" : "within the same month"}.`;
     for (const st of kids) {
-      for (const cr of await creditsOf(env, st.id)) {
+      for (const cr of await creditsOf(env, st, w)) {
         const options = makeupOptions(w, st, cr.data, 2);
         if (!options.length) continue;
         const learner = firstName(st.data.name);
@@ -269,7 +282,8 @@ export async function danceInbound(env: Env, conv: Conv, m: IncomingMessage, fil
         parts.push(`${whose}: ${invoiceWords(inv, today)}.${link ? ` Pay by UPI here: ${link}` : ""}`);
       }
       const total = open.reduce((t2, i) => t2 + Math.max(0, (i.amount ?? 0) - (i.data.paid ?? 0)), 0);
-      await reply({ text: await t("fees_due", { lines: parts.join(" ") }), routine: false, title: `${who} asked what they owe: ${money(total)}`, detail: `${text}\n${parts.join("\n")}` });
+      // The detail shows under "They wrote", so it's only their message; what's due is in the drafted reply.
+      await reply({ text: await t("fees_due", { lines: parts.join(" ") }), routine: false, title: `${who} asked what they owe: ${money(total)}`, detail: text });
       return "fees";
     }
     const plans = w.plans.filter((p) => p.data.status !== "archived" && p.data.online !== false && p.data.kind !== "trial");

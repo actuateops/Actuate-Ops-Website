@@ -15,7 +15,7 @@ import { formatTime } from "../../../shared/dates.ts";
 import { DATE } from "../../../shared/schema.ts";
 import { briefMissing, briefOf, readJewellery, styleFor, type JewelRead } from "../../../shared/products/jewellery/read.ts";
 import { gramsShort, isPurity, metalWord, oldGoldPerGram, pctLabel, priceIt, PURITIES, purityOf, ringSize, type PurityKey } from "../../../shared/products/jewellery/pricing.ts";
-import { CATEGORIES, REPAIR_WORK } from "../../../shared/products/jewellery/entities.ts";
+import { CATEGORIES } from "../../../shared/products/jewellery/entities.ts";
 import { createRec, getRec, listAll } from "../../db.ts";
 import { todayOf } from "../../context.ts";
 import type { Env } from "../../env.ts";
@@ -170,7 +170,7 @@ export async function jewelleryInbound(env: Env, conv: Conv, m: IncomingMessage,
 
   const cur = await currentRates(env);
   const ratesPending = async () => {
-    await reply({ text: await t("rates_pending", lang), title: `${who} asked for today's rates, which aren't set yet`, detail: `${text} Set today's rates, then reply.`, routine: false });
+    await reply({ text: await t("rates_pending", lang), title: `${who} asked for today's rates, which aren't set yet`, detail: text, routine: false });
     return "rates_pending";
   };
 
@@ -208,13 +208,13 @@ export async function jewelleryInbound(env: Env, conv: Conv, m: IncomingMessage,
     }
 
     case "status": {
-      if (!customer) return handover(`${who} asked about an order or repair`, `${text} This number isn't on any customer's record.`, lang);
+      if (!customer) return handover(`${who} asked about an order or repair, from a number on no customer's record`, text, lang);
       const [orders, repairs] = await Promise.all([listAll<Order>(env.DB, "order", { parent: customer.id, notStatus: ["cancelled", "delivered"], sort: "day" }), listAll<Repair>(env.DB, "repair", { parent: customer.id, notStatus: ["cancelled", "delivered"], sort: "day" })]);
       const wantsRepair = /\b(repair|resiz\w*|ring|fix\w*|polish\w*|clasp|solder\w*)\b/i.test(text) && repairs.length > 0;
       if (repairs.length && (wantsRepair || !orders.length)) {
         const rp = repairs[0]!;
         const w = repairWords(rp, today, s);
-        await reply({ text: await t("repair_status", lang, { item: rp.data.item.toLowerCase(), number: rp.data.number, status: w.text }), title: `${who} asked about their ${rp.data.item.toLowerCase()}`, detail: `${text} ${rp.data.number}: ${optionLabel(REPAIR_WORK, rp.data.work[0] ?? "")}, ready by ${day(rp.data.ready_by, today)}.`, routine: !w.late, entity: "repair", entity_id: rp.id });
+        await reply({ text: await t("repair_status", lang, { item: rp.data.item.toLowerCase(), number: rp.data.number, status: w.text }), title: `${who} asked about their ${rp.data.item.toLowerCase()}, ${rp.data.number}`, detail: text, routine: !w.late, entity: "repair", entity_id: rp.id });
         return "repair_status";
       }
       if (orders.length) {
@@ -232,20 +232,16 @@ export async function jewelleryInbound(env: Env, conv: Conv, m: IncomingMessage,
         await reply({ text: await t("order_status", lang, { title: o.data.title.toLowerCase(), number: o.data.number, stage: o.data.stage === "approval" ? "design approval" : stageLabel(o.data.stage).toLowerCase(), since: since ? `, since ${day(since, today)}` : "", due: day(o.data.due, today), next }), title: `${who} asked about their ${o.data.title.toLowerCase()}`, detail: text, routine: true, entity: "order", entity_id: o.id });
         return "order_status";
       }
-      return handover(`${who} asked about an order or repair`, `${text} They have no open order or repair.`, lang);
+      return handover(`${who} asked about an order or repair, and has none open`, text, lang);
     }
 
     case "design": {
       let brief = briefOf(r, text, s.styles);
-      let from = "words";
       if (file && file.type.startsWith("image/")) {
         const got = await fileBytes(env, file.id);
         if (got) {
           const { out, provider } = await runTask(env, photoTask, { image: { type: file.type, base64: toBase64(got.bytes) }, text });
-          if (provider === "model" && out.brief) {
-            brief = out.brief;
-            from = "photo";
-          }
+          if (provider === "model" && out.brief) brief = out.brief;
         }
       }
       const enquiry = await createRec<Enquiry>(env.DB, "enquiry", { name: who, phone: conv.phone, customer_id: customer?.id ?? "", kind: photo ? "copy" : "design", message: text.slice(0, 8000), brief, category: r.category ?? "", purity: r.purity ?? "", budget: r.budget?.max ?? null, occasion: r.occasion ?? "", photos: file ? [file.id] : [], source: "whatsapp", status: "new" }, { user: null });
@@ -257,7 +253,7 @@ export async function jewelleryInbound(env: Env, conv: Conv, m: IncomingMessage,
       const askHi: Record<string, string> = { metal: "धातु (22 कैरेट, 18 कैरेट, प्लैटिनम या चाँदी)", budget: "अपना बजट", date: "कब तक चाहिए" };
       const words = missing.map((k) => (lang === "hi" ? askHi[k]! : askEn[k]!));
       const ask = words.length <= 1 ? (words[0] ?? "") : lang === "hi" ? `${words.slice(0, -1).join(", ")} और ${words[words.length - 1]}` : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
-      await reply({ text: await t("design_ack", lang, { seen: seenText, ask }), title: `Design enquiry from ${who}${photo ? ", with a photo" : ""}`, detail: `${text}${brief ? ` Brief (${from === "photo" ? "read from the photo" : "from their words"}): ${brief}` : photo ? " Look at their photo in the WhatsApp inbox." : ""}`, routine: false, entity: "enquiry", entity_id: enquiry.id });
+      await reply({ text: await t("design_ack", lang, { seen: seenText, ask }), title: `Design enquiry from ${who}${photo ? ", with a photo" : ""}`, detail: text, routine: false, entity: "enquiry", entity_id: enquiry.id });
       return "design";
     }
 
@@ -302,8 +298,9 @@ export async function jewelleryInbound(env: Env, conv: Conv, m: IncomingMessage,
     case "search": {
       // Pieces that might fit, for whoever replies.
       const pieces = await listAll<{ name: string; tag: string; category: string; purity: string }>(env.DB, "piece", { status: ["in_stock"], match: r.category ? { category: r.category } : undefined, limit: 6 });
-      const hint = pieces.length ? ` In stock: ${pieces.map((p) => `${p.data.name} (${p.data.tag})`).join(", ")}.` : "";
-      return handover(`${who} is looking for ${r.category ? optionLabel(CATEGORIES, r.category).toLowerCase() : "a piece"}`, `${text}${hint}`, lang);
+      // In the title, as "They wrote" is only ever their own words.
+      const hint = pieces.length ? `; in stock: ${pieces.slice(0, 3).map((p) => `${p.data.name} (${p.data.tag})`).join(", ")}${pieces.length > 3 ? " and more" : ""}` : "";
+      return handover(`${who} is looking for ${r.category ? optionLabel(CATEGORIES, r.category).toLowerCase() : "a piece"}${hint}`, text, lang);
     }
 
     default:

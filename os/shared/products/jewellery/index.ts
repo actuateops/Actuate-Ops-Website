@@ -49,7 +49,8 @@ export const jewellery: ProductPack = {
         id: "craftsman",
         label: "Craftsman",
         about: "Orders' work stages, repairs and job work in the workshop. No money.",
-        access: { dashboard: "view", workshop: "edit", queue: "view" },
+        // No "Needs a person": its WhatsApp replies quote rates and prices.
+        access: { dashboard: "view", workshop: "edit" },
       },
       {
         id: "accounts",

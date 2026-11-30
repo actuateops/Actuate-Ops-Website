@@ -184,6 +184,10 @@ export interface DanceQuoteLine {
   label: string;
   age: number | null;
   plan: string;
+  /** The batch it's priced on ("Bollywood kids"), or "" when no batch fits. */
+  batch: string;
+  /** No style was asked for, so it's priced on the batch with the most dancers their age. */
+  likely: boolean;
   price: Money;
   discount: Money | null;
   amount: Money;

@@ -45,7 +45,7 @@ export const danceUi: UiProduct = {
   ],
   help: [
     ["Today and the roll call", "Today lists every class in time order with where its roll call stands. Open the roll call on a phone at the door: tap present, absent or excused for each student (medical notes show beside their name), mark make-up and trial visitors, then save. Class packs count down as you save."],
-    ["Absences and make-ups", "When a parent says a child can't come, on WhatsApp or at the desk, the class is marked excused and earns a make-up: another batch of the same style and level with a free place, before the credit runs out (Settings, Studio). The reply offers the classes that fit; when the parent picks one, it's booked."],
+    ["Absences and make-ups", "When a parent says a child can't come, on WhatsApp or at the desk, the class is marked excused. It can be made up in another batch of the same style and level that suits their age, before the time to make it up runs out (Settings, Studio). The reply offers the classes with a free place; when the parent picks one, it's booked. When no class is left to make it up in (a class missed on the last class day of the month, say), the reply says so, and it isn't counted as a make-up to use."],
     ["Free trials", "Trials booked on WhatsApp, the website or at the desk take a place in the class. A reminder goes at 6 pm the evening before and a follow-up the day after. Mark who came, then Join them: the student, their enrolment and the first invoice in one step."],
     ["Fees", "On the fee day the fee run makes one invoice per enrolment, with the brother or sister discount, and sends each family theirs on WhatsApp with a UPI link. Reminders follow after the due date. Run it yourself from Fees after enrolling someone new; anything already billed is skipped."],
     ["Class changes and holidays", "Cancel a class, give it to another instructor or move it from the timetable, and the families are told on WhatsApp, now or at 9 am two days before. Free trials booked into a cancelled class go to Needs a person to rebook. Holidays in Settings, Studio close the studio for the day."],
@@ -68,7 +68,7 @@ export const danceUi: UiProduct = {
     no_trial: "A batch fits but has no free trial place in the next three weeks, so it went to a person.",
     trial_names: "It asked for the names before booking the free trial.",
     trial: "The free trial booking was drafted. Approving it books the place and sends the confirmation.",
-    excused: "The class was marked as missed with notice, with make-up classes offered.",
+    excused: "The class was marked as missed with notice, with the make-up classes that fit, or why it can't be made up.",
     no_class: "They have no class that day, so the reply says when the next one is.",
     makeup_offer: "Make-up classes that fit were offered. Reply with a number to book one.",
     makeup: "The make-up booking was drafted. Approving it books the place.",

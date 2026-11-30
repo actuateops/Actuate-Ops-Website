@@ -166,7 +166,8 @@ export function CraftsmanPage() {
     { key: "what", label: "Job", render: (j) => j.data.description },
     { key: "number", label: "Number", render: (j) => <Code value={j.data.number} what="job" plain /> },
     { key: "metal", label: "Issued", align: "end", render: (j) => <span className="num nowrap">{`${g3(j.data.metal_issued)} ${pLabel(j.data.purity)}`}</span> },
-    { key: "when", label: "Due back", render: (j) => (j.data.status === "issued" ? <span className="jw-due" data-late={j.late || undefined}>{dayLabel(j.data.due, boot.today) || "No date"}</span> : <span className="muted">Back {dayLabel(j.data.received_on, boot.today)}</span>) },
+    // When it's due back while it's out, and the day it came back once it has.
+    { key: "when", label: "Back", render: (j) => (j.data.status === "issued" ? <span className="jw-due" data-late={j.late || undefined}>{j.data.due ? `${j.late ? "Was due" : "Due"} ${dayLabel(j.data.due, boot.today)}` : "No date set"}</span> : <span className="muted nowrap">{dayLabel(j.data.received_on, boot.today) || "–"}</span>) },
     { key: "back", label: "Finished", align: "end", wide: true, render: (j) => <span className="num nowrap">{j.data.received_weight ? g3(j.data.received_weight) : "–"}</span> },
     { key: "short", label: "Short", align: "end", wide: true, render: (j) => (j.short ? <span className="jw-short num">{j.short_label}</span> : <span className="muted">–</span>) },
     { key: "labour", label: "Labour", align: "end", render: (j) => <span className="num">{j.data.labour !== null && j.data.labour !== undefined ? money(j.data.labour) : "–"}</span> },
@@ -213,79 +214,77 @@ export function CraftsmanPage() {
         }
       />
       {!c.data.active && <Note tone="neutral">Marked as not working with the studio, so no new jobs can be issued to them.</Note>}
-      <div className="grid-3">
-        <Card title="Job work" sub="Newest first. Receive a job when the finished piece is back, then mark its labour paid." pad={false} className="jw-tablecard">
-          <Table
-            rows={jobs}
-            columns={columns}
-            caption={`Job work with ${c.data.name}`}
-            empty={
-              <Empty icon="briefcase" title="No job work yet">
-                <p>Issue metal to {c.data.name} for a job and it shows here until it's back and paid.</p>
-              </Empty>
-            }
-          />
-        </Card>
-        <aside className="jw-stack" aria-label="What they hold">
-          <Card title="Metal they hold" sub="Out on open jobs, plus anything short on jobs received.">
-            {b && b.purities.length ? (
-              <table className="jw-mini">
-                <thead>
-                  <tr>
-                    <th scope="col">Metal</th>
-                    <th scope="col">Out</th>
-                    <th scope="col">Short</th>
-                    <th scope="col">Holds</th>
+      <div className="grid-2 jw-even">
+        <Card title="Metal they hold" sub="Out on open jobs, plus anything short on jobs received.">
+          {b && b.purities.length ? (
+            <table className="jw-mini">
+              <thead>
+                <tr>
+                  <th scope="col">Metal</th>
+                  <th scope="col">Out</th>
+                  <th scope="col">Short</th>
+                  <th scope="col">Holds</th>
+                </tr>
+              </thead>
+              <tbody>
+                {b.purities.map((p) => (
+                  <tr key={p.purity}>
+                    <th scope="row">{p.label}</th>
+                    <td className="num">{g3(p.out)}</td>
+                    <td className="num">{p.short ? g3(p.short) : "–"}</td>
+                    <td className="num">
+                      <strong>{p.total_label}</strong>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {b.purities.map((p) => (
-                    <tr key={p.purity}>
-                      <th scope="row">{p.label}</th>
-                      <td className="num">{g3(p.out)}</td>
-                      <td className="num">{p.short ? g3(p.short) : "–"}</td>
-                      <td className="num">
-                        <strong>{p.total_label}</strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="muted">They hold none of the studio's metal.</p>
-            )}
-            {b && b.fine_gold > 0 && <p className="muted small jw-gap-top">{b.fine_gold_label} of pure gold in all.</p>}
-          </Card>
-          <Card title="Labour">
-            <dl className="jw-sums">
-              <div>
-                <dt>To pay, on jobs received</dt>
-                <dd className="num">{money(labour.due)}</dd>
-              </div>
-              <div>
-                <dt>Paid so far</dt>
-                <dd className="num">{money(labour.paid)}</dd>
-              </div>
-            </dl>
-            <h3 className="jw-label jw-gap-top">Rate card</h3>
-            {(c.data.rates ?? []).length ? (
-              <ul className="jw-ratecard">
-                {(c.data.rates ?? []).map((r) => (
-                  <li key={r.id}>
-                    <span>{r.work}</span>
-                    <span className="num">
-                      {money(r.rate)} <span className="muted small">{labelOf(LABOUR_UNITS, r.unit).toLowerCase()}</span>
-                    </span>
-                  </li>
                 ))}
-              </ul>
-            ) : (
-              <p className="muted small">No labour rates yet. Add them under Change details and labour is worked out when a job comes back.</p>
-            )}
-            <p className="muted small jw-gap-top">Wastage allowed: {c.data.wastage ?? 0}% of the metal issued.</p>
-          </Card>
-        </aside>
+              </tbody>
+            </table>
+          ) : (
+            <p className="muted">They hold none of the studio's metal.</p>
+          )}
+          {b && b.fine_gold > 0 && <p className="muted small jw-gap-top">{b.fine_gold_label} of pure gold in all.</p>}
+        </Card>
+        <Card title="Labour">
+          <dl className="jw-sums">
+            <div>
+              <dt>To pay, on jobs received</dt>
+              <dd className="num">{money(labour.due)}</dd>
+            </div>
+            <div>
+              <dt>Paid so far</dt>
+              <dd className="num">{money(labour.paid)}</dd>
+            </div>
+          </dl>
+          <h3 className="jw-label jw-gap-top">Rate card</h3>
+          {(c.data.rates ?? []).length ? (
+            <ul className="jw-ratecard">
+              {(c.data.rates ?? []).map((r) => (
+                <li key={r.id}>
+                  <span>{r.work}</span>
+                  <span className="num">
+                    {money(r.rate)} <span className="muted small">{labelOf(LABOUR_UNITS, r.unit).toLowerCase()}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small">No labour rates yet. Add them under Change details and labour is worked out when a job comes back.</p>
+          )}
+          <p className="muted small jw-gap-top">Wastage allowed: {c.data.wastage ?? 0}% of the metal issued.</p>
+        </Card>
       </div>
+      <Card title="Job work" sub="Newest first. Receive a job when the finished piece is back, then mark its labour paid." pad={false} className="jw-tablecard">
+        <Table
+          rows={jobs}
+          columns={columns}
+          caption={`Job work with ${c.data.name}`}
+          empty={
+            <Empty icon="briefcase" title="No job work yet">
+              <p>Issue metal to {c.data.name} for a job and it shows here until it's back and paid.</p>
+            </Empty>
+          }
+        />
+      </Card>
       {edit && <IssueJobDialog open={issuing} onClose={() => setIssuing(false)} craftsmen={[{ id: c.id, name: c.data.name, wastage: c.data.wastage }]} orders={orders} preset={{ craftsman_id: c.id, work: c.data.speciality?.[0] }} withValue />}
       <ReceiveJobDialog job={receiving} onClose={() => setReceiving(null)} canMoney={edit} />
       <PayLabourDialog job={paying} onClose={() => setPaying(null)} />

@@ -220,6 +220,12 @@ function ShowBody({ v }: { v: ShowView }) {
       <div className="dn-daygrid">
         <div className="dn-col">
           <Card title="Running order" sub="Each dance with its batch and dancers. Families see their own child's dances on their page.">
+            {/* The key sits above the dancers it explains, not after the last dance. */}
+            {c && v.items.some((i) => i.dancers.length) && (
+              <p className="muted small dn-showkey">
+                <span className="dn-keydot" data-tone="good" aria-hidden="true" /> costume paid <span className="dn-keydot" data-tone="warn" aria-hidden="true" /> billed, not paid <span className="dn-keydot" aria-hidden="true" /> not billed yet
+              </p>
+            )}
             {v.items.length ? (
               <ol className="dn-dances">
                 {v.items.map((it) => (
@@ -256,11 +262,6 @@ function ShowBody({ v }: { v: ShowView }) {
               <Empty icon="star" title="No dances yet" action={edit ? <Button icon="plus" onClick={() => setDialog("dance")}>Add a dance</Button> : undefined}>
                 <p>Add each dance with its batch, song and place in the running order, then its dancers.</p>
               </Empty>
-            )}
-            {c && v.items.some((i) => i.dancers.length) && (
-              <p className="muted small dn-foot">
-                <span className="dn-keydot" data-tone="good" aria-hidden="true" /> costume paid <span className="dn-keydot" data-tone="warn" aria-hidden="true" /> billed, not paid <span className="dn-keydot" aria-hidden="true" /> not billed yet
-              </p>
             )}
           </Card>
         </div>

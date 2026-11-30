@@ -200,7 +200,7 @@ function RepairCard({ r, today, craftsmen, onEdit }: { r: RepairItem; today: str
       <footer className="jw-jobcard__foot">
         <RepairActions r={r} craftsmen={craftsmen} />
         {onEdit && (
-          <Button size="small" variant="quiet" icon="edit" onClick={onEdit}>
+          <Button size="small" variant="quiet" icon="edit" className="jw-jobcard__change" onClick={onEdit}>
             Change
           </Button>
         )}

@@ -18,7 +18,7 @@ import { Select } from "../../components/fields.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, CopyButton, Empty, ErrorNote, Explained, Loading, More, Note, PageHead, Segmented, Stat, StatGrid, Status, Table, type Column } from "../../components/ui.tsx";
-import { Confirm, Count, labelOf, NumberInput, shortDate, statusesOf, useLookups, type Amount, type InvoiceRow } from "./common.tsx";
+import { Confirm, Count, labelOf, NumberInput, shortDate, statusesOf, useLookups, useTabInView, type Amount, type InvoiceRow } from "./common.tsx";
 
 interface FeeLine {
   enrolment_id: string;
@@ -48,7 +48,8 @@ interface FeesData {
 }
 
 interface Quote {
-  lines: { label: string; age: number | null; plan: string; price: Amount; discount: Amount | null; amount: Amount }[];
+  /** batch: the batch each is priced on; likely: no style was chosen, so it's the batch with the most dancers their age. */
+  lines: { label: string; age: number | null; plan: string; batch: string; likely: boolean; price: Amount; discount: Amount | null; amount: Amount }[];
   monthly: Amount;
   registration: Amount;
   registration_note: string;
@@ -76,6 +77,7 @@ export function Fees() {
     setParams(next, { replace: true });
   };
   const head = <PageHead title="Fees" sub="The month's fee invoices: what the fee run will bill, what's issued, paid and overdue, reminders, and what a family would pay." />;
+  const tabs = useTabInView(q.data ? tabId : "");
   if (q.isLoading)
     return (
       <>
@@ -94,17 +96,19 @@ export function Fees() {
   return (
     <>
       {head}
-      <Tabs
-        label="Fees"
-        value={tabId}
-        onChange={(t) => set({ tab: t === "month" ? null : t })}
-        tabs={[
-          { id: "month", label: "The month", panel: <MonthTab d={d} month={month} thisMonth={thisMonth} onMonth={(m) => set({ month: m === thisMonth ? null : m })} /> },
-          { id: "overdue", label: <>Overdue <Count n={d.overdue.length} /></>, panel: <OverdueTab d={d} /> },
-          { id: "quote", label: "Family quote", panel: <QuoteTab /> },
-          { id: "plans", label: "Fee plans", panel: <PlansTab /> },
-        ]}
-      />
+      <div ref={tabs}>
+        <Tabs
+          label="Fees"
+          value={tabId}
+          onChange={(t) => set({ tab: t === "month" ? null : t })}
+          tabs={[
+            { id: "month", label: "The month", panel: <MonthTab d={d} month={month} thisMonth={thisMonth} onMonth={(m) => set({ month: m === thisMonth ? null : m })} /> },
+            { id: "overdue", label: <>Overdue <Count n={d.overdue.length} /></>, panel: <OverdueTab d={d} /> },
+            { id: "quote", label: "Family quote", panel: <QuoteTab /> },
+            { id: "plans", label: "Fee plans", panel: <PlansTab /> },
+          ]}
+        />
+      </div>
     </>
   );
 }
@@ -143,7 +147,7 @@ function MonthTab({ d, month, thisMonth, onMonth }: { d: FeesData; month: string
         <Stat label={`Billed for ${monthName}`} value={moneyShort(t.billed)} detail={t.drafts ? `${plural(t.drafts, "draft")} to issue on the ${ordinal(d.invoice_day)}` : `${plural(d.invoices.filter((i) => i.status !== "draft").length, "invoice")}`} />
         <Stat label="Collected" value={moneyShort(t.collected)} tone={t.collected ? "good" : undefined} detail={t.billed ? `${Math.round((t.collected / Math.max(1, t.billed)) * 100)}% of what's billed` : "Nothing billed yet"} />
         <Stat label="Still to pay" value={moneyShort(t.outstanding)} detail={`On ${plural(d.invoices.filter((i) => i.due > 0).length, "invoice")} for ${monthName}`} />
-        <Stat label="Overdue, any month" value={moneyShort(t.overdue)} tone={t.overdue ? "warn" : undefined} detail={d.overdue.length ? `${plural(d.overdue.length, "invoice")} past the due date` : "Nothing overdue"} to="/fees?tab=overdue" />
+        <Stat label="Overdue, any month" value={moneyShort(t.overdue)} tone={t.overdue ? "warn" : undefined} detail={d.overdue.length ? `${plural(d.overdue.length, "family invoice")} past the due date` : "Nothing overdue"} to="/fees?tab=overdue" />
       </StatGrid>
       <RunCard d={d} month={month} thisMonth={thisMonth} onMonth={onMonth} />
       <Card
@@ -327,9 +331,13 @@ function OverdueTab({ d }: { d: FeesData }) {
             label: "Remind",
             width: "64px",
             render: (i: FeesData["overdue"][number]) => (
-              <label className="dn-pick" onClick={(e) => e.stopPropagation()}>
+              <label className="dn-pick">
                 <input type="checkbox" checked={chosen.has(i.id)} onChange={() => toggle(i.id)} />
                 <span className="sr-only">Remind {i.billed_to} about {i.number}</span>
+                {/* On a phone the rows are cards and the tick box leads each one, so it says what it's for. */}
+                <span className="dn-pick__text" aria-hidden="true">
+                  Remind
+                </span>
               </label>
             ),
           },
@@ -352,13 +360,14 @@ function OverdueTab({ d }: { d: FeesData }) {
     <div className="dn-stackgap">
       <Card
         title="Overdue fees"
-        sub={`${plural(all.length, "invoice")} past the due date, ${money(total)} in all, oldest first. Reminders also go on their own ${andList(d.reminders.map((n) => (n === 1 ? "1 day" : `${n} days`)))} after the due date, at 10 am.`}
+        sub={`${plural(all.length, "family invoice")} past the due date, ${money(total)} in all, oldest first. Reminders also go on their own ${andList(d.reminders.map((n) => (n === 1 ? "1 day" : `${n} days`)))} after the due date, at 10 am.`}
         pad={false}
         className="dn-tablecard"
       >
         {edit && (
           <div className="dn-cardbar">
-            <Button size="small" variant="quiet" className="dn-fixbtn dn-fixbtn--small" onClick={() => setChosen(chosen.size === all.length ? new Set() : new Set(all.map((i) => i.id)))}>
+            {/* Bordered, so its fixed width (the label changes to "Choose none") reads as a button, not an indent. */}
+            <Button size="small" className="dn-fixbtn dn-fixbtn--small" onClick={() => setChosen(chosen.size === all.length ? new Set() : new Set(all.map((i) => i.id)))}>
               {chosen.size === all.length ? "Choose none" : "Choose all"}
             </Button>
             <Explained why="Sends each family one WhatsApp message with what's due and their UPI link. Tick families in the list to remind only them. Nobody gets the same reminder twice in a day.">
@@ -370,7 +379,8 @@ function OverdueTab({ d }: { d: FeesData }) {
             </Explained>
           </div>
         )}
-        <Table rows={all} columns={cols} to={(i) => `/billing/${i.id}`} caption="Overdue fees" />
+        {/* No row link: the tick box leads each row, the invoice number opens the invoice and the name opens the student. */}
+        <Table rows={all} columns={cols} to={edit ? undefined : (i) => `/billing/${i.id}`} caption="Overdue fees" />
       </Card>
       <Confirm
         open={asking}
@@ -406,15 +416,13 @@ function QuoteTab() {
     { age: null, style: "" },
   ]);
   const [result, setResult] = useState<Quote | null>(null);
-  // Without a style, the server prices a dancer on the first batch (A to Z) that fits their age.
-  const [noStyle, setNoStyle] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const quote = useAction((k: { age: number | null; style: string }[]) => post<Quote>("/dance/fees/quote", { kids: k.map((x) => ({ age: x.age ?? undefined, style: x.style || undefined })) }));
   const pctOff = lookups.data?.fees?.sibling_pct;
   const styles = useMemo(() => (lookups.data?.styles ?? []).map((s) => ({ value: s.id, label: s.label })), [lookups.data]);
   return (
     <div className="dn-quotegrid">
-      <Card title="What a family pays a month" sub={`For a parent asking about fees for more than one child. Add each dancer's age and style; the second child on gets the ${pctOff ?? 10}% brother or sister discount where their plan allows it.`}>
+      <Card title="What a family pays a month" sub={`For a parent asking about fees for more than one child. Add each dancer's age, and their style if they've chosen one. The second child on gets the ${pctOff ?? 10}% brother or sister discount where their plan allows it.`}>
         <ul className="dn-kids">
           {kids.map((k, i) => (
             <li key={i} className="dn-kid">
@@ -455,7 +463,6 @@ function QuoteTab() {
               setError(null);
               try {
                 setResult(await quote.mutateAsync(kids));
-                setNoStyle(kids.some((k) => !k.style));
               } catch (err) {
                 setError(err instanceof Error ? err.message : "Couldn't work it out.");
               }
@@ -480,8 +487,8 @@ function QuoteTab() {
                     <span className="dn-quote__who">
                       <span className="dn-quote__label">{l.label}</span>
                       <span className="muted small">
-                        Fee plan: {l.plan}
-                        {l.discount ? `, ${l.price.label} less ${l.discount.label}` : ""}
+                        {l.batch ? `${l.batch}, on the ${l.plan} plan` : `The ${l.plan} plan`}
+                        {l.discount ? `: ${l.price.label} less ${l.discount.label}` : ""}
                       </span>
                     </span>
                     <span className="num dn-quote__amt">{l.amount.label}</span>
@@ -492,10 +499,10 @@ function QuoteTab() {
                   <span className="num">{result.monthly.label}</span>
                 </li>
               </ul>
-              <p className="muted small">
-                Plus registration of {result.registration.label} once{result.registration_note ? `, ${result.registration_note}` : ""}.{result.first_free ? " The first class is a free trial." : ""}
-              </p>
-              {noStyle && <p className="muted small">A dancer without a style is priced on the first batch for their age, A to Z. Choose their style for the exact fee.</p>}
+              <div className="dn-quotenotes">
+                {(result.registration.amount > 0 || result.first_free) && <p className="muted small">{[registrationWords(result), result.first_free ? "The first class is a free trial." : ""].filter(Boolean).join(" ")}</p>}
+                {result.lines.some((l) => l.likely) && <p className="muted small">With no style chosen, a dancer is priced on the batch with the most dancers their age here. Choose a style to price that style instead.</p>}
+              </div>
               <p className="dn-copyline">
                 <span>Copy it to paste into WhatsApp</span>
                 <CopyButton value={quoteText(result)} label="Copy the quote" />
@@ -514,10 +521,17 @@ function QuoteTab() {
   );
 }
 
+/** "Plus a one-off registration of ₹1,000 each, ₹3,000 in all, with a studio T-shirt." (nothing when there's no registration fee). */
+function registrationWords(q: Quote): string {
+  if (q.registration.amount <= 0) return "";
+  const n = Math.max(1, q.lines.length);
+  return `Plus a one-off registration of ${money(Math.round(q.registration.amount / n))}${n > 1 ? ` each, ${q.registration.label} in all` : ""}${q.registration_note ? `, ${q.registration_note}` : ""}.`;
+}
+
 /** The quote as a message: one line a dancer, the total and registration. */
 function quoteText(q: Quote): string {
-  const lines = q.lines.map((l) => `${l.label}: ${l.amount.label} a month on the ${l.plan} plan${l.discount ? ` (${l.discount.label} off)` : ""}`);
-  return [...lines, `In all: ${q.monthly.label} a month, plus registration of ${q.registration.label} once${q.registration_note ? ` (${q.registration_note})` : ""}.${q.first_free ? " The first class is a free trial." : ""}`].join("\n");
+  const lines = q.lines.map((l) => `${l.label}: ${l.amount.label} a month${l.batch ? ` for ${l.batch}` : ""}, on the ${l.plan} plan${l.discount ? ` (${l.discount.label} off)` : ""}`);
+  return [...lines, `In all: ${q.monthly.label} a month.`, registrationWords(q), q.first_free ? "The first class is a free trial." : ""].filter(Boolean).join("\n");
 }
 
 // ---------- Fee plans ----------

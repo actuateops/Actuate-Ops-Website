@@ -42,7 +42,8 @@ export const dance: ProductPack = {
         id: "instructor",
         label: "Instructor",
         about: "Their own batches and roll calls, their students' details and practice notes, shows and exams. No money.",
-        access: { dashboard: "view", timetable: "view", attendance: "edit", shows: "view", exams: "edit", queue: "view" },
+        // No Needs a person: it holds every family's WhatsApp drafts, fee answers and quotes, not just their own classes.
+        access: { dashboard: "view", timetable: "view", attendance: "edit", shows: "view", exams: "edit" },
       },
       {
         id: "frontdesk",

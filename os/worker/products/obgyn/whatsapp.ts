@@ -143,7 +143,9 @@ export async function obgynInbound(env: Env, conv: Conv, m: IncomingMessage, fil
       await reply({ text: out, title, detail: text, urgent: true, routine: false });
     } else {
       await sendNow(env, conv, out, { meta: { ai: true, workflow: "replies", danger: it.danger } });
-      await queueItem(env.DB, { kind: "urgent", title, detail: `She wrote: "${text.slice(0, 600)}". The call-now reply has been sent. Call her now${preg ? `: ${ownDoctor} is her doctor` : ""}.`, urgent: true, entity: patient ? "patient" : null, entity_id: patient?.id ?? null, conversation_id: conv.id, payload: { danger: it.danger, pregnancy_id: preg?.id ?? null } });
+      // Her words in quotes, without a second full stop after her own ("…What should I do?" not "…do?".).
+      const quoted = text.slice(0, 600).trim();
+      await queueItem(env.DB, { kind: "urgent", title, detail: `She wrote: "${quoted}"${/[.?!]$/.test(quoted) ? "" : "."} The call-now reply has been sent. Call her now${preg ? `: ${ownDoctor} is her doctor` : ""}.`, urgent: true, entity: patient ? "patient" : null, entity_id: patient?.id ?? null, conversation_id: conv.id, payload: { danger: it.danger, pregnancy_id: preg?.id ?? null } });
     }
     return "danger";
   }
@@ -198,7 +200,8 @@ export async function obgynInbound(env: Env, conv: Conv, m: IncomingMessage, fil
         return "report";
       }
       if (l.data.abnormal && l.data.status !== "reviewed") {
-        await reply({ text: await t("report_doctor", { doctor: ownDoctor }), title: `${who} asked about a result marked abnormal (${labLabel(l.data.test).toLowerCase()}): for ${ownDoctor} to call her`, detail: text, routine: false });
+        // The front desk approves this reply, so its title names the test, not the result: that's for the doctor (her result's own item, for roles with lab tests).
+        await reply({ text: await t("report_doctor", { doctor: ownDoctor }), title: `${who} asked about her ${labLabel(l.data.test).toLowerCase()} result: for ${ownDoctor} to call her`, detail: text, routine: false });
         return "report";
       }
       await reply({ text: await t("report_ready", { what, date, doctor: ownDoctor }), title: `${who} asked about her ${labLabel(l.data.test).toLowerCase()}: ready`, detail: text, routine: true });

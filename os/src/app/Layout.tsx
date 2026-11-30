@@ -95,7 +95,7 @@ export function Layout() {
           <span>Search</span>
           <kbd>{navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <nav className="sidebar__nav">
+        <nav className="sidebar__nav" data-long={items.length > 14 || undefined}>
           {items.map((n) => {
             const count = badge(n.module) ?? 0;
             return (

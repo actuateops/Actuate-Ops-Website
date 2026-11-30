@@ -77,8 +77,9 @@ export function Payouts() {
   const edit = can("payouts", "edit");
   const cols: Column<PayRow>[] = [
     { key: "who", label: "Instructor", render: (r) => r.instructor },
-    { key: "how", label: "Worked out", render: (r) => r.basis_label, wide: true },
-    { key: "classes", label: "Classes", align: "end", render: (r) => <span className="num">{num(r.classes)}</span> },
+    { key: "how", label: "Worked out", render: (r) => r.basis_label },
+    // Batch classes taught, as on the timetable; private lessons and choreography sessions are in "Worked out".
+    { key: "classes", label: "Classes taught", align: "end", render: (r) => <span className="num">{num(r.sessions.length)}</span>, wide: true },
     { key: "amount", label: "Owed", align: "end", render: (r) => <span className="num dn-big-sm">{money(r.amount)}</span> },
     {
       key: "state",
@@ -128,7 +129,7 @@ export function Payouts() {
         <Stat label="Owed for the month" value={moneyShort(d.total)} detail={plural(rows.filter((r) => r.amount > 0).length, "instructor")} />
         <Stat label="Paid" value={moneyShort(d.paid)} tone={d.paid ? "good" : undefined} detail={d.paid ? `${plural(rows.filter((r) => r.recorded?.status === "paid").length, "payout")} recorded` : "None recorded yet"} />
         <Stat label="Still to pay" value={moneyShort(toPay.reduce((t, r) => t + r.amount, 0))} tone={toPay.length ? "warn" : undefined} detail={toPay.length ? toPay.map((r) => r.instructor.split(" ")[0]).join(", ") : "Everyone's paid"} />
-        <Stat label="Usual basis" value={d.basis.basis === "share" ? `${d.basis.share_pct}%` : money(d.basis.per_class)} detail={`${basisWords}${d.basis.extras ? "; private and choreography sessions count as classes" : ""}. Set in Settings, Studio.`} />
+        <Stat label="Default rate" value={d.basis.basis === "share" ? `${d.basis.share_pct}%` : money(d.basis.per_class)} detail={`${basisWords} for an instructor without a rate of their own${d.basis.extras ? "; private and choreography sessions are paid like classes" : ""}. Set in Settings, Studio.`} />
       </StatGrid>
       <Card title={`Pay for ${d.month_label}`} sub="A cover counts for the instructor who took the class. Choose an instructor to see each class counted." pad={false} className="dn-tablecard">
         <Table rows={rows} columns={cols} onOpen={(r) => setPaying(r)} caption="Instructor pay" empty={<Empty icon="bank" title="No instructors yet"><p>Add instructors and their batches; what they're owed shows here as classes are taught.</p></Empty>} />

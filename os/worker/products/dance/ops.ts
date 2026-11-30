@@ -221,6 +221,9 @@ export interface RollCall {
   session: Session;
   /** The class runs and it's today or past: it can be marked. */
   can_mark: boolean;
+  /** What missing this class earns, in a sentence: the batches it can be made up in, or that it can't be. */
+  makeup_rule: string;
+  /** credits: missed classes each can still make up (one with no class left to use it in isn't counted). */
   students: { id: string; name: string; age: number | null; minor: boolean; medical: string; status: string; pack_left: number | null; credits: number; attendance: { id: string; status: string; note: string } | null }[];
   makeups: { id: string; student_id: string; name: string; age: number | null; from_batch: string; missed_date: string; status: string }[];
   trials: { id: string; name: string; age: number | null; booked_by: string; status: string; source: string }[];
@@ -228,7 +231,9 @@ export interface RollCall {
 }
 
 export async function rollCall(env: Env, batchId: string, date: string): Promise<RollCall> {
-  const w = await worldOf(env, date, date);
+  // From today to two months on as well, so the make-ups still open to each student can be checked against the classes left.
+  const day = todayOf(env);
+  const w = await worldOf(env, date < day ? date : day, addDays(date > day ? date : day, 62));
   const session = sessionAt(w, batchId, date);
   if (!session) throw new HttpError(404, "That batch doesn't meet on that day.");
   const rows = await listAll<Att>(env.DB, "attendance", { ref: batchId, from: date, to: date });
@@ -238,7 +243,7 @@ export async function rollCall(env: Env, batchId: string, date: string): Promise
   const missingIds = [...ids].filter((id) => !students.some((x) => x.id === id));
   if (missingIds.length) students.push(...(await listAll<Student>(env.DB, "student", { ids: missingIds })));
   const packs = students.length ? await listAll<Enrol>(env.DB, "enrolment", { parents: students.map((x) => x.id), status: ["active"] }) : [];
-  const credits = students.length ? await listAll<Att>(env.DB, "attendance", { parents: students.map((x) => x.id), status: ["excused", "absent"], from: addDays(date, -45) }) : [];
+  const credits = students.length ? await usableCredits(env, await listAll<Att>(env.DB, "attendance", { parents: students.map((x) => x.id), status: ["excused", "absent"], from: addDays(day, -45) }), students, w) : [];
   const today = w.today;
   const makeRows = rows.filter((r) => r.data.makeup_for);
   const missed = makeRows.length ? await listAll<Att>(env.DB, "attendance", { ids: makeRows.map((r) => r.data.makeup_for) }) : [];
@@ -247,6 +252,7 @@ export async function rollCall(env: Env, batchId: string, date: string): Promise
   const out: RollCall = {
     session,
     can_mark: runs(session) && date <= today,
+    makeup_rule: makeupRule(w, session),
     students: students
       .sort((a, b) => a.data.name.localeCompare(b.data.name))
       .map((st) => {
@@ -260,7 +266,7 @@ export async function rollCall(env: Env, batchId: string, date: string): Promise
           medical: st.data.medical,
           status: st.data.status,
           pack_left: pack ? pack.data.classes_left : null,
-          credits: credits.filter((c) => c.data.student_id === st.id && c.data.credit_until >= today && !c.data.used_by).length,
+          credits: credits.filter((c) => c.data.student_id === st.id).length,
           attendance: r ? { id: r.id, status: r.data.status, note: r.data.note } : null,
         };
       }),
@@ -283,6 +289,15 @@ export async function rollCall(env: Env, batchId: string, date: string): Promise
     trials: out.trials.filter((t) => t.status === "attended").length,
   };
   return out;
+}
+
+/** What missing a class of this batch earns, for its roll call: the batches it can be made up in, or that it can't be. */
+function makeupRule(w: World, x: Session): string {
+  const m = w.s.makeup;
+  if (!m.enabled) return "Make-up classes are switched off in Settings, Studio.";
+  const others = w.batches.filter((b) => b.data.status === "open" && b.id !== x.batch_id && b.data.style === x.style && b.data.level === x.level);
+  if (!others.length) return "No other batch has the same style and level, so a class missed here can't be made up.";
+  return `${m.absent_earns ? "A class missed here, with or without notice," : "A class missed with notice"} can be made up in ${andList(others.map((b) => b.data.name))} ${m.window === "30_days" ? "within 30 days" : "in the same month"}, if their age fits and a class is left.`;
 }
 
 /** Whether a missed class earns a make-up, and until when. */
@@ -355,28 +370,79 @@ export async function excuse(env: Env, st: Rec<Student>, date: string, batchId: 
   return { attendance, session };
 }
 
-/** Missed classes a student can still make up. */
-export async function creditsOf(env: Env, studentId: string): Promise<Rec<Att>[]> {
-  const today = todayOf(env);
-  return (await listAll<Att>(env.DB, "attendance", { parent: studentId, status: ["excused", "absent"], from: addDays(today, -60), sort: "day" })).filter((a) => a.data.credit_until && a.data.credit_until >= today && !a.data.used_by);
-}
+/** A missed class as make-ups see it: its batch and date, and the last day to make it up once it's marked ("" when it earned none). */
+export type Missed = Pick<Att, "batch_id" | "date"> & { credit_until?: string };
 
-/** Classes that would do for a make-up: the same style and level in another batch, a free place, the student's age (with the leeway), before the credit runs out. */
-export function makeupOptions(w: World, st: Rec<Student>, missed: Pick<Att, "batch_id" | "date">, limit = 3): Session[] {
-  if (!w.s.makeup.enabled) return [];
+/** Why a missed class can't be made up: make-ups are off, the absence didn't earn one, the time has run out, the month's make-ups are used, or no class is left that it could be made up in. */
+export type NoMakeup = "off" | "not_earned" | "too_late" | "limit" | "no_class";
+
+/**
+ * Every class a missed one could still be made up in, full or not: the
+ * same style and level in another batch (not one of the student's),
+ * still to come, after the missed class and by its last day, at the
+ * student's age with the leeway. With none left (a class missed on the
+ * last class day of the month when make-ups run by the month, or a style
+ * with one batch), it can't be made up, and nobody is told it can.
+ */
+function makeupCheck(w: World, st: Rec<Student>, missed: Missed): { classes: Session[]; why: NoMakeup | null } {
+  const none = (why: NoMakeup) => ({ classes: [], why });
+  if (!w.s.makeup.enabled) return none("off");
+  const until = missed.credit_until ?? makeupBy(w.s, missed.date);
+  if (!until) return none("not_earned");
+  if (until < w.today) return none("too_late");
   const from = w.batches.find((b) => b.id === missed.batch_id);
-  if (!from) return [];
-  const until = makeupBy(w.s, missed.date);
-  if (until < w.today) return [];
+  if (!from) return none("no_class");
   const month = missed.date.slice(0, 7);
   const used = w.makeups.filter((m) => m.data.student_id === st.id && m.data.date.slice(0, 7) === month).length;
-  if (used >= w.s.makeup.per_month) return [];
+  if (used >= w.s.makeup.per_month) return none("limit");
   const age = ageOf(st.data, w.today);
   const mine = batchesOf(st.data);
-  return sessionsOf(w, w.today, until)
-    .filter((x) => runs(x) && upcoming(x, w.now) && x.date > missed.date && x.style === from.data.style && x.level === from.data.level && x.batch_id !== from.id && !mine.includes(x.batch_id) && x.free > 0 && ageFits(x, age, w.s.makeup.age_leeway))
-    .filter((x) => !w.makeups.some((m) => m.data.student_id === st.id && m.data.batch_id === x.batch_id && m.data.date === x.date))
+  const classes = sessionsOf(w, w.today, until)
+    .filter((x) => runs(x) && upcoming(x, w.now) && x.date > missed.date && x.style === from.data.style && x.level === from.data.level && x.batch_id !== from.id && !mine.includes(x.batch_id) && ageFits(x, age, w.s.makeup.age_leeway))
+    .filter((x) => !w.makeups.some((m) => m.data.student_id === st.id && m.data.batch_id === x.batch_id && m.data.date === x.date));
+  return classes.length ? { classes, why: null } : none("no_class");
+}
+
+/** Classes that would do for a make-up now: the ones it could be made up in that have a free place. */
+export function makeupOptions(w: World, st: Rec<Student>, missed: Missed, limit = 3): Session[] {
+  return makeupCheck(w, st, missed)
+    .classes.filter((x) => x.free > 0)
     .slice(0, limit);
+}
+
+/** Null when a missed class can still be made up (once a place frees up, perhaps), or why it can't. The world should run to its last day. */
+export const whyNoMakeup = (w: World, st: Rec<Student>, missed: Missed): NoMakeup | null => makeupCheck(w, st, missed).why;
+
+/**
+ * Of these marks, the missed classes that can still be made up: not made
+ * up yet, still in time, and with a class left to make them up in. A
+ * credit with no class left isn't counted on the roll call or offered to
+ * the family. `w` is used when its dates run to the last credit's last
+ * day; otherwise the sessions are read here.
+ */
+export async function usableCredits(env: Env, marks: Rec<Att>[], students: Rec<Student>[], w?: World): Promise<Rec<Att>[]> {
+  const today = todayOf(env);
+  const open = marks.filter((a) => (a.data.status === "excused" || a.data.status === "absent") && !a.data.makeup_for && !!a.data.credit_until && a.data.credit_until >= today && !a.data.used_by);
+  if (!open.length) return [];
+  const until = open.reduce((m, a) => (a.data.credit_until > m ? a.data.credit_until : m), today);
+  const world = w && w.from <= today && w.to >= until ? w : await worldOf(env, today, until);
+  return open.filter((a) => {
+    const st = students.find((x) => x.id === a.data.student_id);
+    return !!st && whyNoMakeup(world, st, a.data) === null;
+  });
+}
+
+/** When a class missed on a date has to be made up, in a sentence: "by the end of November" when make-ups run by the month, or "by 30 Dec" ("30 Dec तक"). */
+export function makeupByWords(w: World, date: string, lang: "en" | "hi" = "en"): string {
+  const until = makeupBy(w.s, date);
+  if (lang === "hi") return `${formatDate(until, { noYear: true })} तक`;
+  return w.s.makeup.window === "month" ? `by the end of ${formatMonth(date.slice(0, 7)).split(" ")[0]}` : `by ${formatDate(until, { noYear: true })}`;
+}
+
+/** Missed classes a student can still make up, oldest first. */
+export async function creditsOf(env: Env, st: Rec<Student>, w?: World): Promise<Rec<Att>[]> {
+  const today = todayOf(env);
+  return usableCredits(env, await listAll<Att>(env.DB, "attendance", { parent: st.id, status: ["excused", "absent"], from: addDays(today, -60), sort: "day" }), [st], w);
 }
 
 /** Books a make-up class against a credit. */
@@ -582,18 +648,36 @@ export async function sendFees(env: Env, invoices: Rec<Inv>[], month: string): P
   return sendBatch(env, "fees", `${formatMonth(month)} fees to ${items.length} ${items.length === 1 ? "family" : "families"}`, items);
 }
 
-/** A family's monthly fees for children of these ages (and styles), the second and later with the sibling discount. */
+/**
+ * A family's monthly fees for dancers of these ages (and styles), the
+ * second child on with the sibling discount. Each dancer is priced on the
+ * monthly plan of the batch, of their style if one is given, with the
+ * most dancers their age (a child within a year of it, an adult among the
+ * adults): the plan most families at that age join. A to Z only breaks a
+ * tie.
+ */
 export function familyQuote(w: World, kids: { age: number | null; style: string | null }[]): DanceQuote {
+  type Kid = { age: number | null; style: string | null };
   const plans = w.plans.filter((p) => p.data.status !== "archived");
   const monthly = plans.filter((p) => p.data.kind === "monthly");
-  const pick = (k: { age: number | null; style: string | null }): Rec<Plan> | null => {
-    const fits = w.batches.filter((b) => b.data.status === "open" && (!k.style || b.data.style === k.style) && ageFits(b.data, k.age));
-    const viaBatch = fits.map((b) => plans.find((p) => p.id === b.data.plan_id)).find((p): p is Rec<Plan> => !!p && p.data.kind === "monthly");
-    if (viaBatch) return viaBatch;
+  const planOf = (b: Rec<Batch>) => plans.find((p) => p.id === b.data.plan_id && p.data.kind === "monthly") ?? null;
+  const pick = (k: Kid): { plan: Rec<Plan>; batch: Rec<Batch> | null } | null => {
+    // Dancers about this age: within a year of a child's age, any adult for an adult, any child when the age isn't known.
+    const near = (st: Rec<Student>) => {
+      const a = ageOf(st.data, w.today);
+      if (k.age === null) return isMinor(st.data, w.today);
+      return a !== null && (k.age >= 18 ? a >= 18 : Math.abs(a - k.age) <= 1);
+    };
+    const best = w.batches
+      .filter((b) => b.data.status === "open" && (!k.style || b.data.style === k.style) && ageFits(b.data, k.age) && planOf(b))
+      .map((b) => ({ b, near: (w.members.get(b.id) ?? []).filter(near).length, all: (w.members.get(b.id) ?? []).length }))
+      .sort((x, y) => y.near - x.near || y.all - x.all || x.b.data.name.localeCompare(y.b.data.name))[0];
+    if (best) return { plan: planOf(best.b)!, batch: best.b };
     const adult = k.age !== null && k.age >= 18;
-    return monthly.find((p) => (!k.style || !p.data.styles.length || p.data.styles.includes(k.style)) && (p.data.audience === "any" || p.data.audience === (adult ? "adults" : "kids"))) ?? monthly[0] ?? null;
+    const plan = monthly.find((p) => (!k.style || !p.data.styles.length || p.data.styles.includes(k.style)) && (p.data.audience === "any" || p.data.audience === (adult ? "adults" : "kids"))) ?? monthly[0] ?? null;
+    return plan ? { plan, batch: null } : null;
   };
-  const rows = kids.map((k) => ({ k, plan: pick(k) })).filter((r): r is { k: { age: number | null; style: string | null }; plan: Rec<Plan> } => !!r.plan);
+  const rows = kids.map((k) => ({ k, ...pick(k) })).filter((r): r is { k: Kid; plan: Rec<Plan>; batch: Rec<Batch> | null } => !!r.plan);
   rows.sort((a, b) => b.plan.data.price - a.plan.data.price);
   const pct = w.s.fees.sibling_pct;
   const children = rows.filter((r) => r.k.age === null || r.k.age < 18).length;
@@ -603,7 +687,16 @@ export function familyQuote(w: World, kids: { age: number | null; style: string 
     if (child) seenChild++;
     const off = child && seenChild > 1 && children > 1 && r.plan.data.sibling ? Math.round((r.plan.data.price * pct) / 100) : 0;
     const label = r.k.age === null ? "Your child" : r.k.age >= 18 ? "You" : `Your ${r.k.age}-year-old`;
-    return { label: off ? `${label}, ${pct}% off` : label, age: r.k.age, plan: r.plan.data.name, price: { amount: r.plan.data.price, label: money(r.plan.data.price) }, discount: off ? { amount: off, label: money(off) } : null, amount: { amount: r.plan.data.price - off, label: money(r.plan.data.price - off) } };
+    return {
+      label: off ? `${label}, ${pct}% off` : label,
+      age: r.k.age,
+      plan: r.plan.data.name,
+      batch: r.batch?.data.name ?? "",
+      likely: !r.k.style && !!r.batch,
+      price: { amount: r.plan.data.price, label: money(r.plan.data.price) },
+      discount: off ? { amount: off, label: money(off) } : null,
+      amount: { amount: r.plan.data.price - off, label: money(r.plan.data.price - off) },
+    };
   });
   const total = lines.reduce((t, l) => t + l.amount.amount, 0);
   const reg = w.s.fees.registration * Math.max(1, lines.length);
@@ -796,7 +889,13 @@ export async function payoutsFor(env: Env, month: string): Promise<PayRow[]> {
         extras: { private_lessons: pl, choreo_sessions: cs },
         fees,
         amount,
-        basis_label: basis === "none" ? "Not paid per class" : basis === "share" ? `${share}% of ${money(fees)} in fees${pl + cs ? `, and ${pl + cs} private or choreography ${pl + cs === 1 ? "session" : "sessions"} at ${money(rate)}` : ""}` : `${classes} ${classes === 1 ? "class" : "classes"} at ${money(rate)}`,
+        // Private lessons and choreography sessions are named, not folded into "classes", so the count matches the timetable.
+        basis_label:
+          basis === "none"
+            ? "Not paid per class"
+            : basis === "share"
+              ? `${share}% of ${money(fees)} in fees${pl + cs ? `, and ${andList([pl ? plural(pl, "private lesson") : "", cs ? plural(cs, "choreography session") : ""].filter(Boolean))} at ${money(rate)}` : ""}`
+              : `${andList([`${mine.length} ${mine.length === 1 ? "class" : "classes"}`, pl ? plural(pl, "private lesson") : "", cs ? plural(cs, "choreography session") : ""].filter(Boolean))} at ${money(rate)}`,
         recorded: rec ? { id: rec.id, amount: rec.data.amount, status: rec.data.status, paid_on: rec.data.paid_on } : null,
       };
     });
@@ -817,7 +916,7 @@ export const leftOn = (inv: Rec<Inv>) => (inv.data.status === "draft" || inv.dat
 export function invoiceWords(inv: Rec<Inv>, today: string): string {
   const what = itemWords(inv.data.items?.[0]?.desc ?? "");
   const late = inv.data.due_date < today;
-  return `${money(leftOn(inv))}${what ? ` for ${what}` : ""}, ${late ? "due on" : "due by"} ${formatDate(inv.data.due_date, { noYear: true })}`;
+  return `${money(leftOn(inv))}${what ? ` for ${what}` : ""}, ${late ? "was due on" : "due by"} ${formatDate(inv.data.due_date, { noYear: true })}`;
 }
 
 /** What an invoice is for, in a sentence: "December 2026 (Bollywood kids)", "the exam fee", "the costume for Street medley". */

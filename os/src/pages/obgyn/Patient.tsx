@@ -17,13 +17,13 @@ import type { TabDef } from "../../components/Tabs.tsx";
 import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, KeyValues, Loading, Status, Table } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { ClinicPatientPage, type PatientParts } from "../clinic/Patient.tsx";
-import { GivenDialog, OrderTestDialog, RecordVaccineDialog, ResultDialog, type VaccineDue } from "./LabDialogs.tsx";
+import { GivenDialog, OrderTestDialog, RecordVaccineDialog, ResultDialog, VaccineDueBadge, isLater, type VaccineDue } from "./LabDialogs.tsx";
 import { AdmitDialog } from "./MaternityDialogs.tsx";
 import { BookStepDialog, PregnancyDialog, type StepToBook } from "./PregnancyDialogs.tsx";
 import { LabTable, ScanTable } from "./Pregnancy.tsx";
 import { AddScanDialog, ScanReportDialog } from "./ScanDialogs.tsx";
 import { Timeline } from "./Timeline.tsx";
-import { RiskBadges, StepStatusBadge, TabLabel, WeekBadge, dayDate, shortDate, statusesOf, useAccess, type AdmissionRow, type ConsultNote, type LabRow, type ObgynPatient, type PregnancyData, type Provider, type ScanRow, type Service, type StepView, type Summary, type VaxRow } from "./kit.tsx";
+import { Code, Facts, RiskBadges, StepStatusBadge, TabInView, TabLabel, dayDate, shortDate, statusesOf, useAccess, type AdmissionRow, type ConsultNote, type LabRow, type ObgynPatient, type PregnancyData, type Provider, type ScanRow, type Service, type StepView, type Summary, type VaxRow } from "./kit.tsx";
 import "../clinic/clinic.css";
 import "./obgyn.css";
 
@@ -31,7 +31,13 @@ const ADMISSION_STATUSES = statusesOf("admission");
 
 const PARTS: PatientParts<ObgynPatient> = {
   source: (id) => `/obgyn/patients/${id}`,
-  actions: (d) => <PregnancyAction d={d} />,
+  // TabInView renders nothing: it keeps the chosen tab in sight on a phone, once her record (and so the tabs) is on the page.
+  actions: (d) => (
+    <>
+      <PregnancyAction d={d} />
+      <TabInView />
+    </>
+  ),
   banner: (d) => (d.current ? <PregnancyBanner s={d.current} /> : null),
   tabs: (d): TabDef[] => [
     { id: "pregnancy", label: <TabLabel text="Pregnancy" n={d.pregnancies.length} />, panel: <PregnancyTab d={d} /> },
@@ -87,10 +93,10 @@ function nextLine(n: Summary["next"]): string {
   return ` Next: ${name}, ${when}.`;
 }
 
+/** Her pregnancy in a line, under her name: the week in words (no badge repeating it), the due date and the next step. */
 function PregnancyBanner({ s }: { s: Summary }) {
   return (
     <div className="og-banner">
-      <WeekBadge label={s.week_label} title={s.weeks_text} />
       <p>
         <strong>Pregnant: {s.weeks_text}.</strong> Due {s.edd_label}.{nextLine(s.next)}
       </p>
@@ -114,10 +120,10 @@ function PregnancyTab({ d }: { d: ObgynPatient }) {
       {cur ? (
         <Card
           title={`This pregnancy: ${cur.weeks_text}`}
-          sub={`Due ${cur.edd_label} · ${cur.anc_no}${cur.doctor ? ` · ${cur.doctor}` : ""}`}
+          sub={<Facts items={[`Due ${cur.edd_label}`, <Code key="anc" value={cur.anc_no} label="antenatal number" />, cur.doctor]} />}
           actions={
             <ButtonLink to={`/pregnancies/${cur.id}`} icon="arrowRight" size="small">
-              Open the pregnancy
+              Open her pregnancy
             </ButtonLink>
           }
         >
@@ -254,7 +260,7 @@ function VaccinesTab({ d }: { d: ObgynPatient }) {
               columns={[
                 { key: "v", label: "Vaccine", render: (x) => `${x.vaccine_label}${x.dose ? `, dose ${x.dose}` : ""}` },
                 { key: "when", label: "Due", render: (x) => x.due_label },
-                { key: "status", label: "Status", render: (x) => (x.status === "overdue" ? <Badge tone="bad">Overdue</Badge> : x.status === "booked" ? <Badge tone="info">Booked</Badge> : <Badge tone="warn">Due</Badge>) },
+                { key: "status", label: "Status", render: (x) => <VaccineDueBadge status={x.status} later={isLater(x, boot.today)} /> },
                 ...(a.labsEdit
                   ? [
                       {
@@ -332,7 +338,8 @@ function NotesTab({ d }: { d: ObgynPatient }) {
                   <p className="og-note__date">
                     {dayDate(n.data.date, boot.today)}
                     {doctorOf(n.data.provider_id) ? ` · ${doctorOf(n.data.provider_id)}` : ""}
-                    {n.data.reason ? ` · ${optionLabel(CONSULT_REASONS, n.data.reason)}` : ""}
+                    {/* What she was seen for, unless it's just "Other". */}
+                    {n.data.reason && n.data.reason !== "other" ? ` · ${optionLabel(CONSULT_REASONS, n.data.reason)}` : ""}
                   </p>
                   <h3 className="og-note__title">{n.data.complaint || "Consultation"}</h3>
                 </div>

@@ -120,8 +120,10 @@ function Board({ items, today, searching }: { items: OrderRow[]; today: string; 
 function OrderCard({ o, today }: { o: OrderRow; today: string }) {
   const d = o.data;
   const w = rangeLabel(d);
+  // A ready piece is waiting for the customer: it isn't late.
+  const late = o.late && d.stage !== "ready";
   return (
-    <article className="jw-ocard" data-late={o.late || undefined}>
+    <article className="jw-ocard" data-late={late || undefined}>
       <div className="jw-ocard__top">
         <h3 className="jw-ocard__title">
           <Link to={`/orders/${o.id}`}>{d.title}</Link>
@@ -133,7 +135,7 @@ function OrderCard({ o, today }: { o: OrderRow; today: string }) {
       </p>
       <p className="jw-ocard__what">{[pLabel(d.purity), w].filter(Boolean).join(", ")}</p>
       <div className="jw-ocard__meta">
-        <span className="jw-due" data-late={o.late || undefined}>
+        <span className="jw-due" data-late={late || undefined}>
           {d.stage === "ready" ? "Ready to collect" : dueWords(d.due, today)}
         </span>
         {d.approval === "waiting" && <Badge tone="warn">Waiting for approval</Badge>}
@@ -153,7 +155,7 @@ function List({ items, today }: { items: OrderRow[]; today: string }) {
     { key: "number", label: "Number", render: (o) => <Code value={o.data.number} what="order" plain /> },
     { key: "customer", label: "Customer", render: (o) => o.data.customer_name },
     { key: "stage", label: "Stage", render: (o) => (o.data.status === "cancelled" ? <Status options={ORDER_STATUSES} value="cancelled" /> : <Badge tone={o.data.stage === "ready" ? "good" : o.data.stage === "delivered" ? "neutral" : "brand"}>{o.stage_label}</Badge>) },
-    { key: "due", label: "Due", render: (o) => <span className="jw-due" data-late={o.late || undefined}>{["delivered", "cancelled"].includes(o.data.status) ? o.due_label : dueWords(o.data.due, today)}</span> },
+    { key: "due", label: "Due", render: (o) => <span className="jw-due" data-late={(o.late && o.data.stage !== "ready") || undefined}>{["delivered", "cancelled"].includes(o.data.status) ? o.due_label : dueWords(o.data.due, today, o.data.stage === "ready")}</span> },
     { key: "estimate", label: "Estimate", align: "end", wide: true, render: (o) => <span className="num">{money(o.estimate)}</span> },
     { key: "paid", label: "Paid", align: "end", wide: true, render: (o) => <span className="num">{money(o.paid)}</span> },
     { key: "balance", label: "Left to pay", align: "end", render: (o) => <span className="num">{money(o.balance)}</span> },

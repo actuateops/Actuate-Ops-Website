@@ -127,6 +127,61 @@ describe("OB/GYN OS demo", () => {
     expect((await b.post("/api/obgyn/visits", { pregnancy_id: p.id, bp_sys: 120, bp_dia: 80 })).status).toBe(403);
   });
 
+  it("leaves risk flags, her history, notes and the discharge summary out of what the front desk is sent", async () => {
+    await b.as("frontdesk");
+    // Pallavi is high risk (high blood pressure, 35 or more): the front desk is told neither.
+    const p = (await pregnancies()).find((x) => x.patient_name === "Pallavi Deshmukh")!;
+    expect(p.risk_labels).toEqual([]);
+    expect(p.high_risk).toBe(false);
+    const one = await b.get<{ pregnancy: Rec<{ risks: string[]; risk_note: string; blood_group: string; gravida: number | null }>; summary: Summary }>(`/api/obgyn/pregnancies/${p.id}`);
+    expect(one.json.pregnancy.data).toMatchObject({ risks: [], risk_note: "", blood_group: "", gravida: null });
+    expect(one.json.summary.risk_labels).toEqual([]);
+    const generic = await b.get<Rec<Record<string, unknown>>>(`/api/r/pregnancy/${p.id}`);
+    expect(generic.status, generic.text).toBe(200);
+    for (const k of ["risks", "risk_note", "blood_group", "rh", "gravida", "birth_plan"]) expect(generic.json.data, k).not.toHaveProperty(k);
+    const pt = await b.get<{ current: Summary | null }>(`/api/obgyn/patients/${p.patient_id}`);
+    expect(pt.json.current?.risk_labels).toEqual([]);
+    const today = await b.get<{ pregnancies: { high_risk: number }; diary: { pregnancy: { risk_labels: string[] } | null }[]; due_soon: { risk_labels: string[] }[] }>("/api/obgyn/today");
+    expect(today.json.pregnancies.high_risk).toBe(0);
+    expect(today.json.diary.every((d) => !d.pregnancy?.risk_labels.length)).toBe(true);
+    expect(today.json.due_soon.every((d) => !d.risk_labels.length)).toBe(true);
+    expect((await b.get<{ high_risk: unknown[] }>("/api/obgyn/reports")).json.high_risk).toEqual([]);
+    // Ashwini came in with notes on how she was; her stay is the front desk's, those notes aren't.
+    const adm = (await b.get<{ items: Rec<{ patient_name: string; notes: string; summary: string }>[] }>("/api/obgyn/admissions")).json.items.find((a) => a.data.patient_name === "Ashwini Jadhav")!;
+    expect(adm.data.notes).toBe("");
+    const stay = await b.get<{ admission: Rec<{ notes: string }>; summary: string }>(`/api/obgyn/admissions/${adm.id}`);
+    expect(stay.json.admission.data.notes).toBe("");
+    expect(stay.json.summary).toBe("");
+    expect((await b.get(`/api/obgyn/admissions/${adm.id}/summary`)).status).toBe(403);
+    expect((await b.get<Rec<Record<string, unknown>>>(`/api/r/admission/${adm.id}`)).json.data).not.toHaveProperty("notes");
+    // The nurse reads them all.
+    await b.as("nurse");
+    expect((await pregnancies()).find((x) => x.patient_name === "Pallavi Deshmukh")?.risk_labels.length).toBeGreaterThan(0);
+    expect((await b.get<{ admission: Rec<{ notes: string }>; summary: string }>(`/api/obgyn/admissions/${adm.id}`)).json.admission.data.notes).toMatch(/regular pains/);
+  });
+
+  it("keeps blood pressure flags and abnormal results for the doctor out of the front desk's Needs a person, and its counts", async () => {
+    await b.as("owner");
+    const all = await b.get<{ items: QueueItem[]; open: number; urgent: number }>("/api/queue");
+    const clinical = all.json.items.filter((q) => /^Blood pressure \d+\/\d+ for |^Abnormal result for /.test(q.title));
+    expect(clinical.length).toBeGreaterThanOrEqual(2);
+    await b.as("frontdesk");
+    const desk = await b.get<{ items: QueueItem[]; open: number; urgent: number }>("/api/queue");
+    expect(desk.json.items.some((q) => clinical.some((x) => x.id === q.id))).toBe(false);
+    // Her message about bleeding is still the front desk's to act on.
+    expect(desk.json.items.some((q) => /^Urgent: Priyanka Kale/.test(q.title))).toBe(true);
+    expect(desk.json.open).toBe(all.json.open - clinical.length);
+    const counts = await b.get<{ queue: number; urgent: number }>("/api/counts");
+    expect(counts.json.queue).toBe(desk.json.open);
+    expect(counts.json.urgent).toBe(desk.json.urgent);
+    const today = await b.get<{ queue: { open: number } }>("/api/obgyn/today");
+    expect(today.json.queue.open).toBe(desk.json.open);
+    // Nor can it close one it can't see.
+    expect((await b.post(`/api/queue/${clinical[0]!.id}/done`)).status).toBe(404);
+    await b.as("nurse");
+    expect((await b.get<{ items: QueueItem[] }>("/api/queue")).json.items.filter((q) => clinical.some((x) => x.id === q.id))).toHaveLength(clinical.length);
+  });
+
   it("lets the nurse record vitals, flags blood pressure over the limit for the doctor, and keeps clinical decisions with the doctor", async () => {
     await b.as("nurse");
     const list = await pregnancies();
@@ -262,11 +317,15 @@ describe("OB/GYN OS demo", () => {
     const out = await b.post<{ admission: Rec<{ status: string; summary: string }>; extra_invoice: Rec<{ items: { desc: string }[] }> | null }>(`/api/obgyn/admissions/${adm.json.admission.id}/discharge`, {});
     expect(out.status, out.text).toBe(200);
     expect(out.json.admission.data.status).toBe("discharged");
-    expect(out.json.admission.data.summary).toMatch(/^Discharge summary/);
-    expect(out.json.admission.data.summary).toMatch(/Neha Kulkarni/);
+    // The summary is saved from the template, but it's clinical: the front desk doesn't get it back.
+    expect(out.json.admission.data.summary).toBe("");
     expect(out.json.extra_invoice?.data.items[0]?.desc).toMatch(/^Private room: 1 day$/);
     const after = await b.get<{ counts: { occupied: number } }>("/api/obgyn/beds");
     expect(after.json.counts.occupied).toBe(2);
+    await b.as("doctor");
+    const saved = await b.get<{ summary: string }>(`/api/obgyn/admissions/${adm.json.admission.id}`);
+    expect(saved.json.summary).toMatch(/^Discharge summary/);
+    expect(saved.json.summary).toMatch(/Neha Kulkarni/);
   });
 
   it("records the birth, and the postnatal check follows from it", async () => {
@@ -399,7 +458,9 @@ describe("OB/GYN OS on WhatsApp", () => {
     expect(titles).toMatch(/Urgent: Priyanka Kale \(14\+2 weeks\) wrote about bleeding/);
     expect(titles).toMatch(/Aarti Gaikwad asked about the baby's sex/);
     expect(titles).toMatch(/Komal Shinde asked which week she is/);
-    expect(titles).toMatch(/Farah Shaikh asked about a result marked abnormal/);
+    // Her result's title names the test, never "abnormal": the front desk approves this reply.
+    expect(titles).toMatch(/Farah Shaikh asked about her glucose tolerance test result: for Dr Meera Kulkarni to call her/);
+    expect(titles).not.toMatch(/Farah Shaikh asked about a result marked abnormal/);
     const rutuja = await patient("Rutuja Pawar");
     const appts = await b.get<{ items: Rec<{ treatment_name: string; source: string; start: string }>[] }>(`/api/r/appointment?parent=${rutuja.id}`);
     const nt = appts.json.items.find((a) => a.data.treatment_name === "NT scan" && a.data.source === "whatsapp");

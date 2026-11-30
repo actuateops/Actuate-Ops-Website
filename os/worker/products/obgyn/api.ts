@@ -13,10 +13,11 @@ import { invoiceTotals } from "../../../shared/invoice.ts";
 import { ADMIT_REASONS, DELIVERY_TYPES, INDICATIONS, LAB_STATUSES, PREGNANCY_STATUSES, PROCEDURES, SCAN_TYPES, VACCINE_STATUSES } from "../../../shared/products/obgyn/entities.ts";
 import { datesOf, DECLARATIONS, formFMissing, mentionsFoetalSex, reportDue, SEX_REFUSED, TRIMESTERS, weeksLabel } from "../../../shared/products/obgyn/pregnancy.ts";
 import { createRec, getRec, getSetting, listAll, mustGet, setSetting, updateRec } from "../../db.ts";
-import { can, need, nowOf, todayOf, type AppEnv } from "../../context.ts";
+import { can, need, nowOf, todayOf, type AppEnv, type Ctx } from "../../context.ts";
 import type { Env } from "../../env.ts";
 import { bad, body, HttpError } from "../../http.ts";
 import { basicToday } from "../../today.ts";
+import { openCounts } from "../../queue.ts";
 import { brandOf, businessOf } from "../../settings.ts";
 import { dayAppointments, patientBasics, resources, type Appt, type Treatment } from "../../clinic.ts";
 import { recordPayment, type Inv, type Pay } from "../../billing.ts";
@@ -53,6 +54,32 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const monthOr = (v: string | undefined, fallback: string) => (v && MONTH.test(v) ? v : fallback);
 
+// ---------- Clinical detail, for the roles that may read it ----------
+//
+// The front desk books, bills and admits, so it sees a pregnancy's dates and
+// schedule and a stay's bed, package and deposit, but none of the clinical
+// detail around them: risk flags and their notes, her history and blood
+// group, the birth plan, notes on the outcome, how she came in and the
+// discharge summary. The same rule as the app's (useAccess, src/pages/obgyn/kit.tsx).
+
+const clinicalOk = (c: Ctx) => can(c, "antenatal") || can(c, "clinical");
+
+/** A pregnancy summed up, without its risk flags for a role that may not read them. */
+function bareSummary<T extends { risks: string[]; risk_labels: string[]; high_risk: boolean }>(c: Ctx, s: T): T {
+  return clinicalOk(c) ? s : { ...s, risks: [], risk_labels: [], high_risk: false };
+}
+
+/** A pregnancy's record, without its clinical parts for a role that may not read them. */
+function barePreg(c: Ctx, p: Rec<Preg>): Rec<Preg> {
+  if (clinicalOk(c)) return p;
+  return { ...p, data: { ...p.data, gravida: null, para: null, living: null, abortions: null, blood_group: "", rh: "", risks: [], risk_note: "", birth_plan: "", outcome_note: "" } };
+}
+
+/** A stay in the maternity home, without how she came in and the discharge summary for a role that may not read them. */
+function bareAdmission<T extends Rec<Admission>>(c: Ctx, a: T): T {
+  return clinicalOk(c) ? a : { ...a, data: { ...a.data, notes: "", summary: "" } };
+}
+
 // ---------- Today ----------
 
 /** The clinic's day: the diary, what's overdue in the schedule, due dates within two weeks, the maternity home, flags for the doctor and the Form F report. */
@@ -73,7 +100,8 @@ obgynApi.get("/today", async (c) => {
     can(c, "scans") ? listAll<FormF>(env.DB, "form_f", { from: `${today.slice(0, 7)}-01`, to: today }) : Promise.resolve([] as Rec<FormF>[]),
   ]);
   const live = appts.filter((a) => a.data.status !== "cancelled");
-  const t = await timelines(env, ongoing, s, res);
+  // Risk flags only for the roles that may read them: the diary, the schedule's steps, due dates and the count.
+  const t = (await timelines(env, ongoing, s, res)).map((x) => ({ ...x, summary: bareSummary(c, x.summary) }));
   const byPatient = new Map(t.map((x) => [x.p.data.patient_id, x.summary]));
   const patients = live.length ? await byIds<PatientFull>(env, "patient", live.map((a) => a.data.patient_id)) : [];
   const statuses = entityOf("obgyn", "appointment")?.statuses ?? APPOINTMENT_STATUSES;
@@ -136,6 +164,8 @@ obgynApi.get("/today", async (c) => {
   const lastForms = can(c, "scans") ? await listAll<FormF>(env.DB, "form_f", { from: `${last}-01`, to: lastDayOfMonth(last) }) : [];
   return c.json({
     ...basics,
+    // What's open for this role: readings and results for the doctor aren't the front desk's to count.
+    queue: await openCounts(c),
     appointments: live.length,
     diary,
     counts: {
@@ -206,7 +236,7 @@ obgynApi.get("/pregnancies", async (c) => {
   const status = q.status === "all" ? undefined : [q.status && ["ongoing", "delivered", "ended"].includes(q.status) ? q.status : "ongoing"];
   const list = await listAll<Preg>(c.env.DB, "pregnancy", { status, q: q.q || null, ref: q.doctor || null });
   const t = await timelines(c.env, list);
-  let items = t.map((x) => x.summary);
+  let items = t.map((x) => bareSummary(c, x.summary));
   if (q.risk === "1") items = items.filter((x) => x.high_risk);
   if (["1", "2", "3"].includes(q.trimester ?? "")) items = items.filter((x) => x.trimester === Number(q.trimester));
   if (q.due_within && Number(q.due_within) > 0) items = items.filter((x) => x.days_to_go <= Number(q.due_within));
@@ -244,8 +274,8 @@ obgynApi.get("/pregnancies/:id", async (c) => {
   const who = (id: string) => res.providers.find((x) => x.id === id)?.data.name ?? "";
   const from = d ? addDays(d.lmp, -14) : "0000";
   return c.json({
-    pregnancy: p,
-    summary,
+    pregnancy: barePreg(c, p),
+    summary: bareSummary(c, summary),
     patient: { id: patient.id, code: patient.data.code, name: patient.data.name, phone: patient.data.phone, dob: patient.data.dob, age: ageOn(patient.data.dob, now.date), alert: patient.data.alert, language: patient.data.language },
     dates: d ? { ...d, edd_lmp: p.data.edd_lmp, edd_scan: p.data.edd_scan, edd_label: formatDate(d.edd, { weekday: true }), lmp_label: formatDate(d.lmp), trimester_label: TRIMESTERS[d.trimester], days_to_go: daysBetween(now.date, d.edd) } : null,
     timeline: steps.map((x) => stepView(x, res, now.date)),
@@ -257,7 +287,7 @@ obgynApi.get("/pregnancies/:id", async (c) => {
     }) ?? null,
     labs: labs?.map((l) => ({ ...l, test_label: labLabel(l.data.test), status_label: optionLabel(LAB_STATUSES, l.data.status) })) ?? null,
     vaccines: vaccines?.map((v) => ({ ...v, vaccine_label: vaccineLabel(v.data.vaccine), status_label: optionLabel(VACCINE_STATUSES, v.data.status) })) ?? null,
-    admissions: admissions?.map((a) => ({ ...a, bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason) })) ?? null,
+    admissions: admissions?.map((a) => ({ ...bareAdmission(c, a), bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason) })) ?? null,
     appointments: {
       upcoming: appts.filter((a) => a.data.start >= now.at && ["booked", "confirmed", "arrived", "in_chair"].includes(a.data.status)).map((a) => ({ ...a, doctor: who(a.data.provider_id) })),
       past: appts.filter((a) => a.data.start < now.at && a.data.start.slice(0, 10) >= from).reverse().map((a) => ({ ...a, doctor: who(a.data.provider_id) })),
@@ -657,7 +687,7 @@ obgynApi.get("/admissions", async (c) => {
   const s = await obgynSettings(c.env);
   const status = q.status === "all" ? undefined : [q.status === "discharged" ? "discharged" : "admitted"];
   const items = await listAll<Admission>(c.env.DB, "admission", { status, parent: q.patient_id || null, sort: "-start" });
-  return c.json({ items: items.map((a) => ({ ...a, bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason) })) });
+  return c.json({ items: items.map((a) => ({ ...bareAdmission(c, a), bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason) })) });
 });
 
 /** Admits a patient to a free bed: { patient_id, bed, reason, pregnancy_id?, admitted_at?, doctor_id?, package_id?, deposit?, deposit_mode?, notes? }. A package is billed as a draft invoice; a deposit is taken as a payment on it. */
@@ -673,7 +703,7 @@ obgynApi.post("/admissions", async (c) => {
     invoice = await packageInvoice(env, a, u.id);
     if ((a.data.deposit ?? 0) > 0 && can(c, "billing", "edit")) payment = await recordPayment(env, invoice.id, { amount: a.data.deposit, mode: str(deposit_mode) || "upi", note: "Deposit on admission" }, u.id);
   }
-  return c.json({ admission: await mustGet<Admission>(env.DB, a.id, "admission"), invoice: invoice ? await mustGet<Inv>(env.DB, invoice.id, "invoice") : null, payment }, 201);
+  return c.json({ admission: bareAdmission(c, await mustGet<Admission>(env.DB, a.id, "admission")), invoice: invoice ? await mustGet<Inv>(env.DB, invoice.id, "invoice") : null, payment }, 201);
 });
 
 /** A draft invoice for an admission's package, once. */
@@ -696,7 +726,9 @@ obgynApi.get("/admissions/:id", async (c) => {
   const a = await mustGet<Admission>(env.DB, c.req.param("id"), "admission");
   const [s, invoices] = await Promise.all([obgynSettings(env), can(c, "billing") ? listAll<Inv>(env.DB, "invoice", { ref: a.id }) : Promise.resolve(null)]);
   const payments = invoices ? await byParents<Pay>(env, "payment", invoices.map((i) => i.id)) : null;
-  return c.json({ admission: a, bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason), invoices, payments, summary: a.data.summary || (await dischargeSummary(env, a)) });
+  // The discharge summary is clinical: empty for a role that may not read it.
+  const summary = clinicalOk(c) ? a.data.summary || (await dischargeSummary(env, a)) : "";
+  return c.json({ admission: bareAdmission(c, a), bed_label: bedName(s.beds, a.data.bed), reason_label: optionLabel(ADMIT_REASONS, a.data.reason), invoices, payments, summary });
 });
 
 /** Moves her to another free bed: { bed }. */
@@ -706,7 +738,7 @@ obgynApi.post("/admissions/:id/move", async (c) => {
   const a = await mustGet<Admission>(c.env.DB, c.req.param("id"), "admission");
   if (a.data.status !== "admitted") throw new HttpError(409, "She's been discharged.");
   await checkBed(c.env, str(bed), a.id);
-  return c.json(await updateRec<Admission>(c.env.DB, "admission", a.id, { bed: str(bed) }, { user: u.id }));
+  return c.json(bareAdmission(c, await updateRec<Admission>(c.env.DB, "admission", a.id, { bed: str(bed) }, { user: u.id })));
 });
 
 /** A deposit or part payment on the package: { amount (paise), mode?, reference? }. */
@@ -721,11 +753,19 @@ obgynApi.post("/admissions/:id/deposit", async (c) => {
   return c.json(pay, 201);
 });
 
-/** The discharge summary as the template fills it from her records (for the doctor to edit before discharge). */
+/**
+ * The discharge summary as the template fills it from her records (for the
+ * doctor to edit before discharge). ?at= (her discharge time, while she's
+ * still in) fills it in as it will read when she leaves, not "Not yet
+ * discharged", so a doctor's edited summary doesn't keep that line.
+ */
 obgynApi.get("/admissions/:id/summary", async (c) => {
   need(c, "maternity");
+  if (!clinicalOk(c)) throw new HttpError(403, "The discharge summary is for the doctors and nurses. Discharge her without it, and the doctor completes it.");
   const a = await mustGet<Admission>(c.env.DB, c.req.param("id"), "admission");
-  return c.json({ summary: await dischargeSummary(c.env, a), saved: a.data.summary || null });
+  const at = str(c.req.query("at"));
+  const leaving = a.data.status === "admitted" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) && at >= a.data.admitted_at;
+  return c.json({ summary: await dischargeSummary(c.env, leaving ? { ...a, data: { ...a.data, discharged_at: at } } : a), saved: a.data.summary || null });
 });
 
 /**
@@ -759,7 +799,7 @@ obgynApi.post("/admissions/:id/discharge", async (c) => {
     const name = room.data.name.replace(/\s*\(.*\)\s*$/, "");
     extra = await createRec<Inv>(env.DB, "invoice", { party_entity: "patient", party_id: patient.id, party_name: patient.data.name, party_phone: patient.data.phone, link_id: a.id, date: todayOf(env), items: [{ desc: `${name}: ${nights} ${nights === 1 ? "day" : "days"}`, hsn: "9993", qty: nights, rate: room.data.price, tax: room.data.tax ?? 0 }], discount: 0, status: "draft" }, { user: u.id, today: todayOf(env) });
   }
-  return c.json({ admission: done, extra_invoice: extra, totals: extra ? invoiceTotals(extra.data.items, 0) : null });
+  return c.json({ admission: bareAdmission(c, done), extra_invoice: extra, totals: extra ? invoiceTotals(extra.data.items, 0) : null });
 });
 
 // ---------- A patient's whole record ----------
@@ -781,17 +821,18 @@ obgynApi.get("/patients/:id", async (c) => {
     can(c, "clinical") ? screeningDue(env) : Promise.resolve(null),
   ]);
   const clinical = can(c, "clinical");
+  const ongoing = t.find((x) => x.p.data.status === "ongoing");
   return c.json({
     ...b,
     prescriptions: clinical ? b.prescriptions : [],
     consents: clinical ? b.consents : [],
-    pregnancies: t.map((x) => x.summary),
-    current: t.find((x) => x.p.data.status === "ongoing")?.summary ?? null,
+    pregnancies: t.map((x) => bareSummary(c, x.summary)),
+    current: ongoing ? bareSummary(c, ongoing.summary) : null,
     scans: scans?.map((s) => ({ ...s, type_label: scanLabel(s.data.type) })) ?? null,
     labs: labs?.map((l) => ({ ...l, test_label: labLabel(l.data.test), status_label: optionLabel(LAB_STATUSES, l.data.status) })) ?? null,
     vaccines: vaccines?.map((v) => ({ ...v, vaccine_label: vaccineLabel(v.data.vaccine), status_label: optionLabel(VACCINE_STATUSES, v.data.status) })) ?? null,
     notes,
-    admissions,
+    admissions: admissions?.map((a) => bareAdmission(c, a)) ?? null,
     screening: screening ? ([...screening.due, ...screening.soon].find((r) => r.patient_id === id) ?? null) : null,
   });
 });
@@ -863,6 +904,7 @@ obgynApi.get("/reports", async (c) => {
     collected: payments.reduce((s, p) => s + p.data.amount, 0),
     collections: Object.entries(byDay).map(([day, amount]) => ({ day, amount })),
     admissions: { total: admissions.length, bed_days: bedDays },
-    high_risk: t.map((x) => ({ pregnancy_id: x.p.id, patient_id: x.p.data.patient_id, patient_name: x.p.data.patient_name, week_label: x.summary.week_label, edd: x.summary.edd, edd_label: x.summary.edd_label, risks: x.summary.risks, risk_labels: x.summary.risk_labels, doctor: x.summary.doctor, overdue: x.summary.overdue.length })).sort((a, b) => a.edd.localeCompare(b.edd)),
+    // Which pregnancies are high risk, and why, only for the roles that may read risk flags.
+    high_risk: (clinicalOk(c) ? t : []).map((x) => ({ pregnancy_id: x.p.id, patient_id: x.p.data.patient_id, patient_name: x.p.data.patient_name, week_label: x.summary.week_label, edd: x.summary.edd, edd_label: x.summary.edd_label, risks: x.summary.risks, risk_labels: x.summary.risk_labels, doctor: x.summary.doctor, overdue: x.summary.overdue.length })).sort((a, b) => a.edd.localeCompare(b.edd)),
   });
 });

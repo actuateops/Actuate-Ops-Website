@@ -406,6 +406,15 @@
 .og-labrow .list__end .btn {
   min-inline-size: 7.5rem;
 }
+/* A result a doctor can mark seen: the button goes under the words, so they keep the card's width. */
+.og-labrow[data-act] {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.og-labrow[data-act] .list__end {
+  flex-basis: 100%;
+  padding-inline-start: 44px;
+}
 
 /* ---------- The pregnancy's timeline ---------- */
 
@@ -880,10 +889,17 @@
   border: 0;
   min-inline-size: 0;
 }
+/* "Her pregnancies so far", with room under it before the four boxes' own labels. */
+.og-fieldset > legend {
+  padding: 0;
+  margin-block-end: 8px;
+}
 .og-gpla {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+  /* A label that wraps to two lines doesn't push its box out of line with the others. */
+  align-items: end;
 }
 .og-gpla .field__label {
   font-weight: 560;
@@ -969,7 +985,8 @@
   display: grid;
   gap: 4px;
 }
-.og-todo__list button {
+.og-todo__list button,
+.og-todo__item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -982,6 +999,8 @@
   font: inherit;
   font-weight: 560;
   text-align: start;
+}
+.og-todo__list button {
   cursor: pointer;
 }
 .og-todo__list button:hover {
@@ -1511,9 +1530,13 @@ a.og-bed__patient:hover {
   position: sticky;
   inset-block-start: 16px;
 }
+/* One column: what the form still needs comes first, above section A; the scan and the clinic after the form. */
 @media (max-width: 1100px) {
   .og-form__side {
-    position: static;
+    display: contents;
+  }
+  .og-form__needs {
+    order: -1;
   }
 }
 
@@ -1658,4 +1681,89 @@ a.og-bed__patient:hover {
   gap: 10px;
   color: #111827;
   font-size: 16px;
+}
+
+/* ---------- Narrow screens and small fixes ---------- */
+
+/*
+ * Tables in og-list: on a phone each row is a stack of label and value, so
+ * a value that is itself a stack (her week and trimester, the next step and
+ * its weeks) sits at the end like the rest, and a cell with nothing in it
+ * (a test with no next step) leaves no empty label behind.
+ */
+@media (max-width: 700px) {
+  .og-list .table td:not(:first-child) .dn-cellstack {
+    justify-items: end;
+    text-align: end;
+  }
+  .og-list .table td:not(:first-child) .og-ff {
+    justify-content: flex-end;
+  }
+  .og-list .table td:has(> .table__cell:empty) {
+    display: none;
+  }
+}
+
+/* An admission on a narrow screen: her bed, package and deposit first, the long summary after them. */
+@media (max-width: 1150px) {
+  .og-preg--facts-first > .og-stack {
+    order: -1;
+  }
+}
+
+/* Her patient page: the buttons wrap under her name, so her alert and pregnancy sit a little further below them. */
+.page-head:has(> .og-banner) > .page-head__row {
+  margin-block-end: 6px;
+}
+
+/* Her week on a phone: the ring beside the first fact, not floating halfway down, and the trimesters in a word each. */
+@media (max-width: 760px) {
+  .og-dates {
+    align-items: start;
+  }
+  .og-terms__more {
+    display: none;
+  }
+}
+
+/* "More details" that wraps on a phone reads from the left, by its chevron. */
+.og-more .more__toggle {
+  align-items: flex-start;
+  text-align: start;
+}
+.og-more .more__toggle .icon {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+/* A scan's report file: the app's button in front of the browser's file box. */
+.og-file {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.og-file__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+/* Settings, Clinic: the sections sit in the settings page's own layout; the opening hours have room for "10:00 AM" beside the clock icon. */
+.og-clinictab {
+  display: contents;
+}
+.og-clinictab .hours__range input {
+  inline-size: 136px !important;
+}
+/* On a phone two times and the remove button fill the card's 320px exactly: a little less padding keeps "10:00 AM" whole without widening it. */
+@media (max-width: 700px) {
+  .og-clinictab .hours__range input {
+    inline-size: 122px !important;
+    padding-inline: 8px;
+  }
 }

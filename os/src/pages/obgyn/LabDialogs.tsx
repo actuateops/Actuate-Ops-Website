@@ -13,7 +13,7 @@ import { useBoot } from "../../app/boot.tsx";
 import { Dialog } from "../../components/Dialog.tsx";
 import { Field, RefPicker, Select } from "../../components/fields.tsx";
 import { useToast } from "../../components/Toast.tsx";
-import { Button, KeyValues } from "../../components/ui.tsx";
+import { Badge, Button, KeyValues } from "../../components/ui.tsx";
 import { firstName, numOrNull, useAccess, type Lab, type LabRow, type Vax } from "./kit.tsx";
 
 const errorOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
@@ -135,7 +135,7 @@ function ResultForm({ lab, onClose }: { lab: LabRow; onClose: () => void }) {
       <KeyValues
         items={[
           ["Ordered", formatDate(l.date, { weekday: true, noYear: l.date.slice(0, 4) === boot.today.slice(0, 4) })],
-          ["Sample taken", l.sample_on ? formatDate(l.sample_on, { noYear: true }) : null],
+          ["Sample taken", l.sample_on ? formatDate(l.sample_on, { weekday: true, noYear: l.sample_on.slice(0, 4) === boot.today.slice(0, 4) }) : null],
           ["Lab", l.lab || null],
         ]}
       />
@@ -197,6 +197,8 @@ export function LabActions({ lab, onResult }: { lab: LabRow; onResult: (l: LabRo
     }
   };
   if (!a.labsEdit) return null;
+  // Seen by the doctor: nothing left to do, so no empty slots (a phone's stacked row then has no "Next step" line).
+  if (s === "reviewed") return null;
   return (
     <div className="dn-acts og-acts">
       <span className="dn-acts__main">
@@ -244,6 +246,31 @@ export interface VaccineDue {
   due_label: string;
   week_label?: string;
   booked?: { start: string } | null;
+}
+
+/** A dose recorded for a day still to come (the second HPV dose, six months on): coming up, not due yet. */
+export const isLater = (v: VaccineDue, today: string) => v.source === "dose" && !!v.due_by && v.due_by > today;
+
+/** A due vaccine's status, with a dot like every other status: overdue, booked, due, or later (its day hasn't come). */
+export function VaccineDueBadge({ status, later }: { status: string; later?: boolean }) {
+  if (status === "overdue")
+    return (
+      <Badge tone="bad" dot>
+        Overdue
+      </Badge>
+    );
+  if (status === "booked")
+    return (
+      <Badge tone="info" dot>
+        Booked
+      </Badge>
+    );
+  if (later) return <Badge>Later</Badge>;
+  return (
+    <Badge tone="warn" dot>
+      Due
+    </Badge>
+  );
 }
 
 export function GivenDialog({ due, onClose }: { due: VaccineDue | null; onClose: () => void }) {

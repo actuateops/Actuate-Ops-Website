@@ -9,7 +9,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
 import { entitiesIn, entity } from "../../../shared/entities.ts";
 import { optionLabel } from "../../../shared/schema.ts";
-import { formatDate, formatMonth } from "../../../shared/dates.ts";
+import { addDays, formatDate, formatMonth } from "../../../shared/dates.ts";
 import { money, moneyShort, num } from "../../../shared/format.ts";
 import { get, post } from "../../lib/api.ts";
 import { useAction, useApi } from "../../lib/data.ts";
@@ -46,12 +46,13 @@ interface Point {
 }
 
 /** Months when there's history to show; weeks when there's only a little. Empty lead-in is left out. */
-function chartPoints(s: Summary): { points: Point[]; by: "month" | "week" } {
+/** The latest point is usually the week or month still running: say so, so a low figure doesn't read as a fall. */
+function chartPoints(s: Summary, today: string): { points: Point[]; by: "month" | "week" } {
   const has = (x: { billed: number; collected: number; spent: number }) => x.billed > 0 || x.collected > 0 || x.spent > 0;
   const trim = <T extends { billed: number; collected: number; spent: number }>(xs: T[]) => xs.slice(Math.max(0, Math.min(xs.findIndex(has), xs.length - 2)));
   if (s.months.filter(has).length >= 4)
-    return { by: "month", points: trim(s.months).map((m) => ({ key: m.month, label: formatMonth(m.month).slice(0, 3), long: formatMonth(m.month), billed: m.billed, collected: m.collected, spent: m.spent })) };
-  return { by: "week", points: trim(s.weeks).map((w) => ({ key: w.week, label: formatDate(w.week, { noYear: true }), long: `Week of ${formatDate(w.week)}`, billed: w.billed, collected: w.collected, spent: w.spent })) };
+    return { by: "month", points: trim(s.months).map((m) => ({ key: m.month, label: formatMonth(m.month).slice(0, 3), long: m.month === today.slice(0, 7) ? "This month so far" : formatMonth(m.month), billed: m.billed, collected: m.collected, spent: m.spent })) };
+  return { by: "week", points: trim(s.weeks).map((w) => ({ key: w.week, label: formatDate(w.week, { noYear: true }), long: w.week <= today && today <= addDays(w.week, 6) ? "This week so far" : `Week of ${formatDate(w.week)}`, billed: w.billed, collected: w.collected, spent: w.spent })) };
 }
 
 /** The kind of record invoices are for on this install (patients, clients...), or null when a name is typed. */
@@ -115,7 +116,7 @@ export function Billing() {
           <div className="grid-3">
             <Card>
               {(() => {
-                const c = chartPoints(s.data!);
+                const c = chartPoints(s.data!, boot.today);
                 return (
                   <LineChart
                     title="Billed and collected"

@@ -231,7 +231,7 @@ function PregnancyForm({ patient, existing, onClose }: { patient?: { id: string;
           </p>
         </div>
         <Field label="About the risks" id={id("riskNote")} error={err.errors.risk_note} wide>
-          <input id={id("riskNote")} value={riskNote} maxLength={300} placeholder="For example: caesarean in 2023, sugar watched closely" onChange={(ev) => setRiskNote(ev.target.value)} />
+          <input id={id("riskNote")} value={riskNote} maxLength={300} placeholder="For example: caesarean in 2023" onChange={(ev) => setRiskNote(ev.target.value)} />
         </Field>
         <Field label="Her doctor" id={id("doctor")} error={err.errors.doctor_id} hint={existing ? undefined : "Leave it, and the clinic's obstetrician is chosen."}>
           <select id={id("doctor")} value={doctorId} onChange={(ev) => setDoctorId(ev.target.value)}>
@@ -243,7 +243,7 @@ function PregnancyForm({ patient, existing, onClose }: { patient?: { id: string;
             ))}
           </select>
         </Field>
-        <div className="field" data-wide>
+        <div className="field og-more" data-wide>
           <More label="More details (birth plan, week-by-week notes)" open={!!(e?.birth_plan || e?.weekly) || !!err.errors.birth_plan}>
             <div className="form-grid">
               <Field label="Birth plan" id={id("plan")} error={err.errors.birth_plan} wide>
@@ -375,13 +375,17 @@ function VisitForm({ pregnancy, existing, limit, onClose }: { pregnancy: VisitTa
     >
       <p className="og-lead">
         {week ? (
-          <>
-            {pregnancy.patient_name}, <strong>{week} weeks</strong> on {f.date === boot.today ? "today" : formatDate(f.date, { weekday: true, noYear: true })}.
-          </>
-        ) : (
-          pregnancy.patient_name
-        )}{" "}
-        Fill in what was checked; leave the rest empty.
+          f.date === boot.today ? (
+            <>
+              {first} is <strong>{week} weeks</strong> today.
+            </>
+          ) : (
+            <>
+              {first} was <strong>{week} weeks</strong> on {formatDate(f.date, { weekday: true, noYear: true })}.
+            </>
+          )
+        ) : null}{" "}
+        Fill in what was checked and leave the rest empty.
       </p>
       <div className="form-grid">
         <Field label="Date of the visit" id={id("date")} error={err.errors.date}>
@@ -424,7 +428,7 @@ function VisitForm({ pregnancy, existing, limit, onClose }: { pregnancy: VisitTa
           </div>
         </div>
         {numberField("fundal", "Fundal height", "fundal_height", "cm")}
-        {numberField("fhr", "Baby's heartbeat", "fhr", "a minute")}
+        {numberField("fhr", "Baby's heartbeat", "fhr", "bpm")}
         <Field label="Urine protein" id={id("protein")}>
           <Select id={id("protein")} value={f.protein} options={URINE} onChange={set("protein")} placeholder="Not checked" />
         </Field>
@@ -434,7 +438,7 @@ function VisitForm({ pregnancy, existing, limit, onClose }: { pregnancy: VisitTa
         <Field label="Notes" id={id("notes")} error={err.errors.notes} wide>
           <textarea id={id("notes")} rows={3} value={f.notes} maxLength={8000} placeholder="How she's feeling, the baby's movements, advice given" onChange={(ev) => set("notes")(ev.target.value)} />
         </Field>
-        <div className="field" data-wide>
+        <div className="field og-more" data-wide>
           <More label="More details (presentation, urine sugar, next visit, seen by)" open={!!(v?.presentation || v?.urine_sugar || v?.next_visit)}>
             <div className="form-grid">
               <Field label="Presentation" id={id("presentation")}>
@@ -684,7 +688,7 @@ function BookStep({ step, patient, doctorId, onClose }: { step: StepToBook; pati
             Chosen: <strong>{formatDate(chosen.start.slice(0, 10), { weekday: true, noYear: true })} at {formatTime(chosen.start)}</strong> with {nameOf(chosen.provider_id)}
           </>
         ) : (
-          <span className="muted">Pick one of the free times above.</span>
+          <span className="muted">Choose a free time, then book it.</span>
         )}
       </p>
       {late && <Note tone="warn">That's after this step's weeks end, on {formatDate(step.window.to, { weekday: true, noYear: true })}. Book it anyway if the doctor agrees.</Note>}

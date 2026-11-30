@@ -73,10 +73,12 @@ export function Consultations() {
           <strong>{week === 0 ? "This week" : week === 1 ? "Next week" : week === -1 ? "Last week" : "Week"}</strong> {formatDate(from, { noYear: true })} to {formatDate(to, { noYear: from.slice(0, 4) === boot.today.slice(0, 4) })}
           {q.data ? ` · ${plural(items.filter((x) => x.data.status !== "cancelled").length, "consultation")}` : ""}
         </p>
-        <span className="jw-row">
+        <span className="jw-weekbar__back">
           <Button size="small" variant="quiet" disabled={week === 0} onClick={() => setWeek(0)}>
             Back to this week
           </Button>
+        </span>
+        <span className="jw-weekbar__next">
           <Button size="small" onClick={() => setWeek(week + 1)}>
             Next week
             <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

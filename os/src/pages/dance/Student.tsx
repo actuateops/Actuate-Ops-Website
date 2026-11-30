@@ -17,7 +17,7 @@ import { RecordDialog } from "../../components/RecordDialog.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, ButtonLink, Card, CopyButton, Empty, ErrorNote, KeyValues, Loading, Note, PageHead, Status, Table, type Column } from "../../components/ui.tsx";
-import { ageLabel, Confirm, dayWord, labelOf, lower1, pct, placesWords, shortDate, statusesOf, timeRange, type BatchLite, type Enrol, type Exam, type InvoiceRow, type Note as PracticeNote, type Session, type Student, type Trial } from "./common.tsx";
+import { ageLabel, Confirm, dayWord, labelOf, lower1, pct, placesWords, shortDate, statusesOf, timeRange, useLookups, type BatchLite, type Enrol, type Exam, type InvoiceRow, type Lookups, type Note as PracticeNote, type Session, type Student, type Trial } from "./common.tsx";
 import { AbsenceDialog, EnrolDialog, MakeupDialog, NoteDialog } from "./StudentDialogs.tsx";
 
 interface StudentView {
@@ -323,6 +323,7 @@ function AttendanceCard({ v, today }: { v: StudentView; today: string }) {
 function MakeupsCard({ v, today }: { v: StudentView; today: string }) {
   const can = useCan();
   const toast = useToast();
+  const lookups = useLookups();
   const cancel = useAction((id: string) => del(`/dance/makeups/${id}`));
   const [busy, setBusy] = useState<string | null>(null);
   return (
@@ -376,10 +377,17 @@ function MakeupsCard({ v, today }: { v: StudentView; today: string }) {
           ))}
         </ul>
       ) : (
-        <p className="muted dn-emptyline">No missed classes to make up. An absence (with or without notice) earns one, to use in another batch of the same style and level.</p>
+        <p className="muted dn-emptyline">No missed classes to make up. {makeupRule(lookups.data?.makeup)}</p>
       )}
     </Card>
   );
+}
+
+/** The studio's make-up rule in a sentence, from Settings. */
+function makeupRule(m: Lookups["makeup"] | undefined): string {
+  if (!m) return "";
+  if (!m.enabled) return "Make-up classes are switched off in Settings.";
+  return `${m.absent_earns ? "A missed class" : "A class missed with notice"} can be made up in another batch of the same style and level ${m.window === "30_days" ? "within 30 days" : "in the same month"}, if there's one they can join.`;
 }
 
 function NotesCard({ v, today, onAdd }: { v: StudentView; today: string; onAdd?: () => void }) {
@@ -427,7 +435,7 @@ function FeesCard({ v, today }: { v: StudentView; today: string }) {
       label: "Invoice",
       render: (i) => (
         <span className="dn-numcode">
-          <Link to={`/billing/${i.id}`} className="table__link">
+          <Link to={`/billing/${i.id}`} className="dn-numcode__link">
             {i.number || "Draft"}
           </Link>
           {i.number && <CopyButton value={i.number} label={`Copy ${i.number}`} />}
@@ -435,7 +443,7 @@ function FeesCard({ v, today }: { v: StudentView; today: string }) {
       ),
     },
     { key: "label", label: "For", render: (i) => i.label, wide: true },
-    { key: "date", label: "Date", render: (i) => shortDate(i.date, today) },
+    { key: "date", label: "Date", render: (i) => <span className="dn-nowrap">{shortDate(i.date, today)}</span> },
     { key: "total", label: "Amount", align: "end", render: (i) => <span className="num">{money(i.total)}</span> },
     { key: "due", label: "Still to pay", align: "end", render: (i) => (i.due ? <span className="num dn-due-amt">{money(i.due)}</span> : <span className="muted">Nothing</span>) },
     { key: "status", label: "Status", render: (i) => <Status options={statusesOf("invoice")} value={i.status} /> },

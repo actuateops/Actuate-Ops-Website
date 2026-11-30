@@ -126,7 +126,7 @@ export function Exams() {
     <>
       <PageHead
         title="Exams"
-        sub="Grade exam entries for classical styles: who's entered, when and where, the fee and the result."
+        sub={`Grade exam entries for classical styles: who's entered, when and where, ${fees ? "the fee and " : ""}the result.`}
         actions={
           enter && (
             <Button variant="primary" icon="plus" onClick={() => setOpen({ id: null })}>

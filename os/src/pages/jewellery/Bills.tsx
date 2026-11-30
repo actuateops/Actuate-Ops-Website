@@ -19,7 +19,7 @@ import { ConfirmDialog, Dialog } from "../../components/Dialog.tsx";
 import { EntityList } from "../../components/EntityList.tsx";
 import { Field, MoneyInput, RefPicker, Select } from "../../components/fields.tsx";
 import { useToast } from "../../components/Toast.tsx";
-import { Button, ButtonLink, Card, Empty, ErrorNote, Explained, Loading, Note, PageHead, SearchBox, Status, Table, type Column } from "../../components/ui.tsx";
+import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, Explained, Loading, Note, PageHead, SearchBox, Status, Table, type Column } from "../../components/ui.tsx";
 import { entity } from "../../../shared/entities.ts";
 import { PieceImage } from "./art.tsx";
 import { CalcFields, CalcResult, priceBody, usePrice, type CalcInput } from "./calc.tsx";
@@ -353,6 +353,9 @@ function Bill({ v }: { v: BillView }) {
   const remove = useAction(() => del(`/r/invoice/${inv.id}`));
   const draft = d.status === "draft";
   const open = d.status === "issued" || d.status === "part_paid";
+  // Paid in full: no more cash can come in, so the cash check only says what was taken.
+  const settled = d.status === "paid";
+  const printWhy = useId();
   const orderId = v.lines.find((l) => l.order_id)?.order_id || "";
   const orderBill = draft && !!orderId;
   const edit = can("billing", "edit");
@@ -398,6 +401,12 @@ function Bill({ v }: { v: BillView }) {
                 <Button icon="bank" onClick={() => setDialog("plan")}>
                   Redeem a savings plan
                 </Button>
+              )}
+              {/* Nothing left to do on it: printing or sending it is the main action, explained in its card below. */}
+              {!draft && !open && (
+                <ButtonLink to={`/billing/${inv.id}`} icon="print" describedBy={printWhy}>
+                  Open the invoice
+                </ButtonLink>
               )}
             </>
           )
@@ -484,20 +493,26 @@ function Bill({ v }: { v: BillView }) {
                   </Button>
                 )}
               </li>
-              <li data-tone={v.checks.cash.left > 0 ? "neutral" : "warn"}>
+              <li data-tone={settled || v.checks.cash.left > 0 ? "neutral" : "warn"}>
                 <strong>Cash</strong>
-                <span>{v.checks.cash.text}</span>
+                <span>{settled ? (v.checks.cash.so_far ? `${money(v.checks.cash.so_far)} of it was paid in cash, within the ${moneyShort(v.checks.cash.limit)} limit.` : "None of it was paid in cash.") : v.checks.cash.text}</span>
               </li>
             </ul>
           </Card>
           <Card title="Print, send or share">
-            <Explained why="Opens the invoice itself: print it or save a PDF, send it on WhatsApp with its UPI link, or cancel it if it was issued by mistake.">
-              {(db) => (
-                <ButtonLink to={`/billing/${inv.id}`} icon="print" describedBy={db}>
-                  Open the invoice
-                </ButtonLink>
-              )}
-            </Explained>
+            {!draft && !open && edit ? (
+              <p id={printWhy} className="explained__why">
+                {d.status === "cancelled" ? "Open the invoice, at the top of the page, to see the cancelled invoice or print it for your records." : "Open the invoice, at the top of the page, to print it or save a PDF, send it on WhatsApp, or cancel it if it was issued by mistake."}
+              </p>
+            ) : (
+              <Explained why="Opens the invoice itself: print it or save a PDF, send it on WhatsApp with its UPI link, or cancel it if it was issued by mistake.">
+                {(db) => (
+                  <ButtonLink to={`/billing/${inv.id}`} icon="print" describedBy={db}>
+                    Open the invoice
+                  </ButtonLink>
+                )}
+              </Explained>
+            )}
             {d.party_id && (
               <p className="small jw-gap-top">
                 <Link to={`/customers/${d.party_id}`}>Open {d.party_name}'s record</Link>
@@ -866,12 +881,19 @@ interface Sale {
 export function JewellerySoldTab() {
   const boot = useBoot();
   const can = useCan();
+  // Drafts (a custom order's bill holds its advances until delivery) and
+  // cancelled bills aren't sales yet, so each row says which its bill is.
+  const unsold = useList<Inv>("invoice", { status: "draft,cancelled", limit: 500 }, can("billing"));
+  const billState = new Map((unsold.data?.items ?? []).map((b) => [b.id, b.data.status]));
+  // Billing itself already says when the role can't open it.
+  if (!can("billing")) return null;
   const columns: Column<Rec<Sale>>[] = [
     { key: "desc", label: "Item", render: (r) => r.data.desc },
-    { key: "date", label: "Date", render: (r) => dayLabel(r.data.date, boot.today) },
+    { key: "date", label: "Date", render: (r) => <span className="nowrap">{dayLabel(r.data.date, boot.today)}</span> },
     { key: "customer", label: "Customer", render: (r) => r.data.customer_name },
     { key: "source", label: "From", wide: true, render: (r) => labelOf(SALE_SOURCES, r.data.source) },
     { key: "metal", label: "Metal", wide: true, render: (r) => [pLabel(r.data.purity), r.data.net ? g3(r.data.net) : ""].filter(Boolean).join(", ") },
+    { key: "bill", label: "Bill", render: (r) => (unsold.data ? billState.get(r.parent_id ?? "") === "draft" ? <Badge>Draft</Badge> : billState.get(r.parent_id ?? "") === "cancelled" ? <Badge tone="bad">Cancelled</Badge> : <Badge tone="good">Issued</Badge> : null) },
     { key: "value", label: "Before GST", align: "end", render: (r) => <span className="num">{money(r.data.value)}</span> },
   ];
   return (
@@ -887,6 +909,7 @@ export function JewellerySoldTab() {
           </Explained>
         </section>
       )}
+      <p className="muted small">Every piece on a jewellery bill, newest first. A draft, like a custom order's bill that holds its advances until delivery, counts as sold in Reports once it's issued.</p>
       <EntityList<Sale>
         entity="sale"
         columns={columns}

@@ -24,6 +24,13 @@ export interface ClinicWords {
   isIn: string;
   /** After a length of time: "45 min in the chair", "45 min with the doctor". */
   inRoom: string;
+  /**
+   * False for a product that doesn't use the core's check-up recalls (a
+   * patient's "Recall due", set from a service's recall months when a visit
+   * is done): the patients list and a patient's page then leave it out.
+   * OB/GYN OS sends its own screening recalls. Without it, Dental's: shown.
+   */
+  checkupRecalls?: boolean;
   /** Sentences in the clinic's pages that need more than a word changed. Without them, Dental's (src/pages/clinic/kit.tsx). */
   text?: Partial<ClinicText>;
 }

@@ -47,8 +47,9 @@ const BED_KINDS: Option[] = [
 
 export function ObgynClinicTab({ d }: { d: SettingsData }) {
   const s = d.obgyn as ObgynSettings;
+  // og-clinictab makes no box of its own (obgyn.css); it only lets OB/GYN's styles reach the core's sections, such as wider opening-hours times.
   return (
-    <>
+    <div className="og-clinictab">
       <ClinicTab d={d} />
       <ScheduleSection initial={s.schedule} />
       <LimitsSection bp={s.bp} months={s.screening_months} />
@@ -57,7 +58,7 @@ export function ObgynClinicTab({ d }: { d: SettingsData }) {
       <PcpndtSection initial={s.pcpndt} />
       <DoctorsSection initial={s.doctors} />
       <DischargeSection initial={s.discharge} />
-    </>
+    </div>
   );
 }
 

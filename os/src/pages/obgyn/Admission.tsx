@@ -1,7 +1,9 @@
 // One admission to the maternity home: the main actions at the top
 // (discharge, move beds, take a deposit, record the birth), the discharge
 // summary as the clinic's template fills it in (printable, and a doctor can
-// change it), her bed, package and deposit, and the bills.
+// change it), her bed, package and deposit, and the bills. The summary and
+// the notes on how she came in are clinical, so the front desk, who admits,
+// moves beds and takes deposits, doesn't see them.
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,7 +15,7 @@ import { useApi, useList } from "../../lib/data.ts";
 import { useBoot } from "../../app/boot.tsx";
 import { BrandMark } from "../../app/Layout.tsx";
 import { useToast } from "../../components/Toast.tsx";
-import { Badge, Button, Card, ErrorNote, KeyValues, Loading, PageHead, Status } from "../../components/ui.tsx";
+import { Badge, Button, Card, ErrorNote, Explained, KeyValues, Loading, PageHead, Status } from "../../components/ui.tsx";
 import { DepositDialog, DischargeDialog, MoveBedDialog, useSaveSummary } from "./MaternityDialogs.tsx";
 import { OutcomeDialog } from "./PregnancyDialogs.tsx";
 import { Code, Facts, firstName, shortDate, statusesOf, useAccess, type Admission, type Invoice, type Preg, type Provider, type Service } from "./kit.tsx";
@@ -68,6 +70,25 @@ export function AdmissionPage() {
   const canBirth = a.pregnancyEdit && p?.status === "ongoing" && (x.reason === "delivery" || x.reason === "caesarean");
   const when = (at: string) => `${formatDate(at.slice(0, 10), { weekday: true, noYear: at.slice(0, 4) === boot.today.slice(0, 4) })} at ${formatTime(at)}`;
 
+  const admissionCard = (
+    <Card title="Admission">
+      <KeyValues
+        items={[
+          ["IP no.", <Code key="ip" value={x.ip_no} label="IP number" />],
+          ["Bed", d.bed_label],
+          ["Reason", d.reason_label],
+          ["Admitted", when(x.admitted_at)],
+          ["Discharged", x.discharged_at ? when(x.discharged_at) : inNow ? "Still in" : null],
+          ["Doctor", doctor || "Her own doctor"],
+          ["Package", pkg ? `${pkg.data.name}, ${money(pkg.data.price)}` : "None"],
+          ["Deposit taken", x.deposit ? money(x.deposit) : "None yet"],
+          // How she came in is clinical: not for the front desk.
+          ["Notes", a.clinical ? x.notes || null : null],
+        ]}
+      />
+    </Card>
+  );
+
   return (
     <>
       <PageHead
@@ -119,24 +140,15 @@ export function AdmissionPage() {
         }
       />
 
-      <div className="og-preg">
-        <SummaryCard d={d} canEdit={a.notesEdit && !inNow} />
+      {/*
+        The discharge summary is clinical (her condition, medicines, advice): only roles that read
+        consultations see it, as the main column, with the admission's facts beside it (first, on a
+        narrow screen). For the front desk the admission itself is the main column.
+      */}
+      <div className={a.notes ? "og-preg og-preg--facts-first" : "og-preg"}>
+        {a.notes ? <SummaryCard d={d} canEdit={a.notesEdit && !inNow} /> : admissionCard}
         <div className="og-stack">
-          <Card title="Admission">
-            <KeyValues
-              items={[
-                ["IP no.", <Code key="ip" value={x.ip_no} label="IP number" />],
-                ["Bed", d.bed_label],
-                ["Reason", d.reason_label],
-                ["Admitted", when(x.admitted_at)],
-                ["Discharged", x.discharged_at ? when(x.discharged_at) : inNow ? "Still in" : null],
-                ["Doctor", doctor || "Her own doctor"],
-                ["Package", pkg ? `${pkg.data.name}, ${money(pkg.data.price)}` : "None"],
-                ["Deposit taken", x.deposit ? money(x.deposit) : "None yet"],
-                ["Notes", x.notes || null],
-              ]}
-            />
-          </Card>
+          {a.notes && admissionCard}
           {p && preg.data && (
             <Card title="Her pregnancy">
               <KeyValues
@@ -147,7 +159,7 @@ export function AdmissionPage() {
                 ]}
               />
               <Link to={`/pregnancies/${preg.data.id}`} className="og-cardlink">
-                Open the pregnancy
+                Open her pregnancy
               </Link>
             </Card>
           )}
@@ -225,16 +237,12 @@ function SummaryCard({ d, canEdit }: { d: AdmissionData; canEdit: boolean }) {
       title="Discharge summary"
       sub={inNow ? "As the clinic's template fills it in now. The doctor completes it when she's discharged." : "As saved when she was discharged."}
       actions={
-        <>
-          {canEdit && !editing && (
-            <Button size="small" variant="quiet" icon="edit" onClick={() => setEditing(true)}>
-              Change the summary
-            </Button>
-          )}
-          <Button size="small" icon="print" onClick={() => window.print()}>
-            Print the summary
+        canEdit &&
+        !editing && (
+          <Button size="small" variant="quiet" icon="edit" onClick={() => setEditing(true)}>
+            Change the summary
           </Button>
-        </>
+        )
       }
     >
       {editing ? (
@@ -263,7 +271,16 @@ function SummaryCard({ d, canEdit }: { d: AdmissionData; canEdit: boolean }) {
           </div>
         </form>
       ) : (
-        <pre className="og-summary">{d.summary}</pre>
+        <div className="og-stack">
+          <Explained why={inNow ? "Prints just this summary, under the clinic's name, as it reads now. Print it again once she's discharged." : "Prints just this summary, under the clinic's name, for her to take home or for her records."}>
+            {(db) => (
+              <Button size="small" icon="print" aria-describedby={db} onClick={() => window.print()}>
+                Print the summary
+              </Button>
+            )}
+          </Explained>
+          <pre className="og-summary">{d.summary}</pre>
+        </div>
       )}
       {/* What prints: the summary as the clinic's template lays it out (it carries the clinic's name and address). */}
       {createPortal(

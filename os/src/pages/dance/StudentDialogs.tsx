@@ -166,6 +166,8 @@ interface Excused {
   attendance: { id: string; data: { batch_name: string; date: string; credit_until: string } };
   session: Session;
   options: Session[];
+  /** Null when it can be made up (perhaps once a place frees up), or why it can't. */
+  why: "off" | "not_earned" | "too_late" | "limit" | "no_class" | null;
 }
 
 export function AbsenceDialog({ open, onClose, student }: { open: boolean; onClose: () => void; student: { id: string; name: string; batches: BatchLite[] } }) {
@@ -185,11 +187,12 @@ function AbsenceForm({ onClose, student }: { onClose: () => void; student: { id:
   const f = (k: string) => `${base}-${k}`;
   if (done) {
     const credit = done.attendance.data.credit_until;
+    const by = credit ? formatDate(credit, { weekday: true, noYear: true }) : "";
     return (
       <Dialog open onClose={onClose} title={`${student.name} will miss ${done.session.batch}`} size="medium">
         <div className="dialog__body">
           <Note tone="good">
-            Marked excused for {done.session.batch}, {lower1(dayWord(done.session.date, today))} at {formatTime(done.session.start)}.{credit ? (credit <= done.session.date ? ` The time to make it up ends ${lower1(dayWord(credit, today))}, so there's no later class for it.` : ` It can be made up by ${formatDate(credit, { weekday: true, noYear: true })}.`) : ""}
+            Marked excused for {done.session.batch}, {lower1(dayWord(done.session.date, today))} at {formatTime(done.session.start)}.{credit && !done.why ? ` It can be made up by ${by}.` : ""}
           </Note>
           {done.options.length ? (
             <>
@@ -213,11 +216,15 @@ function AbsenceForm({ onClose, student }: { onClose: () => void; student: { id:
               <p className="muted small">Make-ups are in another batch of the same style and level, with a free place, before the time to make it up runs out.</p>
             </>
           ) : (
-            !credit ? (
-              <p className="muted">This absence doesn't earn a make-up under the studio's rule.</p>
-            ) : (
-              credit > done.session.date && <p className="muted">No class of the same style and level, for their age, has a free place before {formatDate(credit, { noYear: true })} yet. Book one later from their page if a place comes up.</p>
-            )
+            <p className="muted">
+              {!credit || done.why === "off" || done.why === "not_earned"
+                ? "This absence doesn't earn a make-up under the studio's rule."
+                : done.why === "limit"
+                  ? "They've had this month's make-up classes already, so this one can't be made up."
+                  : done.why
+                    ? `There's no other class of the same style and level they can join by ${by}, so this one can't be made up.`
+                    : `Every class it could be made up in by ${by} is full for now. Book one later from their page if a place comes up.`}
+            </p>
           )}
           {error && (
             <p className="form-error" role="alert">
@@ -251,7 +258,7 @@ function AbsenceForm({ onClose, student }: { onClose: () => void; student: { id:
     );
   }
   return (
-    <Dialog open onClose={onClose} title={`Record an absence for ${student.name}`} description="For a class they'll miss and told the studio about. It's marked excused, and earns a make-up class." size="small">
+    <Dialog open onClose={onClose} title={`Record an absence for ${student.name}`} description="For a class they'll miss and told the studio about. It's marked excused, with a make-up if there's a class left to make it up in." size="small">
       <form
         className="dialog__body"
         onSubmit={async (e) => {

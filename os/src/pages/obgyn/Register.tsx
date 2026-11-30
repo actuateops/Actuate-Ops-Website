@@ -81,7 +81,8 @@ function RegisterBody({ d, today }: { d: RegisterData; today: string }) {
                 <Link to={`/scans/form-f/${r.id}`} className="og-inline-link">
                   {r.ref_no}
                 </Link>{" "}
-                ({r.name}) still needs {r.missing.map((m) => m.label).join(", ")}.
+                {/* "her husband's name; her signed declaration, with the date": a label can have its own comma, so they're kept apart with semicolons. */}
+                ({r.name}) still needs {r.missing.map((m) => m.label).join("; ")}.
               </li>
             ))}
           </ul>

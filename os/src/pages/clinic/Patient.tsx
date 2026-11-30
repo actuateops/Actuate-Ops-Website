@@ -20,7 +20,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, ErrorNote, KeyValues, Loading, PageHead } from "../../components/ui.tsx";
 import { BookDialog } from "./BookDialog.tsx";
 import { ApptRow, PatientAlert, PatientBills } from "./patient-parts.tsx";
-import { LIVE, TabLabel, ageOf, labelOf, type Invoice, type PatientBasics, type Provider } from "./kit.tsx";
+import { LIVE, TabLabel, ageOf, labelOf, useClinic, type Invoice, type PatientBasics, type Provider } from "./kit.tsx";
 import "./clinic.css";
 
 /** What a clinic product adds to this page. Without it, the page is the clinic core's own. */
@@ -158,6 +158,7 @@ export function ClinicPatientPage<T extends PatientBasics = PatientBasics>({ par
 function Overview({ data, providerName, onTab }: { data: PatientBasics; providerName: (id: string) => string; onTab: (t: string) => void }) {
   const boot = useBoot();
   const can = useCan();
+  const { checkupRecalls } = useClinic();
   const [allPast, setAllPast] = useState(false);
   const p = data.patient.data;
   const upcoming = data.appointments.filter((a) => LIVE.includes(a.data.status) && a.data.start.slice(0, 10) >= boot.today).sort((a, b) => a.data.start.localeCompare(b.data.start));
@@ -216,7 +217,8 @@ function Overview({ data, providerName, onTab }: { data: PatientBasics; provider
               ["Last visit", p.last_visit ? date(p.last_visit) : "No visits yet"],
               [
                 "Recall due",
-                p.recall_due ? (
+                // Left out (null) for a product without check-up recalls.
+                !checkupRecalls ? null : p.recall_due ? (
                   p.recall_due <= boot.today ? (
                     <Badge tone="warn" dot>
                       Due {date(p.recall_due)}

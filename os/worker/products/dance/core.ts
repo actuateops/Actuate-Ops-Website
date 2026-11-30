@@ -735,6 +735,9 @@ export interface World {
   s: DanceSettings;
   now: LocalNow;
   today: string;
+  /** The dates its sessions are right for (class changes, trials and make-ups are read for these). */
+  from: string;
+  to: string;
   batches: Rec<Batch>[];
   instructors: Rec<Instructor>[];
   plans: Rec<Plan>[];
@@ -743,12 +746,13 @@ export interface World {
   members: Map<string, Rec<Student>[]>;
   changes: Rec<Change>[];
   trials: Rec<Trial>[];
-  /** Make-up classes booked (or attended) in the range. */
+  /** Make-up classes booked (or attended) in the range, and from the start of the month before it, so a student's make-ups this month count towards the monthly limit. */
   makeups: Rec<Att>[];
 }
 
 /** Everything sessions between two dates need, read once. */
 export async function worldOf(env: Env, from: string, to: string): Promise<World> {
+  const makeupsFrom = `${addMonths(`${from.slice(0, 7)}-01`, -1).slice(0, 7)}-01`;
   const [s, batches, instructors, plans, students, changes, trials, makeups] = await Promise.all([
     danceSettings(env),
     listAll<Batch>(env.DB, "batch", { sort: "title" }),
@@ -758,7 +762,7 @@ export async function worldOf(env: Env, from: string, to: string): Promise<World
     listAll<Change>(env.DB, "class_change", { from, to, sort: "day" }),
     listAll<Trial>(env.DB, "trial", { from, to, status: ["booked", "attended", "no_show"], sort: "day" }),
     env.DB.prepare("SELECT id FROM records WHERE entity = 'attendance' AND deleted_at IS NULL AND day >= ? AND day <= ? AND status IN ('booked', 'makeup') AND json_extract(data, '$.makeup_for') != ''")
-      .bind(from, to)
+      .bind(makeupsFrom, to)
       .all<{ id: string }>()
       .then((r) => (r.results.length ? listAll<Att>(env.DB, "attendance", { ids: r.results.map((x) => x.id) }) : [])),
   ]);
@@ -768,7 +772,7 @@ export async function worldOf(env: Env, from: string, to: string): Promise<World
     for (const b of batchesOf(st.data)) members.set(b, [...(members.get(b) ?? []), st]);
   }
   const now = nowOf(env);
-  return { env, s, now, today: now.date, batches, instructors, plans, students, members, changes, trials, makeups };
+  return { env, s, now, today: now.date, from, to, batches, instructors, plans, students, members, changes, trials, makeups };
 }
 
 export const holidayOn = (s: DanceSettings, date: string): Holiday | null => s.holidays.find((h) => h.date <= date && date <= (h.end || h.date)) ?? null;

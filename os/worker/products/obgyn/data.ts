@@ -692,7 +692,8 @@ export async function flagBp(env: Env, visit: Rec<Visit>, preg: Rec<Preg>, s: Ob
     urgent: true,
     entity: "pregnancy",
     entity_id: preg.id,
-    payload: { visit_id: visit.id, patient_id: preg.data.patient_id, bp },
+    // A reading from her visit: only roles with Antenatal visits see it in Needs a person (worker/inbox.ts).
+    payload: { visit_id: visit.id, patient_id: preg.data.patient_id, bp, module: "antenatal" },
   });
   return { urgent: true, title };
 }

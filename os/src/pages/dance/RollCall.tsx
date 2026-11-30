@@ -1,7 +1,8 @@
 // The roll call for one class, made for a phone at the studio door: tap
 // present, absent or excused for each student (medical notes beside their
 // name), mark the make-up and trial visitors, then save. Missed classes
-// earn make-up credits and class packs count down as it's saved.
+// earn make-up credits where another batch can take them, and class packs
+// count down as it's saved.
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useBlocker, useParams } from "react-router";
@@ -35,6 +36,8 @@ interface RollStudent {
 interface RollData {
   session: Session;
   can_mark: boolean;
+  /** What missing this class earns: the batches it can be made up in, or that it can't be. */
+  makeup_rule: string;
   students: RollStudent[];
   makeups: { id: string; student_id: string; name: string; age: number | null; from_batch: string; missed_date: string; status: string }[];
   trials: { id: string; name: string; age: number | null; booked_by: string; status: string; source: string }[];
@@ -203,7 +206,7 @@ function Roll({ data }: { data: RollData }) {
         <p className="muted small">
           {plural(data.students.length, "student")} in the batch
           {data.makeups.length ? `, ${plural(data.makeups.length, "make-up")}` : ""}
-          {data.trials.length ? `, ${plural(data.trials.length, "free trial")}` : ""}. Excused means they told the studio first. Absent and excused both earn a make-up class.
+          {data.trials.length ? `, ${plural(data.trials.length, "free trial")}` : ""}. Excused means they told the studio first. {data.makeup_rule}
         </p>
       </section>
 

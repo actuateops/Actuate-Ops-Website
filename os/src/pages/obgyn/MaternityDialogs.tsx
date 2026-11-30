@@ -25,6 +25,9 @@ const MODES = optionsOf("payment", "mode");
 /** Packages an admission can carry: deliveries and procedures (private room days are billed at discharge). */
 export const packagesOf = (services: Rec<Service>[]) => services.filter((t) => t.data.active !== false && ["delivery", "procedure"].includes(t.data.category) && !/private room/i.test(t.data.name));
 
+/** "Ward bed 1", "Labour room"; the kind in brackets only when the name doesn't say it ("Bed 7 (ward)"). */
+const bedOption = (b: { name: string; kind_label: string }) => (b.name.toLowerCase().includes(b.kind_label.toLowerCase()) ? b.name : `${b.name} (${b.kind_label.toLowerCase()})`);
+
 const packageFor = (reason: string, list: Rec<Service>[]) =>
   reason === "delivery" ? list.find((t) => /normal/i.test(t.data.name)) : reason === "caesarean" ? list.find((t) => /caesarean/i.test(t.data.name)) : reason === "surgery" ? list.find((t) => t.data.category === "procedure") : undefined;
 
@@ -122,7 +125,7 @@ function AdmitForm({ patient, bed: presetBed, pregnancyId, onClose }: { patient?
             {!free.length && <option value="">Every bed is taken</option>}
             {free.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.name} ({b.kind_label.toLowerCase()})
+                {bedOption(b)}
               </option>
             ))}
           </select>
@@ -177,9 +180,12 @@ function AdmitForm({ patient, bed: presetBed, pregnancyId, onClose }: { patient?
             The front desk takes the deposit from her admission's page.
           </p>
         )}
-        <Field label="Notes" id={id("notes")} wide>
-          <textarea id={id("notes")} rows={2} value={notes} maxLength={4000} placeholder="How she came in" onChange={(e) => setNotes(e.target.value)} />
-        </Field>
+        {/* How she came in is clinical, so it's for the clinical roles to write (and read on her admission). */}
+        {a.clinical && (
+          <Field label="Notes" id={id("notes")} wide>
+            <textarea id={id("notes")} rows={2} value={notes} maxLength={4000} placeholder="How she came in" onChange={(e) => setNotes(e.target.value)} />
+          </Field>
+        )}
       </div>
       {error && (
         <p className="form-error" role="alert">
@@ -233,13 +239,13 @@ function MoveBed({ admission, onClose }: { admission: Rec<Admission>; onClose: (
         }
       }}
     >
-      <p className="muted">She's in {current?.name ?? "her bed"} now. The bed she leaves is free straight away.</p>
+      <p className="muted">{current ? `Her bed now: ${current.name}.` : ""} The bed she leaves is free straight away.</p>
       <Field label="Move to" id={`${base}-bed`}>
         <select id={`${base}-bed`} value={to} onChange={(e) => setBed(e.target.value)}>
           {!free.length && <option value="">No bed is free</option>}
           {free.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.name} ({b.kind_label.toLowerCase()})
+              {bedOption(b)}
             </option>
           ))}
         </select>
@@ -355,11 +361,15 @@ function Discharge({ admission, onClose }: { admission: Rec<Admission>; onClose:
   const base = useId();
   const [at, setAt] = useState(now.at);
   const [summary, setSummary] = useState<string | null>(null);
+  const [edited, setEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const draft = useApi<{ summary: string; saved: string | null }>(`/obgyn/admissions/${admission.id}/summary`);
+  // The summary as it will read when she leaves at this time ("Discharged: Mon 30 Nov at 1:27 pm", her days in).
+  // Only for the roles that read consultations: the front desk discharges without seeing it.
+  const draft = useApi<{ summary: string; saved: string | null }>(a.notes ? `/obgyn/admissions/${admission.id}/summary?at=${encodeURIComponent(at)}` : null);
   useEffect(() => {
-    if (draft.data && summary === null) setSummary(draft.data.saved || draft.data.summary);
-  }, [draft.data, summary]);
+    // Follows the discharge time until the doctor starts writing in it.
+    if (draft.data && !edited) setSummary(draft.data.saved || draft.data.summary);
+  }, [draft.data, edited]);
   const go = useAction((b: { discharged_at: string; summary?: string }) => post<{ admission: Rec<Admission>; extra_invoice: Rec<Invoice> | null }>(`/obgyn/admissions/${admission.id}/discharge`, b));
   const first = firstName(admission.data.patient_name);
   const since = admission.data.admitted_at;
@@ -370,7 +380,8 @@ function Discharge({ admission, onClose }: { admission: Rec<Admission>; onClose:
         e.preventDefault();
         setError(null);
         if (!at || at < since) return setError("The discharge time must be after she was admitted.");
-        const own = a.notesEdit && summary !== null && summary.trim() !== (draft.data?.summary ?? "").trim() ? summary.trim() : undefined;
+        // Untouched, the server fills the template in at the discharge time itself; changed, the doctor's words are kept.
+        const own = a.notesEdit && edited && summary !== null && summary.trim() !== (draft.data?.summary ?? "").trim() ? summary.trim() : undefined;
         if (own && mentionsFoetalSex(own) && admission.data.reason !== "delivery" && admission.data.reason !== "caesarean") return setError("The summary can't mention the baby's sex before the birth. Take it out and try again.");
         try {
           const r = await go.mutateAsync({ discharged_at: at, ...(own ? { summary: own } : {}) });
@@ -391,16 +402,27 @@ function Discharge({ admission, onClose }: { admission: Rec<Admission>; onClose:
       <Field label="Discharged" id={`${base}-at`}>
         <input id={`${base}-at`} type="datetime-local" value={at} min={since} onChange={(e) => setAt(e.target.value)} />
       </Field>
-      {draft.isLoading ? (
+      {a.notes && draft.isLoading && summary === null ? (
         <Loading label="Filling in the summary" />
       ) : a.notesEdit ? (
         <Field label="Discharge summary" id={`${base}-sum`} wide hint="Filled in from her records with the clinic's template (Settings, Clinic). Add the condition at discharge, medicines and advice before she goes.">
-          <textarea id={`${base}-sum`} className="og-template" rows={16} value={summary ?? ""} maxLength={12000} aria-describedby={`${base}-sum-hint`} onChange={(e) => setSummary(e.target.value)} />
+          <textarea
+            id={`${base}-sum`}
+            className="og-template"
+            rows={16}
+            value={summary ?? ""}
+            maxLength={12000}
+            aria-describedby={`${base}-sum-hint`}
+            onChange={(e) => {
+              setEdited(true);
+              setSummary(e.target.value);
+            }}
+          />
         </Field>
       ) : (
         <>
           <Note>Only a doctor writes the discharge summary. Discharge her now and the summary from the clinic's template is saved; the doctor can add to it afterwards.</Note>
-          {draft.data && <pre className="og-summary">{draft.data.summary}</pre>}
+          {a.notes && draft.data && <pre className="og-summary">{draft.data.summary}</pre>}
         </>
       )}
       {error && (

@@ -1,7 +1,8 @@
 // One Form F, as the PCPNDT Act lays it out: the woman (section A), the
 // pregnancy and the procedure (section B) and the two declarations (section
-// C), with what's still missing listed beside it and checked again as you
-// type. Each missing part is a button that takes you to it. The form has no
+// C), with what's still missing listed beside it (above it on a narrow
+// screen) and checked again as you type. For a role that may fill it in,
+// each missing part is a button that takes you to it. The form has no
 // place for the baby's sex.
 
 import { useId, useState, type ReactNode } from "react";
@@ -185,7 +186,7 @@ function FormFView({ d }: { d: FormFData }) {
       />
       {live.length > 0 ? (
         <Note tone="warn">
-          <strong>This form is incomplete.</strong> The register counts it complete once it has {live.length === 1 ? "the one thing" : `the ${live.length} things`} listed beside it.
+          <strong>This form is incomplete.</strong> {live.length === 1 ? "One thing is" : `${live.length} things are`} missing. The register counts it complete once {live.length === 1 ? "it's" : "they're"} filled in.
         </Note>
       ) : dirty ? (
         <Note tone="info">Everything is filled in. Save the form and the register counts it complete.</Note>
@@ -319,20 +320,28 @@ function FormFView({ d }: { d: FormFData }) {
         </div>
 
         <div className="og-stack og-form__side">
-          <Card title="What it still needs">
+          {/* Beside the form on a wide screen; above it on a narrow one (obgyn.css), where it's the first thing to see. */}
+          <Card title="What it still needs" className="og-form__needs">
             {live.length ? (
               <div className="og-todo">
                 <ul className="og-todo__list">
                   {live.map((m) => (
                     <li key={m.field}>
-                      <button type="button" onClick={() => goTo(m.field)}>
-                        <Icon name="alert" />
-                        {m.label.charAt(0).toUpperCase() + m.label.slice(1)}
-                      </button>
+                      {edit ? (
+                        <button type="button" onClick={() => goTo(m.field)}>
+                          <Icon name="alert" />
+                          {m.label.charAt(0).toUpperCase() + m.label.slice(1)}
+                        </button>
+                      ) : (
+                        <span className="og-todo__item">
+                          <Icon name="alert" />
+                          {m.label.charAt(0).toUpperCase() + m.label.slice(1)}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
-                <p className="muted small">Choose one to go to it.</p>
+                {edit && <p className="muted small">Choose one to go to it.</p>}
               </div>
             ) : (
               <p className="og-done__title">

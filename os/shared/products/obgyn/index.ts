@@ -26,6 +26,8 @@ export const OBGYN_WORDS: ClinicWords = {
   callIn: "Call in",
   isIn: "is with the doctor",
   inRoom: "with the doctor",
+  // Its screening recalls and schedule reminders are its own, so the core's "Recall due" stays out.
+  checkupRecalls: false,
   text: {
     recalls: "Check-up recalls (sent at 11 am when one is due)",
     providersAbout: "Everyone who sees patients (doctors, the visiting radiologist, the nurse for tests and vaccines), with the hours they're in.",

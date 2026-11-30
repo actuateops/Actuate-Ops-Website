@@ -136,7 +136,7 @@ export function Reports() {
         <Stat label="Pregnancies registered" value={num(d.registrations.total)} detail="New antenatal registrations" />
         <Stat label="Births" value={num(del.total)} detail={del.total ? `${num(del.normal)} normal, ${num(del.assisted)} assisted, ${num(del.caesarean)} caesarean` : "None in these days"} />
         <Stat label="Caesarean rate" value={del.total ? pct(del.caesarean_rate) : "None yet"} detail={del.total ? `${num(del.caesarean)} of ${plural(del.total, "birth")}` : "No births in these days"} />
-        <Stat label="Form F complete" value={ff.total ? pct(ff.rate) : "None yet"} detail={ff.total ? `${num(ff.complete)} of ${plural(ff.total, "form")}${ff.incomplete ? `, ${num(ff.incomplete)} to finish` : ""}` : "No scans in pregnancy"} tone={ff.incomplete ? "warn" : undefined} to="/scans/register" />
+        <Stat label="Form F complete" value={ff.total ? pct(ff.rate) : "None yet"} detail={ff.total ? `${num(ff.complete)} of ${plural(ff.total, "form")}${ff.incomplete ? `, ${num(ff.incomplete)} to finish` : ""}` : "No scans in pregnancy"} tone={ff.incomplete ? "warn" : undefined} to={a.scans ? "/scans/register" : undefined} />
         <Stat label="Scans" value={num(d.scans.total)} detail={`Of every kind, ${span}`} />
         <Stat label="Admissions" value={num(d.admissions.total)} detail={`${plural(d.admissions.bed_days, "bed-day")} in all`} />
         <Stat label="Collected" value={moneyShort(d.collected)} detail="Payments received in these days" />

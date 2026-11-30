@@ -111,6 +111,8 @@ function StudioToday() {
   const cons = d.consultations;
   const consToday = cons?.filter((c) => c.today && c.status !== "cancelled") ?? [];
   const readyCount = (o?.ready.length ?? 0) + (r?.ready.length ?? 0);
+  // Job work opens in Craftsmen, or the Workshop for roles without it (Sales).
+  const jobsPage = can("craftsmen") ? { to: "/craftsmen", label: "Open Craftsmen" } : can("workshop") ? { to: "/workshop", label: "Open the Workshop" } : null;
 
   // Each stat with how much it matters (lower first): when a row would be
   // left with one alone, the least needed goes, and the rest keep their order.
@@ -122,7 +124,7 @@ function StudioToday() {
   if (d.collected !== undefined) stats.push([3, <Stat key="paid" label="Collected today" value={moneyShort(d.collected)} detail={d.week?.payments ? `${moneyShort(d.week.amount)} in the last 7 days` : "No payments in the last 7 days"} to="/billing" />]);
   if (d.outstanding !== undefined) stats.push([4, <Stat key="due" label="Still to collect" value={moneyShort(d.outstanding)} detail={d.open_invoices ? `On ${plural(d.open_invoices, "bill")}` : "Nothing outstanding"} to="/billing" />]);
   if (d.instalments) stats.push([7, <Stat key="inst" label="Plan instalments this week" value={num(d.instalments.length)} tone={d.instalments.some((i) => i.overdue) ? "warn" : undefined} detail={d.instalments.some((i) => i.overdue) ? `${num(d.instalments.filter((i) => i.overdue).length)} overdue` : "None overdue"} to="/plans" />]);
-  if (d.jobs) stats.push([6, <Stat key="jobs" label="Job work out" value={num(d.jobs.out)} tone={d.jobs.overdue.length ? "warn" : undefined} detail={d.jobs.overdue.length ? `${num(d.jobs.overdue.length)} overdue` : "None overdue"} to="/craftsmen" />]);
+  if (d.jobs) stats.push([6, <Stat key="jobs" label="Job work out" value={num(d.jobs.out)} tone={d.jobs.overdue.length ? "warn" : undefined} detail={d.jobs.overdue.length ? `${num(d.jobs.overdue.length)} overdue` : "None overdue"} to={jobsPage?.to} />]);
   const shown = fit(stats);
 
   return (
@@ -227,7 +229,7 @@ function StudioToday() {
           </Card>
         )}
         {cons && (
-          <Card title="Consultations" sub="Today and the rest of the week." actions={<ButtonLink to="/consultations" size="small">The week</ButtonLink>}>
+          <Card title="Consultations" sub="Today and the rest of the week." actions={<ButtonLink to="/consultations" size="small">Open the week</ButtonLink>}>
             {cons.length ? (
               <ul className="list jw-list">
                 {cons.slice(0, 7).map((c) => (
@@ -276,7 +278,7 @@ function StudioToday() {
           </Card>
         )}
         {d.jobs && (
-          <Card title="Metal with the craftsmen" sub="Issued on job work not back yet, by purity." actions={<ButtonLink to="/craftsmen" size="small">Craftsmen</ButtonLink>}>
+          <Card title="Metal with the craftsmen" sub="Issued on job work not back yet, by purity." actions={jobsPage && <ButtonLink to={jobsPage.to} size="small">{jobsPage.label}</ButtonLink>}>
             {d.jobs.metal_out.length ? (
               <ul className="jw-metal" aria-label="Metal out">
                 {d.jobs.metal_out.map((m) => (
@@ -314,7 +316,7 @@ function StudioToday() {
           </Card>
         )}
         {d.instalments && (
-          <Card title="Savings plan instalments" sub="Due in the next 7 days, and overdue ones." actions={<ButtonLink to="/plans" size="small">Savings plans</ButtonLink>}>
+          <Card title="Savings plan instalments" sub="Due in the next 7 days, and overdue ones." actions={<ButtonLink to="/plans" size="small">Open Savings plans</ButtonLink>}>
             {d.instalments.length ? (
               <ul className="list jw-list">
                 {d.instalments.map((i) => (
@@ -390,7 +392,7 @@ function RatesToday({ d }: { d: TodayData }) {
             </ButtonLink>
           ) : can("rates") ? (
             <ButtonLink to="/rates" size="small" icon="chart">
-              The last 30 days
+              See the last 30 days
             </ButtonLink>
           ) : null
         }
@@ -417,7 +419,7 @@ function RatesToday({ d }: { d: TodayData }) {
 function StageStrip({ o }: { o: NonNullable<TodayData["orders"]> }) {
   const max = Math.max(1, ...o.by_stage.map((s) => s.count));
   return (
-    <Card title="Custom orders by stage" sub="From the brief to ready. Open a stage to see its orders." actions={<ButtonLink to="/orders" size="small">The board</ButtonLink>}>
+    <Card title="Custom orders by stage" sub="From the brief to ready. Open a stage to see its orders." actions={<ButtonLink to="/orders" size="small">Open the board</ButtonLink>}>
       <ol className="jw-strip">
         {o.by_stage.map((s) => (
           <li key={s.stage}>

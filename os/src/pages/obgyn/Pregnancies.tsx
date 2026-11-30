@@ -92,7 +92,7 @@ export function Pregnancies() {
             label: "Patient",
             render: (p) => (
               <span className="dn-cellstack">
-                <span>{p.patient_name}</span>
+                <span className="dn-nowrap">{p.patient_name}</span>
                 <span className="dn-cellsub">{p.anc_no}</span>
               </span>
             ),
@@ -127,14 +127,15 @@ export function Pregnancies() {
                     {p.next.name}
                     <StepStatusBadge status={p.next.status} label={p.next.status_label} />
                   </span>
-                  <span className="dn-cellsub">{p.next.window_label}</span>
+                  {/* Its weeks, unless they only repeat the badge ("Due now"). */}
+                  {p.next.window_label && p.next.window_label.toLowerCase() !== p.next.status_label.toLowerCase() && <span className="dn-cellsub">{p.next.window_label}</span>}
                 </span>
               ) : (
                 <span className="muted">Nothing left in the schedule</span>
               ),
           },
           ...(a.clinical ? [{ key: "risk", label: "Risk flags", render: (p: Summary) => (p.risk_labels.length ? <RiskBadges risks={p.risks} labels={p.risk_labels} /> : <span className="muted">None</span>) }] : []),
-          { key: "doctor", label: "Doctor", wide: true, render: (p) => p.doctor || <span className="muted">Not chosen</span> },
+          { key: "doctor", label: "Doctor", wide: true, render: (p) => (p.doctor ? <span className="dn-nowrap">{p.doctor}</span> : <span className="muted">Not chosen</span>) },
         ]
       : [
           {
@@ -223,27 +224,29 @@ export function Pregnancies() {
           </div>
         </div>
       )}
-      <Table
-        rows={rows}
-        columns={columns}
-        caption="Pregnancies"
-        to={(p) => `/pregnancies/${p.id}`}
-        empty={
-          filtered ? (
-            <Empty icon="search" title="No pregnancies match" action={<Button onClick={clear}>Clear the filters</Button>}>
-              <p>{all.length ? `Clear the filters to see all ${plural(all.length, show === "ongoing" ? "ongoing pregnancy" : "pregnancy", show === "ongoing" ? "ongoing pregnancies" : "pregnancies")}.` : "Try another search."}</p>
-            </Empty>
-          ) : show === "ongoing" ? (
-            <Empty icon="users" title="No ongoing pregnancies yet" action={a.pregnancyEdit ? <Button icon="plus" onClick={() => setRegistering(true)}>Register a pregnancy</Button> : undefined}>
-              <p>Register a pregnancy from a patient's page, or here. Her week, due date and the clinic's schedule follow from her last period.</p>
-            </Empty>
-          ) : (
-            <Empty icon="calendar" title={show === "delivered" ? "No births recorded yet" : "No pregnancies ended early"}>
-              <p>{show === "delivered" ? "Record a birth from the pregnancy's page with Record the outcome." : "When a pregnancy ends early, record it from its page."}</p>
-            </Empty>
-          )
-        }
-      />
+      <div className="og-list">
+        <Table
+          rows={rows}
+          columns={columns}
+          caption="Pregnancies"
+          to={(p) => `/pregnancies/${p.id}`}
+          empty={
+            filtered ? (
+              <Empty icon="search" title="No pregnancies match" action={<Button onClick={clear}>Clear the filters</Button>}>
+                <p>{all.length ? `Clear the filters to see all ${plural(all.length, show === "ongoing" ? "ongoing pregnancy" : "pregnancy", show === "ongoing" ? "ongoing pregnancies" : "pregnancies")}.` : "Try another search."}</p>
+              </Empty>
+            ) : show === "ongoing" ? (
+              <Empty icon="users" title="No ongoing pregnancies yet" action={a.pregnancyEdit ? <Button icon="plus" onClick={() => setRegistering(true)}>Register a pregnancy</Button> : undefined}>
+                <p>Register a pregnancy from a patient's page, or here. Her week, due date and the clinic's schedule follow from her last period.</p>
+              </Empty>
+            ) : (
+              <Empty icon="calendar" title={show === "delivered" ? "No births recorded yet" : "No pregnancies ended early"}>
+                <p>{show === "delivered" ? "Record a birth from the pregnancy's page with Record the outcome." : "When a pregnancy ends early, record it from its page."}</p>
+              </Empty>
+            )
+          }
+        />
+      </div>
       {rows.length > 0 && (
         <p className="muted small">
           {plural(rows.length, show === "ongoing" ? "ongoing pregnancy" : "pregnancy", show === "ongoing" ? "ongoing pregnancies" : "pregnancies")}

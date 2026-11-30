@@ -27,7 +27,7 @@ export function StudioTab({ d }: { d: SettingsData }) {
   const setMaking = (cat: string, m: MakingRule) => set("making", { ...s.making, [cat]: m });
   const pair = (v: [number, number], i: 0 | 1, n: number | null): [number, number] => (i === 0 ? [n ?? 0, v[1]] : [v[0], n ?? 0]);
   return (
-    <>
+    <div className="jw-stack">
       <Section title="Metals the studio sells" sub="Today's rates ask for each one, and the calculator, catalogue and old gold offer only these.">
         <div className="chips" role="group" aria-label="Metals sold">
           {PURITIES.map((p) => {
@@ -229,14 +229,14 @@ export function StudioTab({ d }: { d: SettingsData }) {
           Save the studio's settings
         </Button>
       </div>
-    </>
+    </div>
   );
 }
 
 function HoursEditor({ value, onChange, label }: { value: Hours; onChange: (h: Hours) => void; label: string }) {
   const setDay = (day: (typeof DAYS)[number], ranges: [string, string][]) => onChange({ ...value, [day]: ranges });
   return (
-    <div className="hours">
+    <div className="hours jw-hours">
       {DAYS.map((day) => {
         const ranges = (value[day] ?? []) as [string, string][];
         return (

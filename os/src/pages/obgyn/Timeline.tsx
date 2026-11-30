@@ -9,7 +9,7 @@ import { Button } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { OgIcon } from "./icons.tsx";
 import { bookLabel } from "./PregnancyDialogs.tsx";
-import { KIND_WORD, StepStatusBadge, type Dates, type StepView } from "./kit.tsx";
+import { StepStatusBadge, bookedText, kindNote, type Dates, type StepView } from "./kit.tsx";
 
 function Mark({ s }: { s: StepView }) {
   return (
@@ -21,8 +21,12 @@ function Mark({ s }: { s: StepView }) {
 
 /** What a step's line says under its name: when it's due, what's done and booked, and its price. */
 function subOf(s: StepView): string {
+  // Booked: the booking says when, so its weeks aren't repeated ("3 done · Booked for Sat 26 Dec at 11 am with Dr Meera Kulkarni").
+  if (s.status === "booked" && s.booked) return [s.count?.done ? `${s.count.done} done` : "", bookedText(s.booked)].filter(Boolean).join(" · ");
   const note = s.note && s.note !== "0 done" ? s.note : "";
-  const when = s.status === "done" && !s.count ? "" : s.status === "missed" ? `Its weeks ended ${s.window_to_label}` : s.status === "skipped" ? "" : s.window_label;
+  let when = s.status === "done" && !s.count ? "" : s.status === "missed" ? `Its weeks ended ${s.window_to_label}` : s.status === "skipped" ? "" : s.window_label;
+  // "About 6 weeks after the birth" only repeats the weeks beside it.
+  if (when && s.weeks_label && when.toLowerCase().includes(s.weeks_label.toLowerCase())) when = "";
   const price = s.service && (s.status === "due" || s.status === "overdue" || s.status === "later") ? s.service.price_label : "";
   return [when, note, price].filter(Boolean).join(" · ");
 }
@@ -76,7 +80,7 @@ export function Timeline({
               <div className="og-step__main">
                 <p className="og-step__name">
                   {s.name}
-                  <span className="og-step__kind">{KIND_WORD[s.kind]}</span>
+                  {kindNote(s.name, s.kind) && <span className="og-step__kind">{kindNote(s.name, s.kind)}</span>}
                 </p>
                 {subOf(s) && <p className="og-step__sub">{subOf(s)}</p>}
               </div>

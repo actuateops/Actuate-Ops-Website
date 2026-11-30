@@ -18,7 +18,7 @@ import { Field, Select } from "../../components/fields.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Button, Card, Empty, ErrorNote, Loading, PageHead, Status, Table, type Column } from "../../components/ui.tsx";
-import { Count, countdown, dayWord, lower1, NumberInput, roomName, shortDate, timeRange, useLookups, type Choreo, type ChoreoSession, type Estimate, type Hire, type Lesson } from "./common.tsx";
+import { Count, countdown, dayWord, lower1, NumberInput, roomName, shortDate, timeRange, useLookups, useTabInView, type Choreo, type ChoreoSession, type Estimate, type Hire, type Lesson } from "./common.tsx";
 
 type Booking = Rec<Choreo> & { kind_label: string; sessions_done: number; next_session: ChoreoSession | null };
 
@@ -43,6 +43,7 @@ export function Private() {
   const q = useApi<PrivateData>("/dance/choreo", { refetchInterval: 120_000 });
   const tab = ["lessons", "hire"].includes(params.get("tab") ?? "") ? params.get("tab")! : "choreo";
   const head = <PageHead title="Private and wedding" sub="Sangeet and wedding choreography from enquiry to the big day, private lessons, and studio hire. Everything here can be billed." />;
+  const tabs = useTabInView(q.data ? tab : "");
   if (q.isLoading)
     return (
       <>
@@ -62,16 +63,18 @@ export function Private() {
   return (
     <>
       {head}
-      <Tabs
-        label="Private and wedding"
-        value={tab}
-        onChange={(t) => setParams(t === "choreo" ? {} : { tab: t }, { replace: true })}
-        tabs={[
-          { id: "choreo", label: <>Choreography <Count n={open} /></>, panel: <ChoreoTab d={d} /> },
-          { id: "lessons", label: "Private lessons", panel: <LessonsTab d={d} /> },
-          { id: "hire", label: "Studio hire", panel: <HireTab d={d} /> },
-        ]}
-      />
+      <div ref={tabs}>
+        <Tabs
+          label="Private and wedding"
+          value={tab}
+          onChange={(t) => setParams(t === "choreo" ? {} : { tab: t }, { replace: true })}
+          tabs={[
+            { id: "choreo", label: <>Choreography <Count n={open} /></>, panel: <ChoreoTab d={d} /> },
+            { id: "lessons", label: "Private lessons", panel: <LessonsTab d={d} /> },
+            { id: "hire", label: "Studio hire", panel: <HireTab d={d} /> },
+          ]}
+        />
+      </div>
     </>
   );
 }
@@ -450,7 +453,8 @@ function HireTab({ d }: { d: PrivateData }) {
                   <ul className="dn-freelist">
                     {r.free.map((f) => (
                       <li key={f.start}>
-                        <span>{f.label}</span>
+                        {/* "9:30 pm" never splits, so a narrow row wraps after "to", not before "pm". */}
+                        <span>{f.label.replace(/ (am|pm)\b/g, "\u00a0$1")}</span>
                         {edit && (
                           <Button size="small" onClick={() => setBook({ room: r.room.name, date, start: f.start, end: hhmm(Math.min(minutesOf(f.end), minutesOf(f.start) + 120)), status: "booked" })} aria-label={`Book ${r.room.name} from ${formatTime(f.start)}`}>
                             Book from {formatTime(f.start)}

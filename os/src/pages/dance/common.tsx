@@ -3,7 +3,7 @@
 // pieces: a class's state, places left, a roll call's progress, a style's
 // colour and a confirm dialog.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Rec } from "../../../shared/schema.ts";
 import { optionLabel } from "../../../shared/schema.ts";
 import { entity } from "../../../shared/entities.ts";
@@ -505,7 +505,32 @@ export function useLocalNow(): LocalNow {
   return now;
 }
 
+/**
+ * Keeps the chosen tab in view when a tab bar is wider than a phone and
+ * scrolls sideways (Fees?tab=plans would otherwise open with its tab out of
+ * sight). Put the ref on an element around the Tabs. Only the tab bar
+ * scrolls, never the page.
+ */
+export function useTabInView(value: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = ref.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const tab = list?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    const left = tab.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
+    list.scrollLeft = Math.max(0, left - (list.clientWidth - tab.offsetWidth) / 2);
+  }, [value]);
+  return ref;
+}
+
 // ---------- Small pieces ----------
+
+/** ", take its roll call or change it" (or " or change it"): what else choosing something does, for a sentence that starts with the first thing. */
+export function orWords(xs: string[]): string {
+  const ys = xs.filter(Boolean);
+  if (!ys.length) return "";
+  return ys.length === 1 ? ` or ${ys[0]}` : `, ${ys.slice(0, -1).join(", ")} or ${ys[ys.length - 1]}`;
+}
 
 const STATE_WORDS: Record<ClassState, [string, "neutral" | "warn" | "good" | "bad" | "info"]> = {
   later: ["Later", "neutral"],

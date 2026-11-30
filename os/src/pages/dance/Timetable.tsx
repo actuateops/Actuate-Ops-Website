@@ -17,7 +17,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Empty, ErrorNote, Loading, PageHead, Segmented } from "../../components/ui.tsx";
 import { BatchDialog } from "./BatchDialog.tsx";
 import { ClassDialog } from "./ClassDialog.tsx";
-import { classState, dayWord, placesWords, runs, shortDate, StateBadge, StyleDot, styleColour, timeRange, useLocalNow, useLookups, type BatchLite, type Holiday, type Lookups, type Session } from "./common.tsx";
+import { classState, dayWord, orWords, placesWords, runs, shortDate, StateBadge, StyleDot, styleColour, timeRange, useLocalNow, useLookups, type BatchLite, type Holiday, type Lookups, type Session } from "./common.tsx";
 
 interface Week {
   from: string;
@@ -147,7 +147,7 @@ export function Timetable() {
                   <p>Choose every instructor and every style to see the whole week.</p>
                 </Empty>
               )}
-              <Legend lookups={lookups.data} sessions={q.data.sessions} />
+              <Legend lookups={lookups.data} sessions={shown} />
             </>
           )}
         </>
@@ -324,10 +324,17 @@ function WeekList({ week, sessions, lookups, onOpen, phoneOnly, own }: { week: W
   );
 }
 
-/** Which colour is which style, for the styles on the timetable this week. */
+/** Which colour is which style, for the classes shown, and what choosing one does for this role. */
 function Legend({ lookups, sessions }: { lookups: Lookups | undefined; sessions: Session[] }) {
+  const can = useCan();
   const styles = (lookups?.styles ?? []).filter((s) => sessions.some((x) => x.style === s.id));
   if (!styles.length) return null;
+  // An instructor opens any class but takes only their own roll calls (ClassDialog).
+  const own = !can("students");
+  const roll = can("attendance", "edit") ? "take its roll call" : can("attendance") ? "open its roll call" : "";
+  const hint = own
+    ? `Choose a class to see its places, trials and make-ups${roll ? `, or one of yours to ${roll}` : ""}.`
+    : `Choose a class to see who's coming${orWords([roll, can("timetable", "edit") ? "change it" : ""])}.`;
   return (
     <ul className="dn-keyline" aria-label="Styles">
       {styles.map((s) => (
@@ -336,7 +343,7 @@ function Legend({ lookups, sessions }: { lookups: Lookups | undefined; sessions:
           {s.label}
         </li>
       ))}
-      <li className="muted">Choose a class to see who's coming, take its roll call or change it.</li>
+      <li className="muted">{hint}</li>
     </ul>
   );
 }

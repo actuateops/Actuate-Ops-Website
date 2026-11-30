@@ -3,7 +3,7 @@
 // a student's own page, the jobs and the reading rules. Dates come from
 // the demo itself, so these pass on any day.
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { browser, makeEnv } from "./harness.ts";
 import type { Boot, QueueItem } from "../shared/api.ts";
 import type { Rec } from "../shared/schema.ts";
@@ -120,6 +120,14 @@ describe("Dance OS demo: Laya Dance Studio", () => {
     const quote = await b.post<{ lines: { amount: { amount: number } }[]; monthly: { amount: number } }>("/api/dance/fees/quote", { kids: [{ age: 7, style: "bollywood" }, { age: 11, style: "bollywood" }] });
     expect(quote.json.lines.map((l) => l.amount.amount)).toEqual([300000, 270000]);
     expect(quote.json.monthly.amount).toBe(570000);
+  });
+
+  it("prices a dancer with no style on the batch most dancers their age are in, not the first A to Z", async () => {
+    // Bharatanatyam (from 7) and Kathak (from 8) come first A to Z, but most 8-year-olds here are in Bollywood kids, and most 12-year-olds in juniors.
+    const q = await b.post<{ lines: { batch: string; plan: string; likely: boolean; amount: { amount: number } }[] }>("/api/dance/fees/quote", { kids: [{ age: 8 }, { age: 12 }, { age: 9, style: "kathak" }] });
+    expect(q.status, q.text).toBe(200);
+    expect(q.json.lines.map((l) => `${l.batch}, ${l.plan}${l.likely ? ", the likely one" : ""}`)).toEqual(["Bollywood kids, Two classes a week, the likely one", "Bollywood juniors, Two classes a week, the likely one", "Kathak, Bharatanatyam or Kathak"]);
+    expect(q.json.lines.map((l) => l.amount.amount)).toEqual([300000, 270000, 225000]);
   });
 
   it("estimates choreography from the packages", async () => {
@@ -268,6 +276,8 @@ describe("Roles", () => {
     expect((await b.get("/api/r/student")).status).toBe(403);
     expect((await b.get("/api/billing/summary")).status).toBe(403);
     expect((await b.get("/api/dance/payouts")).status).toBe(403);
+    // Needs a person holds every family's drafts, fee answers among them.
+    expect((await b.get("/api/queue")).status).toBe(403);
     const tt = await b.get<{ sessions: Session[] }>("/api/dance/timetable?days=7");
     const tanvis = tt.json.sessions.find((x) => x.batch === "Bollywood kids")!;
     expect((await b.get(`/api/dance/sessions/${tanvis.batch_id}/${tanvis.date}`)).status).toBe(403);
@@ -312,7 +322,7 @@ describe("WhatsApp", () => {
     expect(sangeet.draft).toMatch(/Tanvi will call you/);
     const fees = q.find((i) => i.title.startsWith("Rohit Kulkarni asked what they owe"))!;
     expect(fees.draft).toMatch(/^Hi Rohit\. Ira's fees: /);
-    expect(fees.draft).toMatch(/Ira's fees: ₹3,000 for \w+ \d{4} \(Bollywood kids\), due (on|by) \d+ \w+\. Pay by UPI here: http/);
+    expect(fees.draft).toMatch(/Ira's fees: ₹3,000 for \w+ \d{4} \(Bollywood kids\), (was due on|due by) \d+ \w+\. Pay by UPI here: http/);
     const hindi = q.find((i) => i.title.startsWith("Free trial for Sunita Joshi"))!;
     expect(hindi.draft).toMatch(/^नमस्ते Sunita। Kathak/);
     const choreo = await b.get<{ items: Rec<{ dancers: number; songs: number; location: string; address: string; status: string }>[] }>("/api/r/choreo?q=ritika");
@@ -480,6 +490,65 @@ describe("Reading messages", () => {
   it("reads picks and names", () => {
     expect(readDance("1, I'm Neha and she's Diya", today, STYLES)).toMatchObject({ choice: 1, names: { parent: "Neha", child: "Diya" } });
     expect(readDance("Monday please", today, STYLES).weekdays).toEqual(["mon"]);
+  });
+});
+
+describe("Make-ups at the end of the month", () => {
+  // Its own demo, on Monday 30 November 2026 at 7 pm in Mumbai: Bollywood kids
+  // and juniors (Mondays and Wednesdays) have had their last classes of the
+  // month, and make-ups run by the month.
+  const month = browser(makeEnv("dance").env);
+  const day = "2026-11-30";
+  type Roll = { can_mark: boolean; students: { id: string; name: string; age: number | null; credits: number }[] };
+  type Excused = { options: { batch: string }[]; why: string | null };
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T13:30:00Z"));
+    await month.as("owner");
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
+  it("doesn't count or offer a make-up that no class is left for, and says why", async () => {
+    const roll = await month.get<Roll>(`/api/dance/sessions/bat_kids/${day}`);
+    expect(roll.status, roll.text).toBe(200);
+    expect(roll.json.can_mark).toBe(true);
+    // Every class in November that could take a make-up is over, so nobody has one to use.
+    expect(roll.json.students.filter((s) => s.credits > 0).map((s) => s.name)).toEqual([]);
+    // A 9-year-old could join juniors (10 to 14, with a year's leeway), but not before the month is out.
+    const nine = roll.json.students.find((s) => s.age === 9)!;
+    const marked = await month.put<Roll>(`/api/dance/sessions/bat_kids/${day}`, { marks: [{ student_id: nine.id, status: "excused" }] });
+    expect(marked.status, marked.text).toBe(200);
+    expect(marked.json.students.find((s) => s.id === nine.id)?.credits).toBe(0);
+    expect((await month.get<{ credits: unknown[] }>(`/api/dance/students/${nine.id}`)).json.credits).toEqual([]);
+    expect((await month.get<{ credits: unknown[] }>(`/api/dance/students/${nine.id}/makeups`)).json.credits).toEqual([]);
+    // Wednesday's class can be made up in December, by the 9-year-old, but not by a 7-year-old, and the family is told so.
+    const ok = await month.post<Excused>("/api/dance/attendance/excuse", { student_id: nine.id, date: "2026-12-02", batch_id: "bat_kids" });
+    expect(ok.status, ok.text).toBe(200);
+    expect(ok.json.why).toBeNull();
+    expect(ok.json.options[0]?.batch).toBe("Bollywood juniors");
+    const seven = roll.json.students.find((s) => s.name === "Anaya Mehta")!;
+    expect(seven.age).toBe(7);
+    const no = await month.post<Excused>("/api/dance/attendance/excuse", { student_id: seven.id, date: "2026-12-02", batch_id: "bat_kids" });
+    expect(no.json).toMatchObject({ options: [], why: "no_class" });
+    const sim = await month.post<{ outcome: string }>("/api/simulate", { phone: PHONES.mehta, name: "Priya Mehta", text: "Anaya can't come on Wednesday, she has exams" });
+    expect(sim.json.outcome).toBe("excused");
+    const draft = (await month.get<{ items: Item[] }>("/api/queue")).json.items.find((i) => i.title.startsWith("Anaya Mehta can't come"))!;
+    expect(draft.draft).toMatch(/There's no other class of the same style and level Anaya can join by the end of December, so this one can't be made up\./);
+  });
+
+  it("counts the same absence when make-ups run for 30 days and a class is left", async () => {
+    const s = await month.get<{ dance: { makeup: Record<string, unknown> } & Record<string, unknown> }>("/api/admin/settings");
+    const put = await month.put("/api/admin/settings/dance", { ...s.json.dance, makeup: { ...s.json.dance.makeup, window: "30_days" } });
+    expect(put.status, put.text).toBe(200);
+    const roll = await month.get<Roll>(`/api/dance/sessions/bat_kids/${day}`);
+    const nine = roll.json.students.find((s) => s.age === 9)!;
+    const marked = await month.put<Roll>(`/api/dance/sessions/bat_kids/${day}`, { marks: [{ student_id: nine.id, status: "excused" }] });
+    // Today's class, and Wednesday's from the test before.
+    expect(marked.json.students.find((s) => s.id === nine.id)?.credits).toBe(2);
+    const page = await month.get<{ credits: { missed: string; until: string; options: { batch: string }[] }[] }>(`/api/dance/students/${nine.id}`);
+    expect(page.json.credits.find((c) => c.missed === day)).toMatchObject({ until: "2026-12-30" });
   });
 });
 

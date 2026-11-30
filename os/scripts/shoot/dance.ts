@@ -1,9 +1,10 @@
 import type { ShootProduct } from "./kit.ts";
 
 // Dance OS: every page, with real records to open: a batch with a class
-// today (and its roll call), a student with make-up credits, the annual
-// show, a confirmed choreography booking and a chat. Run with --phone for
-// the 390 px shots too; the roll call is meant for a phone.
+// today (and its roll call), a student with a make-up to use when one of
+// today's classes has one, the annual show, a confirmed choreography
+// booking and a chat. Run with --phone for the 390 px shots too; the roll
+// call is meant for a phone.
 export const dance: ShootProduct = {
   id: "dance",
   port: 5185,
@@ -57,7 +58,13 @@ export const dance: ShootProduct = {
       rollDate = s?.date ?? today;
     }
     const roll = batch ? await j('/dance/sessions/' + batch + '/' + rollDate) : null;
-    const student = roll?.students?.find((s) => s.credits > 0)?.id ?? roll?.students?.[0]?.id ?? (await j('/dance/students'))?.items?.[0]?.id;
+    // A student with a make-up still to use, from any of today's classes, so their page shows one (none may be left at the end of a month).
+    let student = roll?.students?.find((s) => s.credits > 0)?.id;
+    for (const s of on) {
+      if (student) break;
+      student = (await j('/dance/sessions/' + s.batch_id + '/' + s.date))?.students?.find((x) => x.credits > 0)?.id;
+    }
+    student = student ?? roll?.students?.[0]?.id ?? (await j('/dance/students'))?.items?.[0]?.id;
     const shows = await j('/dance/shows');
     const show = (shows?.items ?? []).find((s) => s.data.name === 'Rang')?.id ?? shows?.items?.[0]?.id;
     const choreo = await j('/dance/choreo');

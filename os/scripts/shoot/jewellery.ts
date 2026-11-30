@@ -23,6 +23,7 @@ export const jewellery: ShootProduct = {
     ["order-ready", "/orders/{readyOrder}"],
     ["workshop", "/workshop"],
     ["repairs", "/repairs"],
+    ["repair", "/repairs?open={repair}"],
     ["craftsmen", "/craftsmen"],
     ["craftsman", "/craftsmen/{craftsman}"],
     ["old-gold", "/old-gold"],
