@@ -1,4 +1,4 @@
-import type { ShootProduct } from "./kit.ts";
+import { ME_TOKEN, sitePages, type ShootProduct } from "./kit.ts";
 
 // OB/GYN OS: Janani Women's Clinic and Maternity Home. The finder opens the
 // showcase pregnancy (Sneha Patil, about 20 weeks), a woman in the maternity
@@ -42,8 +42,10 @@ export const obgyn: ShootProduct = {
     ["settings", "/settings/clinic"],
     ["import", "/import/patient"],
     ["book", "/book"],
+    ...sitePages("visit"),
   ],
   find: `(async () => {
+    ${ME_TOKEN}
     const j = (p) => fetch('/api' + p).then(r => r.ok ? r.json() : null);
     const boot = await j('/boot');
     const d = new Date(boot.today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + (d.getUTCDay() === 6 ? 2 : 1));
@@ -61,6 +63,7 @@ export const obgyn: ShootProduct = {
     const convs = (await j('/conversations'))?.items ?? [];
     const conversation = convs.find(c => c.drafts > 0)?.id ?? convs[0]?.id ?? '';
     const patient = show?.patient_id ?? 'none';
-    return { pregnancy: show?.id ?? 'none', patient, admission, formF, abnormalPatient: abnormal ?? patient, notesPatient: notes ?? patient, screeningPatient: screen ?? patient, conversation, nextDay: d.toISOString().slice(0, 10) };
+    const phone = (await j('/r/patient?q=' + encodeURIComponent(show?.patient_name ?? 'Sneha Patil')))?.items?.[0]?.data.phone ?? '';
+    return { meToken: phone ? await meToken(phone) : 'none', pregnancy: show?.id ?? 'none', patient, admission, formF, abnormalPatient: abnormal ?? patient, notesPatient: notes ?? patient, screeningPatient: screen ?? patient, conversation, nextDay: d.toISOString().slice(0, 10) };
   })()`,
 };

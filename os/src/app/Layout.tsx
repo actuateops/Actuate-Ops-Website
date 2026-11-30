@@ -112,6 +112,15 @@ export function Layout() {
           })}
         </nav>
         <div className="sidebar__foot">
+          {admin && (
+            <a className="nav-item nav-item--two" href="/site" target="_blank" rel="noopener">
+              <Icon name="eye" />
+              <span>
+                Open the website
+                <small>What visitors see, in a new tab</small>
+              </span>
+            </a>
+          )}
           <button type="button" className="nav-item" onClick={() => setHelp(true)}>
             <Icon name="help" />
             <span>Help</span>
@@ -148,7 +157,11 @@ function DemoStrip({ admin }: { admin: boolean }) {
     <div className="demo-strip" role="note">
       <Icon name="sparkles" />
       <p>
-        <strong>Demo:</strong> a made-up {p.business.noun} with sample data that resets each morning. WhatsApp and AI are simulated, so nothing reaches a real person.
+        <strong>Demo:</strong> a made-up {p.business.noun} with sample data that resets each morning. WhatsApp and AI are simulated, so nothing reaches a real person. Its website, as {p.customer.many} see it, is at{" "}
+        <a href="/site" target="_blank" rel="noopener">
+          /site
+        </a>
+        .
       </p>
       {admin ? (
         <Button size="small" variant="quiet" onClick={() => nav("/settings/demo")}>

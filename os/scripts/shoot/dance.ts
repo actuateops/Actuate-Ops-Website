@@ -1,4 +1,4 @@
-import type { ShootProduct } from "./kit.ts";
+import { ME_TOKEN, sitePages, type ShootProduct } from "./kit.ts";
 
 // Dance OS: every page, with real records to open: a batch with a class
 // today (and its roll call), a student with a make-up to use when one of
@@ -39,8 +39,10 @@ export const dance: ShootProduct = {
     ["billing", "/billing"],
     ["settings", "/settings/studio"],
     ["import", "/import/student"],
+    ...sitePages("visit"),
   ],
   find: `(async () => {
+    ${ME_TOKEN}
     const j = (p) => fetch('/api' + p).then((r) => (r.ok ? r.json() : null));
     const boot = await j('/boot');
     const today = boot.today;
@@ -71,6 +73,6 @@ export const dance: ShootProduct = {
     const booking = (choreo?.bookings ?? []).find((b) => b.data.status === 'confirmed')?.id ?? choreo?.bookings?.[0]?.id;
     const convs = await j('/conversations');
     const conversation = (convs?.items ?? []).find((c) => c.entity === 'student' && c.drafts > 0)?.id ?? convs?.items?.[0]?.id;
-    return { batch, rollDate, student, show, choreo: booking, conversation, nextWeek };
+    return { batch, rollDate, student, show, choreo: booking, conversation, nextWeek, meToken: await meToken('+919000051001') };
   })()`,
 };

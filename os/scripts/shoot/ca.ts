@@ -1,4 +1,4 @@
-import type { ShootProduct } from "./kit.ts";
+import { ME_TOKEN, sitePages, type ShootProduct } from "./kit.ts";
 
 export const ca: ShootProduct = {
   id: "ca",
@@ -23,8 +23,10 @@ export const ca: ShootProduct = {
     ["billing", "/billing"],
     ["settings", "/settings/firm"],
     ["public-portal", "/p/portal/{portalToken}"],
+    ...sitePages("questions"),
   ],
   find: `(async () => {
+    ${ME_TOKEN}
     const j = (p, o) => fetch('/api' + p, o).then(r => r.json());
     const boot = await j('/boot');
     const d = new Date(boot.today.slice(0, 7) + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1);
@@ -33,6 +35,6 @@ export const ca: ShootProduct = {
     const notice = (await j('/r/notice?q=asmt')).items[0].id;
     const portal = await j('/ca/clients/' + client + '/portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     const conversation = (await j('/conversations')).items[0].id;
-    return { client, doc, notice, lastMonth: d.toISOString().slice(0, 7), portalToken: portal.link.split('/p/portal/')[1], conversation };
+    return { client, doc, notice, lastMonth: d.toISOString().slice(0, 7), portalToken: portal.link.split('/p/portal/')[1], conversation, meToken: await meToken('+919000020001') };
   })()`,
 };

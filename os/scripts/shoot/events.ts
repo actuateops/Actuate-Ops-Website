@@ -1,4 +1,4 @@
-import type { ShootProduct } from "./kit.ts";
+import { ME_TOKEN, sitePages, type ShootProduct } from "./kit.ts";
 
 export const events: ShootProduct = {
   id: "events",
@@ -24,8 +24,10 @@ export const events: ShootProduct = {
     ["public-proposal", "/p/proposal/{proposalToken}"],
     ["public-pass", "/p/pass/{passToken}"],
     ["enquire", "/enquire"],
+    ...sitePages("questions"),
   ],
   find: `(async () => {
+    ${ME_TOKEN}
     const j = (p) => fetch('/api' + p).then(r => r.json());
     const enquiry = (await j('/r/enquiry?status=proposal&limit=1')).items[0].id;
     const proposal = (await j('/r/proposal?status=accepted&q=ishita')).items[0].id;
@@ -36,6 +38,6 @@ export const events: ShootProduct = {
     const guest = (await j('/r/guest?parent=' + wedding + '&status=yes&limit=1')).items[0].id;
     const pass = await j('/events/guests/' + guest + '/pass');
     const conversation = (await j('/conversations')).items[0].id;
-    return { enquiry, proposal, proposalToken: pv.link.split('/p/proposal/')[1], wedding, engagement, passToken: pass.link.split('/p/pass/')[1], conversation };
+    return { enquiry, proposal, proposalToken: pv.link.split('/p/proposal/')[1], wedding, engagement, passToken: pass.link.split('/p/pass/')[1], conversation, meToken: await meToken('+919000030001') };
   })()`,
 };

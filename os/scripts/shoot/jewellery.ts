@@ -1,4 +1,4 @@
-import type { ShootProduct } from "./kit.ts";
+import { ME_TOKEN, sitePages, type ShootProduct } from "./kit.ts";
 
 // Jewellery OS: Kanak Jewellery Studio. The finder picks Sneha Reddy's
 // bridal set (waiting for her to approve its CAD design) and its approval
@@ -40,8 +40,10 @@ export const jewellery: ShootProduct = {
     ["inbox", "/messages/{conversation}"],
     ["settings", "/settings/studio"],
     ["public-approval", "/p/approval/{approvalToken}"],
+    ...sitePages("about"),
   ],
   find: `(async () => {
+    ${ME_TOKEN}
     const j = async (p) => { try { const r = await fetch('/api' + p); return r.ok ? r.json() : null; } catch { return null; } };
     const first = (r) => r && r.items && r.items[0] ? r.items[0].id : undefined;
     const out = {};
@@ -59,6 +61,7 @@ export const jewellery: ShootProduct = {
     out.bill = first(await j('/r/invoice?status=issued,part_paid,paid&sort=-amount&limit=1'));
     const convs = await j('/conversations');
     out.conversation = convs?.items?.find((c) => c.drafts > 0)?.id ?? convs?.items?.[0]?.id;
+    out.meToken = await meToken('+919000070002');
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
   })()`,
 };

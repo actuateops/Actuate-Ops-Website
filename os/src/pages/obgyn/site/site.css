@@ -1,0 +1,95 @@
+/* OB/GYN OS's website: the due date, the trimesters, scans and tests, doctors and the schedule week by week.
+   Ported from the approved mocks (os/mocks/app/app.css) and scoped under
+   .site like the core (src/site/site.css). It loads with this product's
+   website only: src/pages/<id>/site/index.tsx imports it. The compact
+   layout (phones, tablets held upright) is .site.is-phone. */
+
+/* Due date: the last period in, the week and the date out */
+.site .lmp { display: grid; gap: 4px; }
+.site .lmp .input { min-height: 38px; font-size: 14.5px; font-weight: 560; }
+.site .lmp--row { grid-template-columns: minmax(0, 1fr) 150px; align-items: center; gap: 10px; }
+.site .preg { display: grid; gap: 2px; margin-top: 12px; }
+.site .preg__week { font-size: 14px; color: var(--ink-2); line-height: 1.05; white-space: nowrap; }
+.site .preg__week b { font-size: 32px; font-weight: 300; font-stretch: 125%; letter-spacing: -0.04em; color: var(--ink); margin-right: 1px; }
+.site .preg__due { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); }
+.site .preg__due b { color: var(--ink); font-weight: 620; }
+.site .preg--row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 12px; }
+.site .preg--row .preg__due { margin-top: 0; }
+.site .preg__next { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12.5px; line-height: 1.38; color: var(--ink-2); }
+.site .preg__next .i { width: 16px; height: 16px; color: var(--w-ink); margin-top: 1px; }
+.site .preg__next b { color: var(--ink); font-weight: 620; }
+/* The 40 weeks as three trimesters, filled up to today */
+.site .tri { margin-top: 12px; }
+.site .tri__bar { position: relative; display: flex; gap: 3px; height: 8px; }
+.site .tri__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--w-ink) 0 var(--fill), color-mix(in oklab, var(--w-ink) 16%, transparent) var(--fill)); }
+/* Today: a marker, not a handle */
+.site .tri__pin { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--w-ink); box-shadow: 0 0 0 3px var(--w-bg), 0 0 0 4.5px var(--w-ink); }
+.site .tri__k { display: flex; gap: 3px; margin-top: 6px; color: var(--ink-2); }
+.site .tri__k span { min-width: 0; }
+.site .tri__k .is-now { color: var(--ink); font-weight: 600; }
+.site .tri__fine { margin-top: 12px; }
+.site[data-theme="mono"] .tri__bar i { background: linear-gradient(90deg, #0b0b0b 0 var(--fill), #e1e1e1 var(--fill)); }
+/* Scans and tests: tap one and the assistant explains it */
+.site .tests { display: grid; gap: 4px; }
+.site .test { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 10px 5px 12px; border: 0; border-radius: 12px; background: var(--surface); box-shadow: var(--hairline); text-align: left; transition: box-shadow .15s; }
+.site .test:hover { box-shadow: inset 0 0 0 1px var(--line-3); }
+.site .test__name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+.site .test__name small { display: block; font-family: var(--f-mono); font-size: 10.5px; font-weight: 450; color: var(--ink-2); }
+.site .test__fee { font-size: 13px; font-weight: 620; white-space: nowrap; }
+.site .test__ai { width: 14px; height: 14px; color: var(--accent-ink); }
+.site[data-theme="mono"] .test { background: var(--surface-2); box-shadow: none; }
+/* Wide and short: two columns of lined rows */
+.site .tests--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.site .tests--3 .test { padding: 3px 6px; border-radius: 8px; background: none; box-shadow: none; }
+.site .tests--3 .test:hover { background: color-mix(in oklab, var(--surface) 75%, transparent); box-shadow: none; }
+.site .tests--3 li:nth-child(n+3) { border-top: 1px solid color-mix(in oklab, var(--w-ink) 14%, transparent); }
+.site[data-theme="mono"] .tests--3 li:nth-child(n+3) { border-top-color: var(--line); }
+/* Three people side by side */
+.site .docs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.site .doc3 { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-inner); background: var(--surface-2); }
+.site .doc3 .avatar { --av: 34px; }
+.site .doc3 .person__role { margin-top: 1px; }
+/* Pregnancy, week by week */
+.site .grid--preg { flex: 1; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); }
+.site .grid--preg #schedule { grid-column: 1 / span 7; grid-row: 1 / span 3; }
+.site .grid--preg #your-dates, .site .grid--preg #next-step, .site .grid--preg #reminders { grid-column: 8 / span 5; }
+.site .sched-legend { display: inline-flex; gap: 12px; }
+.site .sched-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.site .sched-legend i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-3); }
+.site .sched-legend i.is-done { background: var(--hue-a); box-shadow: none; }
+.site .sched-legend i.is-next { background: var(--accent); box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--accent) 25%, transparent); }
+.site .sched { position: relative; display: grid; }
+.site .sched::before { content: ""; position: absolute; left: 12px; top: 20px; bottom: 20px; border-left: 2px solid var(--line); }
+.site .sched__step { position: relative; display: grid; grid-template-columns: 26px 98px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 54px; padding: 6px 0; }
+.site .sched__wk { font-size: 11px; white-space: nowrap; }
+.site .sched__mark { position: relative; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-3); color: var(--ink-2); }
+.site .sched__mark .i { width: 14px; height: 14px; stroke-width: 2.3; }
+.site .is-done .sched__mark { background: var(--hue-a); color: #fff; box-shadow: none; }
+.site .is-booked .sched__mark { background: var(--tone-a); color: var(--hue-a); box-shadow: none; }
+.site .is-next .sched__mark { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 22%, transparent); }
+.site .is-due .sched__mark { background: var(--tone-e); color: var(--hue-e); box-shadow: none; }
+.site .sched__wk { color: var(--ink-2); }
+.site .sched__name { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+.site .sched__sub { margin-top: 1px; font-size: 12px; color: var(--ink-2); line-height: 1.35; }
+.site .sched__act { display: flex; justify-content: flex-end; min-width: 64px; }
+.site .sched__step.is-next { margin: 2px -10px; padding: 10px; border-radius: 16px; background: var(--accent-soft); }
+.site .sched__step.is-next .sched__wk, .site .sched__step.is-next .sched__sub { color: var(--ink); }
+.site[data-theme="mono"] .sched__step.is-next { background: var(--surface-3); }
+.site .sched__today { position: relative; z-index: 1; display: flex; align-items: center; padding: 8px 0 6px; }
+.site .sched__today::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.5px dashed var(--accent-ink); }
+.site .sched__today span { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--accent-ink); color: #fff; font-family: var(--f-mono); font-size: 11px; font-weight: 500; line-height: 16px; }
+.site .sched__today .i { width: 13px; height: 13px; }
+.site .sched-card .w__body { margin-top: 10px; }
+.site .sched__pkg { display: flex; align-items: center; gap: 12px; margin-top: auto; padding: 12px 14px; }
+.site .sched__pkg > .i { color: var(--accent-ink); }
+.site .sched__pkg p { flex: 1; font-size: 12.5px; line-height: 1.42; color: var(--ink-2); }
+.site .sched__pkg b { color: var(--ink); font-weight: 620; }
+.site .preg-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.site .preg-facts > div { display: grid; align-content: start; gap: 1px; padding: 9px 12px 10px; border-radius: 14px; background: var(--surface); box-shadow: var(--hairline); }
+.site .preg-facts > div:first-child { grid-column: 1 / -1; }
+.site .preg-facts dt { font-size: 11.5px; color: var(--ink-2); }
+.site .preg-facts dd { font-size: 14px; font-weight: 620; line-height: 1.3; }
+.site .preg-facts dd b { font-size: 26px; font-weight: 320; font-stretch: 120%; letter-spacing: -0.035em; }
+.site[data-theme="mono"] .preg-facts > div { background: var(--surface-2); box-shadow: none; }
+
+.site.is-phone .docs3, .site.is-phone .tests--3 { grid-template-columns: 1fr; }

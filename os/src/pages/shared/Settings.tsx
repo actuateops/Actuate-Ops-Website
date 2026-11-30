@@ -5,7 +5,7 @@
 // lists, review link, team link and AI task names come from its entry
 // (src/pages/<id>/product.tsx); the form pieces are in settings-kit.tsx.
 
-import { useEffect, useState } from "react";
+import { lazy, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AiMode, Brand, Business, UserRow } from "../../../shared/api.ts";
@@ -21,6 +21,10 @@ import { Select } from "../../components/fields.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { Section, Text, Toggle, useSaveSetting, type SettingsData } from "./settings-kit.tsx";
+import { page } from "../../app/page.tsx";
+
+// The website's settings, with the product's own fields: loaded when the tab opens.
+const WebsiteTab = lazy(() => import("./WebsiteTab.tsx").then((m) => ({ default: m.WebsiteTab })));
 
 const COLOURS = ["#0f766e", "#1d4ed8", "#be185d", "#7c3aed", "#c2410c", "#15803d", "#0e7490", "#b91c1c", "#334155", "#a16207"];
 
@@ -48,6 +52,7 @@ export function Settings() {
     { id: "team", label: "Team", panel: <TeamTab /> },
     // The product's own tabs (Clinic, Firm, Company...).
     ...ui.settingsTabs.map((t) => ({ id: t.id, label: t.label, panel: t.panel(d) })),
+    { id: "website", label: "Website", panel: page(<WebsiteTab d={d} />) },
     { id: "modules", label: "Modules", panel: <ModulesTab d={d} /> },
     { id: "assistant", label: "AI and WhatsApp", panel: <AssistantTab d={d} /> },
     { id: "messages", label: "Messages", panel: <MessagesTab d={d} /> },
