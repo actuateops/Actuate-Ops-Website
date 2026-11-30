@@ -105,15 +105,16 @@ export async function listRecs<T = Record<string, unknown>>(db: Db, ent: string,
   const where = ["entity = ?", "deleted_at IS NULL"];
   const args: unknown[] = [ent];
   if (q.parent) (where.push("parent_id = ?"), args.push(q.parent));
+  // Long lists go as one JSON value: D1 takes at most 100 bound values in a query.
   if (q.parents) {
     if (!q.parents.length) return { items: [], total: 0 };
-    where.push(`parent_id IN (${q.parents.map(() => "?").join(",")})`);
-    args.push(...q.parents);
+    where.push("parent_id IN (SELECT value FROM json_each(?))");
+    args.push(JSON.stringify(q.parents));
   }
   if (q.ids) {
     if (!q.ids.length) return { items: [], total: 0 };
-    where.push(`id IN (${q.ids.map(() => "?").join(",")})`);
-    args.push(...q.ids);
+    where.push("id IN (SELECT value FROM json_each(?))");
+    args.push(JSON.stringify(q.ids));
   }
   if (q.ref) (where.push("ref_id = ?"), args.push(q.ref));
   for (const [k, v] of Object.entries(q.match ?? {})) {

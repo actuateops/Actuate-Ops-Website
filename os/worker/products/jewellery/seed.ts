@@ -104,7 +104,8 @@ const NAMED: Named[] = [
   { key: "imran", name: "Imran Qureshi", source: "walk_in" },
   { key: "vikram", name: "Vikram Reddy", ring: "16", source: "walk_in" },
   { key: "anjali", name: "Anjali Bhat", source: "referral" },
-  { key: "srinivas", name: "Srinivas Rao", source: "walk_in" },
+  // His bill is above ₹2 lakh, so the studio has his PAN on file.
+  { key: "srinivas", name: "Srinivas Rao", pan: "KLMPR3367F", source: "walk_in" },
   { key: "meera", name: "Meera Sinha", source: "walk_in" },
   { key: "nisha", name: "Nisha Menon", source: "instagram" },
 ];

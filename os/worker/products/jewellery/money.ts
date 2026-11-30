@@ -165,6 +165,8 @@ export interface BillLine {
   /** Anything else: a piece not in the catalogue. */
   desc?: string;
   category?: string;
+  /** The kind of work (plain, studio, polki): polki and temple work's usual making differs from the category's. */
+  style?: string;
   purity?: PurityKey;
   net?: number;
   making_kind?: string;
@@ -208,7 +210,7 @@ export async function makeBill(env: Env, b: { customer_id: string; lines: BillLi
       purity: line.purity,
       net,
       rate: cur.rates[line.purity] ?? 0,
-      making: makingOf(s, { making_kind: line.making_kind, making_pct: line.making_pct, making_amount: line.making_amount, category: line.category }),
+      making: makingOf(s, { making_kind: line.making_kind, making_pct: line.making_pct, making_amount: line.making_amount, category: line.category, style: typeof line.style === "string" ? line.style : undefined }),
       wastage: line.wastage ?? s.wastage,
       stones: stoneLines(line.stones),
       hallmark: purityOf(line.purity).metal === "gold" && (line.hallmark_pieces ?? 1) > 0 ? { pieces: line.hallmark_pieces ?? 1, each: s.hallmark } : null,

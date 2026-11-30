@@ -209,14 +209,20 @@ const installed = new Map<string, Installed>();
 /** Paths under /api/ that no product may take as its id. */
 export const RESERVED = ["auth", "boot", "brand", "r", "import", "export", "search", "admin", "queue", "counts", "conversations", "messages", "simulate", "whatsapp", "billing", "public", "files"];
 
-/** Called once by worker/index.ts with worker/products/index.ts's lists. */
+/**
+ * Called by worker/index.ts with worker/products/index.ts's lists. Each call
+ * replaces the last, so the dev server's hot reload (which runs index.ts
+ * again in the same isolate) registers the same products afresh.
+ */
 export function registerProducts(list: ServerProduct[], coreList: ServerCore[]): void {
+  products.clear();
+  cores.length = 0;
   for (const c of coreList) {
     if (RESERVED.includes(c.capability)) throw new Error(`A core can't be called "${c.capability}": /api/${c.capability} is taken.`);
     cores.push(c);
   }
   for (const p of list) {
-    if (products.has(p.id)) throw new Error(`Two products are registered as "${p.id}".`);
+    if (products.has(p.id)) throw new Error(`Two products in the list are registered as "${p.id}".`);
     if (RESERVED.includes(p.id) || cores.some((c) => c.capability === p.id)) throw new Error(`A product can't be called "${p.id}": /api/${p.id} is taken.`);
     products.set(p.id, p);
   }

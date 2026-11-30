@@ -61,6 +61,7 @@ export const jewellery: ProductPack = {
     nav: [
       { to: "/", label: "Today", icon: "home", module: "dashboard" },
       { to: "/rates", label: "Rates", icon: "rupee", module: "rates" },
+      { to: "/calculator", label: "Price calculator", icon: "file", module: "rates" },
       { to: "/catalogue", label: "Catalogue", icon: "store", module: "catalogue" },
       { to: "/orders", label: "Orders", icon: "sparkles", module: "orders" },
       { to: "/workshop", label: "Workshop", icon: "layers", module: "workshop" },

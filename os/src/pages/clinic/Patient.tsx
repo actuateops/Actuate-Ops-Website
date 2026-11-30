@@ -1,7 +1,10 @@
 // One patient, for a clinic product without its own patient page: who they
 // are, their medical alert in red, their appointments and their bills, with
 // booking, billing, WhatsApp and editing at the top. Dental OS has its own
-// page (with the chart and plans) built from the same parts.
+// page (with the chart and plans) built from the same parts. A product can
+// add its own parts here instead (OB/GYN OS: her pregnancy, scans, tests
+// and the rest, src/pages/obgyn/Patient.tsx): its own record of the patient,
+// more buttons at the top, a line under the alert and more tabs.
 
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -20,14 +23,26 @@ import { ApptRow, PatientAlert, PatientBills } from "./patient-parts.tsx";
 import { LIVE, TabLabel, ageOf, labelOf, type Invoice, type PatientBasics, type Provider } from "./kit.tsx";
 import "./clinic.css";
 
-export function ClinicPatientPage() {
+/** What a clinic product adds to this page. Without it, the page is the clinic core's own. */
+export interface PatientParts<T extends PatientBasics> {
+  /** The product's API path for the patient, answering the core's record and its own parts. */
+  source: (id: string) => string;
+  /** More buttons at the top, after Book appointment. */
+  actions?: (d: T) => ReactNode;
+  /** Under the medical alert: what the product most wants seen. */
+  banner?: (d: T) => ReactNode;
+  /** Tabs between Overview and Bills. */
+  tabs?: (d: T) => TabDef[];
+}
+
+export function ClinicPatientPage<T extends PatientBasics = PatientBasics>({ parts }: { parts?: PatientParts<T> } = {}) {
   const { id = "" } = useParams();
   const boot = useBoot();
   const can = useCan();
   const nav = useNavigate();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const q = useApi<PatientBasics>(`/clinic/patients/${id}`);
+  const q = useApi<T>(parts ? parts.source(id) : `/clinic/patients/${id}`);
   const providers = useList<Provider>("provider", { limit: 100 });
   const [booking, setBooking] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -80,6 +95,7 @@ export function ClinicPatientPage() {
   const facts = [p.code, age !== null ? `${age} years` : "", labelOf("patient", "gender", p.gender), p.language && p.language !== "en" ? `Messages in ${labelOf("patient", "language", p.language)}` : ""].filter(Boolean);
   const tabs: TabDef[] = [
     { id: "overview", label: "Overview", panel: <Overview data={d} providerName={providerName} onTab={(t) => setParams({ tab: t }, { replace: true })} /> },
+    ...(parts?.tabs?.(d) ?? []),
     ...(billing ? [{ id: "bills", label: <TabLabel text="Bills" n={d.invoices.length} />, panel: <PatientBills data={d} canBill={billEdit} onBill={() => void bill()} billing={newBill.isPending} /> }] : []),
   ];
   const tab = tabs.some((t) => t.id === params.get("tab")) ? params.get("tab")! : "overview";
@@ -108,6 +124,7 @@ export function ClinicPatientPage() {
                 Book appointment
               </Button>
             )}
+            {parts?.actions?.(d)}
             {billEdit && (
               <Button icon="receipt" busy={newBill.isPending} onClick={() => void bill()}>
                 New bill
@@ -127,6 +144,7 @@ export function ClinicPatientPage() {
         }
       >
         <PatientAlert p={p} />
+        {parts?.banner?.(d)}
       </PageHead>
 
       <Tabs label={`${p.name}'s record`} tabs={tabs} value={tab} onChange={(t) => setParams(t === "overview" ? {} : { tab: t }, { replace: true })} />

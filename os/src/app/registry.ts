@@ -96,6 +96,9 @@ let active: string | null = null;
 
 /** Called once by src/products.ts with every product's entry. */
 export function registerUi(list: UiProduct[], coreList: UiCore[]): void {
+  // Each call replaces the last, so a hot reload doesn't add a core twice.
+  products.clear();
+  cores.length = 0;
   for (const p of list) products.set(p.id, p);
   cores.push(...coreList);
   merged.clear();

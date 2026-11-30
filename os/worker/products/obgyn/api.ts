@@ -486,14 +486,22 @@ obgynApi.patch("/form-f/:id", async (c) => {
   return c.json(await saveFormF(c.env, c.req.param("id"), await body(c.req.raw, 20_000), u.id));
 });
 
-/** Records a signed declaration: { who: "woman" | "doctor", date?, name? }. The doctor's is the signed-in doctor's when they're linked to one. */
+/**
+ * Records a signed declaration: { who: "woman" | "doctor", date?, name? }.
+ * The doctor's declaration is the form's doctor's (the one who did the
+ * scan); a form that names no doctor yet takes the signed-in doctor's when
+ * they're linked to one. Recording it never changes who did the scan.
+ */
 obgynApi.post("/form-f/:id/declare", async (c) => {
   const u = need(c, "scans", "edit");
   const b = await body<{ who?: string; date?: string; name?: string }>(c.req.raw, 2000);
   const date = str(b.date) || todayOf(c.env);
   if (!DATE.test(date)) throw bad("Give the date it was signed.", "date");
   if (b.who === "woman") return c.json(await saveFormF(c.env, c.req.param("id"), { woman_declared: true, woman_declared_on: date, ...(str(b.name) ? { woman_signed_name: str(b.name) } : {}) }, u.id));
-  if (b.who === "doctor") return c.json(await saveFormF(c.env, c.req.param("id"), { doctor_declared: true, doctor_declared_on: date, ...(u.link_id ? { doctor_id: u.link_id } : {}) }, u.id));
+  if (b.who === "doctor") {
+    const f = await mustGet<FormF>(c.env.DB, c.req.param("id"), "form_f");
+    return c.json(await saveFormF(c.env, f.id, { doctor_declared: true, doctor_declared_on: date, ...(u.link_id && !f.data.doctor_id ? { doctor_id: u.link_id } : {}) }, u.id));
+  }
   throw bad("Say whose declaration it is: the woman's or the doctor's.", "who");
 });
 

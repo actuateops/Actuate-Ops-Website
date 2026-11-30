@@ -1,0 +1,1661 @@
+/* OB/GYN OS pages. Classes start with og- so they never meet the shared
+   styles or another product's. Colours come from app.css; a doctor's own
+   colour arrives as --dentist (the clinic core's name for it). */
+
+/* ---------- Small shared pieces ---------- */
+
+.og-stack {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-inline-size: 0;
+}
+.og-strong {
+  color: var(--ink);
+  font-weight: 620;
+}
+.og-dim {
+  color: var(--faint);
+}
+.og-lead {
+  color: var(--body);
+}
+.og-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.og-notes {
+  display: grid;
+  gap: 10px;
+}
+.og-notes .note a,
+.og-inline-link {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.og-cardlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 12px;
+  color: var(--brand-700);
+  font-size: 13.5px;
+  font-weight: 620;
+  text-decoration: none;
+}
+.og-cardlink:hover {
+  text-decoration: underline;
+}
+/*
+ * Every fact has its dot in front. The line is pulled 18px left and its
+ * left edge clipped, so the dot of whichever fact starts a line is out of
+ * sight (the clip stops short of the fact, so focus rings still show).
+ */
+.og-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  margin-inline-start: -18px;
+  clip-path: inset(-6px -6px -6px 13px);
+  color: var(--body);
+}
+.og-fact {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+.og-fact::before {
+  content: "·";
+  flex: none;
+  inline-size: 18px;
+  color: var(--faint);
+  text-align: center;
+}
+
+/* Her week: "20+3 weeks". */
+.og-week {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--brand-200);
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.og-week__n {
+  font-variant-numeric: tabular-nums;
+}
+.og-week__w {
+  font-weight: 560;
+  opacity: 0.85;
+}
+.og-risk {
+  display: inline-flex;
+}
+
+/* A code with its copy icon: ANC-0001, F/2026-11/007, IP-0011. */
+.og-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-inline-size: 100%;
+}
+/* The copy icon stays beside the code; the code itself may break at a slash. */
+.og-code .og-code__v {
+  min-inline-size: 0;
+  white-space: normal;
+}
+.og-code .copy {
+  flex: none;
+}
+.og-code__v {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.og-code .copy {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+/* A sub-heading inside a card. */
+.og-part {
+  display: grid;
+  gap: 8px;
+}
+.og-part + .og-part {
+  margin-block-start: 16px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+.og-part__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.og-part__title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+}
+.og-flag {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.og-flag .icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* A head card's sub-navigation (Scans, the register, the report). */
+.og-subnav {
+  display: flex;
+  gap: 4px;
+  border-block-end: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.og-subnav a {
+  padding: 9px 12px;
+  border-block-end: 2px solid transparent;
+  margin-block-end: -1px;
+  color: var(--muted);
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.og-subnav a:hover {
+  color: var(--ink);
+}
+.og-subnav a[aria-current="page"] {
+  color: var(--brand-700);
+  border-block-end-color: var(--brand);
+}
+
+/* A month picker: ‹ November 2026 ›. */
+.og-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.og-month__label {
+  min-inline-size: 9.5rem;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: center;
+}
+
+/* ---------- Today ---------- */
+
+.og-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1150px) {
+  .og-today {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-day,
+.og-due {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.og-day__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px 3px minmax(0, 1fr) 7.5rem auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--line);
+}
+.og-day__row .dn-acts {
+  grid-template-columns: 8.25rem 5.5rem;
+}
+.og-day__row[data-status="arrived"],
+.og-day__row[data-status="in_chair"] {
+  background: color-mix(in oklab, var(--warn-bg) 70%, transparent);
+}
+.og-day__time {
+  display: grid;
+  align-self: start;
+  color: var(--ink);
+  text-decoration: none;
+}
+.og-day__time:hover .og-day__start {
+  color: var(--brand-700);
+  text-decoration: underline;
+}
+.og-day__start {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.og-day__len {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.og-day__bar {
+  align-self: stretch;
+  inline-size: 3px;
+  border-radius: 3px;
+  background: var(--dentist, var(--brand));
+}
+.og-day__main {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  min-inline-size: 0;
+}
+.og-day__who {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.og-day__main .list__sub {
+  overflow-wrap: anywhere;
+}
+.og-day__row[data-status="done"] .list__title,
+.og-day__row[data-status="no_show"] .list__title {
+  color: var(--body);
+}
+.og-day__row[data-status="no_show"] .list__title {
+  text-decoration: line-through;
+  text-decoration-color: var(--faint);
+}
+.og-day__status {
+  display: flex;
+}
+.og-now {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -1px;
+  z-index: 1;
+  border-block-start: 2px solid var(--neg);
+  pointer-events: none;
+}
+.og-now span {
+  position: absolute;
+  inset-inline-start: 18px;
+  inset-block-start: -11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--neg);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .og-day__row {
+    grid-template-columns: 64px 3px minmax(0, 1fr);
+    grid-template-areas:
+      "time bar main"
+      "time bar status"
+      "time bar acts";
+    gap: 8px 10px;
+    padding: 12px 14px;
+  }
+  .og-day__time {
+    grid-area: time;
+  }
+  .og-day__bar {
+    grid-area: bar;
+  }
+  .og-day__main {
+    grid-area: main;
+  }
+  .og-day__status {
+    grid-area: status;
+  }
+  .og-day__row .dn-acts {
+    grid-area: acts;
+  }
+}
+
+/* The schedule's overdue and due-now steps. */
+.og-due__row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 7.5rem 5rem;
+  align-items: center;
+  gap: 0 12px;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--line);
+}
+.og-due__kind {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+.og-due__row[data-status="overdue"] .og-due__kind {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.og-due__kind .icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.og-due__main {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+}
+.og-due__badge {
+  display: flex;
+}
+.og-due__act {
+  display: flex;
+  justify-content: flex-end;
+}
+.og-due__act .btn {
+  inline-size: 100%;
+}
+@media (max-width: 640px) {
+  .og-due__row {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "kind main main"
+      "kind badge act";
+    gap: 8px 10px;
+    padding: 12px 14px;
+  }
+  .og-due__kind {
+    grid-area: kind;
+    align-self: start;
+  }
+  .og-due__main {
+    grid-area: main;
+  }
+  .og-due__badge {
+    grid-area: badge;
+  }
+  .og-due__act {
+    grid-area: act;
+    min-inline-size: 5rem;
+  }
+}
+.og-labrow .list__end .btn {
+  min-inline-size: 7.5rem;
+}
+
+/* ---------- The pregnancy's timeline ---------- */
+
+.og-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.og-steps__item {
+  display: grid;
+}
+.og-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 7.5rem minmax(0, 1fr) 7rem 7.5rem;
+  align-items: center;
+  gap: 0 12px;
+  padding: 10px 0;
+}
+/* The line joining the steps. */
+.og-step::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 16px;
+  inline-size: 2px;
+  background: var(--line);
+}
+.og-steps__item:first-child .og-step::before {
+  inset-block-start: 50%;
+}
+.og-steps__item:last-child .og-step::before {
+  inset-block-end: 50%;
+}
+.og-step__mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+}
+.og-step__mark .icon {
+  inline-size: 17px;
+  block-size: 17px;
+}
+.og-step[data-status="done"] .og-step__mark {
+  border-color: var(--good);
+  background: var(--good);
+  color: #fff;
+}
+.og-step[data-status="booked"] .og-step__mark {
+  border-color: var(--info-line);
+  background: var(--info-bg);
+  color: var(--info);
+}
+.og-step[data-status="due"] .og-step__mark {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 0 0 4px var(--brand-100);
+}
+.og-step[data-status="overdue"] .og-step__mark {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--bad-bg);
+}
+.og-step[data-status="missed"] .og-step__mark,
+.og-step[data-status="skipped"] .og-step__mark {
+  border-style: dashed;
+  color: var(--faint);
+}
+.og-step[data-status="due"],
+.og-step[data-status="overdue"] {
+  margin-inline: -12px;
+  padding-inline: 12px;
+  border-radius: 12px;
+  background: var(--brand-50);
+}
+.og-step[data-status="overdue"] {
+  background: var(--bad-bg);
+}
+.og-step[data-status="due"]::before,
+.og-step[data-status="overdue"]::before {
+  inset-inline-start: 28px;
+}
+/* Long labels ("6 weeks after the birth") wrap inside the column. */
+.og-step__weeks {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.og-step__main {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.og-step__name {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--ink);
+  font-weight: 650;
+}
+.og-step__kind {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+.og-step__sub {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.og-step[data-status="missed"] .og-step__name,
+.og-step[data-status="skipped"] .og-step__name {
+  color: var(--muted);
+  font-weight: 560;
+}
+.og-step__status {
+  display: flex;
+}
+.og-step__act {
+  display: flex;
+  justify-content: flex-end;
+}
+.og-step__act .btn {
+  inline-size: 100%;
+}
+.og-steplink {
+  color: var(--brand-700);
+  font-size: 13.5px;
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.og-steplink:hover {
+  text-decoration: underline;
+}
+.og-steps__mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 6px;
+  padding-inline-start: 46px;
+}
+.og-steps__mark::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  inline-size: 100%;
+  border-block-start: 2px dashed var(--brand-200);
+}
+.og-steps__mark span {
+  position: relative;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.og-steps__mark--due::before {
+  border-block-start-color: var(--good-line);
+}
+.og-steps__mark--due span {
+  background: var(--good-bg);
+  border: 1px solid var(--good-line);
+  color: var(--good);
+}
+@media (max-width: 760px) {
+  .og-step {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mark weeks weeks"
+      "mark main main"
+      "mark status act";
+    gap: 4px 12px;
+    align-items: start;
+  }
+  .og-step__mark {
+    grid-area: mark;
+  }
+  .og-step__weeks {
+    grid-area: weeks;
+  }
+  .og-step__main {
+    grid-area: main;
+  }
+  .og-step__status {
+    grid-area: status;
+    align-self: center;
+  }
+  .og-step__act {
+    grid-area: act;
+    min-inline-size: 6rem;
+  }
+  .og-step__act:empty {
+    display: none;
+  }
+}
+
+/* ---------- A pregnancy ---------- */
+
+.og-preg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1150px) {
+  .og-preg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-dates {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 14px 22px;
+  align-items: center;
+}
+.og-dates__week {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  inline-size: 92px;
+  block-size: 92px;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand) calc(var(--p) * 1turn), var(--brand-100) 0);
+  position: relative;
+}
+.og-dates__week::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.og-dates__week > * {
+  position: relative;
+}
+.og-dates__n {
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.og-dates__w {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.og-dates__item {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.og-dates__label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.og-dates__value {
+  color: var(--ink);
+  font-weight: 650;
+}
+.og-dates__sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.og-terms {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 6px;
+}
+.og-terms__bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14fr 14fr 12fr;
+  gap: 3px;
+  block-size: 8px;
+}
+.og-terms__bar span {
+  border-radius: 99px;
+  background: var(--brand-100);
+  overflow: hidden;
+}
+.og-terms__bar span i {
+  display: block;
+  block-size: 100%;
+  background: var(--brand);
+}
+.og-terms__labels {
+  display: grid;
+  grid-template-columns: 14fr 14fr 12fr;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.og-terms__labels span[data-on] {
+  color: var(--brand-700);
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  .og-dates {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .og-dates__week {
+    grid-row: span 3;
+  }
+  .og-terms {
+    grid-column: 1 / -1;
+  }
+}
+.og-next {
+  display: grid;
+  gap: 10px;
+}
+.og-next__title {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+}
+.og-next__sub {
+  color: var(--body);
+}
+.og-next .btn {
+  justify-self: start;
+}
+.og-vitals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.og-vital {
+  display: grid;
+  gap: 1px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.og-vital__label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.og-vital__value {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.og-vital__value small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 560;
+}
+.og-vital[data-tone="bad"] {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.og-vital[data-tone="bad"] .og-vital__value {
+  color: var(--bad);
+}
+.og-bp-high {
+  color: var(--bad);
+  font-weight: 700;
+}
+.og-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 1000px) {
+  .og-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.og-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-inline-size: 46ch;
+}
+
+/* ---------- Dialogs ---------- */
+
+/* Her week and due date, worked out as the last period is typed. */
+.og-calc {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-block-size: 76px;
+  padding: 12px 14px;
+  border: 1px solid var(--brand-200);
+  border-radius: 12px;
+  background: var(--brand-50);
+}
+.og-calc[data-state="warn"] {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+.og-calc[data-state="bad"] {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 600;
+}
+.og-calc__weeks {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  inline-size: 64px;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.og-calc__weeks strong {
+  font-size: 20px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.og-calc__weeks span {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.og-calc__text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-inline-size: 0;
+}
+.og-calc__warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+.og-calc__bar {
+  display: block;
+  margin-block-start: 6px;
+  block-size: 6px;
+  border-radius: 99px;
+  background: var(--brand-100);
+  overflow: hidden;
+}
+.og-calc__bar span {
+  display: block;
+  block-size: 100%;
+  background: var(--brand);
+}
+.og-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.og-gpla {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.og-gpla .field__label {
+  font-weight: 560;
+  color: var(--body);
+}
+@media (max-width: 640px) {
+  .og-gpla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.og-bp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.og-bp__part {
+  inline-size: 7.5rem;
+}
+.og-bp__slash {
+  color: var(--muted);
+  font-size: 20px;
+}
+.og-bp__unit {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.og-who {
+  max-inline-size: 360px;
+}
+.og-chosen {
+  min-block-size: 1.5em;
+  color: var(--body);
+}
+.og-done {
+  display: grid;
+  gap: 12px;
+}
+.og-done__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--good);
+  font-weight: 700;
+}
+.og-missing {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 2px;
+}
+.og-choices {
+  display: grid;
+  gap: 8px;
+}
+
+/* ---------- Scans and Form F ---------- */
+
+.og-ff {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.og-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .og-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-todo {
+  display: grid;
+  gap: 8px;
+}
+.og-todo__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.og-todo__list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--warn-line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 560;
+  text-align: start;
+  cursor: pointer;
+}
+.og-todo__list button:hover {
+  border-color: var(--warn);
+}
+.og-todo__list .icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--warn);
+}
+.og-section-a {
+  scroll-margin-block-start: 20px;
+}
+.og-field-missing input,
+.og-field-missing select,
+.og-field-missing textarea {
+  border-color: var(--warn) !important;
+  background: color-mix(in oklab, var(--warn-bg) 60%, var(--surface));
+}
+.og-decl {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.og-decl[data-signed] {
+  border-color: var(--good-line);
+  background: var(--good-bg);
+}
+.og-decl__text {
+  color: var(--ink);
+  font-style: italic;
+  line-height: 1.55;
+}
+.og-decl__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good);
+  font-weight: 650;
+}
+.og-decl__state .icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.og-decl__row {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.og-decl__row .field {
+  flex: 1 1 180px;
+}
+
+/* The monthly report, on screen and on paper. */
+.og-report {
+  gap: 18px;
+}
+.og-report__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  font-size: 14px;
+}
+.og-report__meta dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.og-report__meta dd {
+  margin: 0 0 6px;
+  color: #111827;
+}
+.og-report__table {
+  overflow-x: auto;
+}
+.og-report__table table {
+  min-inline-size: 880px;
+  font-size: 13px;
+}
+.og-report__table th {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.og-report__table td {
+  vertical-align: top;
+  line-height: 1.4;
+}
+.og-report__table td:first-child {
+  font-variant-numeric: tabular-nums;
+}
+.og-rep__main,
+.og-rep__sub {
+  display: block;
+}
+.og-rep__main {
+  color: #111827;
+}
+.og-rep__sub {
+  margin-block-start: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.og-rep__missing {
+  color: var(--bad);
+  font-style: normal;
+  font-weight: 650;
+}
+/* On a phone, each form is a card: the column names label its lines. */
+@media screen and (max-width: 640px) {
+  .og-report__table table {
+    min-inline-size: 0;
+  }
+  .og-report__table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .og-report__table table,
+  .og-report__table tbody,
+  .og-report__table tr,
+  .og-report__table td {
+    display: block;
+  }
+  .og-report__table tr {
+    padding-block: 10px;
+    border-block-end: 1px solid var(--line-strong);
+  }
+  .og-report__table td {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 3px 0;
+    border: 0;
+  }
+  .og-report__table td::before {
+    content: attr(data-label);
+    grid-row: 1 / span 4;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .og-report__table td > * {
+    grid-column: 2;
+  }
+  .og-row-incomplete {
+    border-inline-start: 3px solid var(--warn);
+    padding-inline-start: 8px;
+  }
+  .og-row-incomplete td {
+    background: none;
+  }
+  .og-report__table .og-nowrap {
+    white-space: normal;
+  }
+}
+.og-report__sign {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-block-start: 18px;
+}
+.og-report__sign span {
+  display: block;
+  padding-block-start: 30px;
+  border-block-end: 1px solid #9ca3af;
+}
+.og-report__sign p {
+  margin-block-start: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.og-row-incomplete td {
+  background: var(--warn-bg);
+}
+.og-utils {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+@media (max-width: 900px) {
+  .og-utils {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-utils .explained {
+  align-content: start;
+}
+@media print {
+  .og-report__table {
+    overflow: visible;
+  }
+  .og-report__table table {
+    min-inline-size: 0;
+    font-size: 10.5px;
+  }
+  .og-row-incomplete td {
+    background: none;
+  }
+  .og-report {
+    font-size: 12px;
+  }
+}
+
+/* ---------- The maternity home ---------- */
+
+.og-board {
+  display: grid;
+  gap: 18px;
+}
+.og-board__group {
+  display: grid;
+  gap: 10px;
+}
+.og-board__title {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.og-beds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.og-bed {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  min-block-size: 150px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.og-bed[data-free] {
+  border-style: dashed;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.og-bed[data-off] {
+  opacity: 0.7;
+}
+.og-bed__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.og-bed__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.og-bed__name .icon {
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--muted);
+}
+.og-bed__who {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.og-bed__patient {
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+a.og-bed__patient:hover {
+  color: var(--brand-700);
+  text-decoration: underline;
+}
+.og-bed__sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.og-bed__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.og-bed__empty {
+  align-self: center;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* The discharge summary, as it prints. */
+.og-summary {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font: 14px/1.55 var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.og-print-sheet {
+  display: none;
+}
+@media print {
+  body:has(.og-print-sheet) .shell,
+  body:has(.og-print-sheet) .dialog {
+    display: none !important;
+  }
+  body:has(.og-print-sheet) .og-print-sheet {
+    display: block;
+  }
+  .og-print-sheet .og-summary {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* ---------- Settings ---------- */
+
+.og-sched {
+  display: grid;
+  gap: 8px;
+}
+.og-sched__row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 2.2fr) 7.5rem 4.25rem 4.25rem 4.75rem minmax(9rem, 1.6fr) minmax(7rem, 1.2fr) 6.25rem 36px;
+  gap: 8px;
+  align-items: end;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--line);
+}
+.og-sched__row .field__label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.og-sched__row input,
+.og-sched__row select {
+  min-block-size: 38px;
+  padding: 6px 8px;
+}
+.og-sched__check {
+  min-block-size: 38px;
+  font-size: 13.5px;
+}
+@media (max-width: 1100px) {
+  .og-sched__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 36px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .og-sched__row > :first-child {
+    grid-column: 1 / -2;
+  }
+  .og-sched__row > :nth-child(6),
+  .og-sched__row > :nth-child(7) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 560px) {
+  .og-sched__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 36px;
+  }
+  .og-sched__row > :nth-child(6),
+  .og-sched__row > :nth-child(7) {
+    grid-column: 1 / -2;
+  }
+}
+.og-sched__remove {
+  align-self: center;
+}
+.og-rows {
+  display: grid;
+  gap: 8px;
+}
+.og-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto 36px;
+  gap: 10px;
+  align-items: end;
+}
+.og-row--note {
+  grid-template-columns: 6rem minmax(0, 1fr) 36px;
+  align-items: start;
+}
+.og-row--note .og-sched__remove {
+  align-self: start;
+  margin-block-start: 26px;
+}
+.og-row--doctor {
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr);
+}
+@media (max-width: 640px) {
+  .og-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  }
+  .og-row > :first-child {
+    grid-column: 1 / -1;
+  }
+  .og-row--note {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 36px;
+  }
+  .og-row--note > :first-child {
+    grid-column: auto;
+  }
+  .og-row--doctor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.og-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.og-placeholders code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: 12.5px var(--mono);
+}
+.og-template {
+  font: 13.5px/1.5 var(--mono) !important;
+}
+
+/* ---------- Bits used across the pages ---------- */
+
+.og-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.og-title .badge {
+  font-size: 13px;
+}
+.og-title .og-code__v {
+  font-size: 0.8em;
+  font-family: var(--mono);
+}
+.og-gap {
+  margin-block-start: 12px;
+}
+.og-nowrap {
+  white-space: nowrap;
+}
+.og-buttons {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.og-select {
+  inline-size: auto !important;
+  min-inline-size: 11rem;
+}
+.og-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+}
+.og-chipcount {
+  margin-inline-start: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="true"] .og-chipcount {
+  background: var(--surface);
+  color: var(--brand-700);
+}
+.og-linkbtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.og-next__also {
+  color: var(--bad);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.og-needed {
+  color: var(--warn);
+  font-weight: 600;
+}
+.field[data-missing] input:not([type="checkbox"]),
+.field[data-missing] select,
+.field[data-missing] textarea {
+  border-color: var(--warn);
+  background: color-mix(in oklab, var(--warn-bg) 55%, var(--surface));
+}
+.og-decl[data-missing] {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+.og-form__side {
+  position: sticky;
+  inset-block-start: 16px;
+}
+@media (max-width: 1100px) {
+  .og-form__side {
+    position: static;
+  }
+}
+
+/* Her pregnancy, under the medical alert on her patient page. */
+.og-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--brand-200);
+  border-radius: 12px;
+  background: var(--brand-50);
+  color: var(--body);
+}
+.og-banner p {
+  flex: 1 1 280px;
+}
+.og-banner strong {
+  color: var(--ink);
+}
+
+/* The dates card at the top of a pregnancy. */
+.og-datescard {
+  padding-block: 16px !important;
+}
+
+/* A test's next step, in slots that keep their width. */
+.dn-acts.og-acts {
+  grid-template-columns: 8.5rem 5rem;
+}
+
+/* Consultation notes. */
+.og-notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.og-note {
+  display: grid;
+  gap: 10px;
+}
+.og-note__date {
+  color: var(--muted);
+  font-size: 13px;
+}
+.og-note__title {
+  color: var(--ink);
+  font-size: 16px;
+}
+.og-note__part {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  gap: 2px;
+}
+.og-note__next {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--brand-700);
+  font-weight: 600;
+}
+.og-note__next .icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The schedule editor's headings and cells. */
+.og-sched__head span {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.og-sched__head {
+  padding-block-end: 4px;
+}
+.og-sched__cell {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.og-sched__cap {
+  display: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.og-sched__capcheck {
+  font-size: 13px;
+}
+@media (min-width: 1101px) {
+  .og-sched__capcheck {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+@media (max-width: 1100px) {
+  .og-sched__head {
+    display: none;
+  }
+  .og-sched__cap {
+    display: block;
+  }
+}
+.og-settings-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin-block-start: 10px;
+}
+.og-settings-row .explained {
+  flex: 1 1 280px;
+  max-inline-size: 460px;
+}
+.og-placeholders {
+  margin-block-start: 4px;
+}
+.og-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* The report's declarations, and the printed discharge summary's brand line. */
+.og-report__decl {
+  display: grid;
+  gap: 4px;
+}
+.og-print-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #111827;
+  font-size: 16px;
+}
