@@ -8,7 +8,7 @@ import { entitiesIn, protectedOf } from "../shared/entities.ts";
 import { cleanRecord, type EntityDef } from "../shared/schema.ts";
 import type { Me } from "../shared/api.ts";
 import { createRec, defOf, deleteRec, listRecs, mustGet, updateRec, withNames } from "./db.ts";
-import { me, need, needAdmin, product, todayOf, type AppEnv, type Ctx } from "./context.ts";
+import { can, me, need, needAdmin, product, todayOf, type AppEnv, type Ctx } from "./context.ts";
 import { bad, body, HttpError } from "./http.ts";
 import type { Hooks } from "./hooks.ts";
 import { billingHooks } from "./billing.ts";
@@ -34,18 +34,30 @@ export function canWrite(c: Ctx, def: EntityDef): Me {
   return adminOnly(def) ? needAdmin(c) : need(c, def.module, "edit");
 }
 
-/** Generic writes can't set numbers, totals paid or sign-offs. */
-function strip(env: Env, def: EntityDef, input: Record<string, unknown>): Record<string, unknown> {
+/** Fields that need a module the role doesn't have (at this level). */
+const guardedFields = (c: Ctx, def: EntityDef, level: "view" | "edit") => def.fields.filter((f) => f.module && !can(c, f.module, level)).map((f) => f.key);
+
+/** A record without the fields this role may not see. */
+function redact<T extends { data: unknown }>(c: Ctx, def: EntityDef, rec: T): T {
+  const hide = guardedFields(c, def, "view");
+  if (!hide.length || !rec.data || typeof rec.data !== "object") return rec;
+  const data = { ...(rec.data as Record<string, unknown>) };
+  for (const k of hide) delete data[k];
+  return { ...rec, data };
+}
+
+/** Generic writes can't set numbers, totals paid or sign-offs, or fields the role may not change. */
+function strip(c: Ctx, def: EntityDef, input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  const blocked = new Set([...def.fields.filter((f) => f.readOnly).map((f) => f.key), ...protectedOf(product(env).id, def.name)]);
+  const blocked = new Set([...def.fields.filter((f) => f.readOnly).map((f) => f.key), ...protectedOf(product(c.env).id, def.name), ...guardedFields(c, def, "edit")]);
   for (const [k, v] of Object.entries(input)) if (!blocked.has(k)) out[k] = v;
   return out;
 }
 
 export async function createOne(c: Ctx, def: EntityDef, input: Record<string, unknown>, u: Me) {
-  const data = await withNames(c.env.DB, def, strip(c.env, def, input));
+  const data = await withNames(c.env.DB, def, strip(c, def, input));
   const hook = hookFor(c.env, def.name)?.create;
-  return hook ? hook(c.env, data, u) : createRec(c.env.DB, def.name, data, { user: u.id, today: todayOf(c.env) });
+  return redact(c, def, await (hook ? hook(c.env, data, u) : createRec(c.env.DB, def.name, data, { user: u.id, today: todayOf(c.env) })));
 }
 
 export const records = new Hono<AppEnv>();
@@ -56,8 +68,7 @@ records.get("/:entity", async (c) => {
   const q = c.req.query();
   const list = (v?: string) => (v ? v.split(",").filter(Boolean) : undefined);
   const match = Object.fromEntries(Object.entries(q).filter(([k]) => k.startsWith("f.")).map(([k, v]) => [k.slice(2), v]));
-  return c.json(
-    await listRecs(c.env.DB, def.name, {
+  const page = await listRecs(c.env.DB, def.name, {
       parent: q.parent || null,
       ref: q.ref || null,
       status: list(q.status),
@@ -72,14 +83,14 @@ records.get("/:entity", async (c) => {
       sort: q.sort || null,
       limit: Number(q.limit) || 100,
       offset: Number(q.offset) || 0,
-    }),
-  );
+    });
+  return c.json({ ...page, items: page.items.map((r) => redact(c, def, r)) });
 });
 
 records.get("/:entity/:id", async (c) => {
   const def = entityFor(c, c.req.param("entity"));
   canRead(c, def);
-  return c.json(await mustGet(c.env.DB, c.req.param("id"), def.name));
+  return c.json(redact(c, def, await mustGet(c.env.DB, c.req.param("id"), def.name)));
 });
 
 records.post("/:entity", async (c) => {
@@ -93,9 +104,9 @@ records.patch("/:entity/:id", async (c) => {
   const u = canWrite(c, def);
   const id = c.req.param("id");
   await mustGet(c.env.DB, id, def.name);
-  const patch = await withNames(c.env.DB, def, strip(c.env, def, await body(c.req.raw, 400_000)));
+  const patch = await withNames(c.env.DB, def, strip(c, def, await body(c.req.raw, 400_000)));
   const hook = hookFor(c.env, def.name)?.update;
-  return c.json(hook ? await hook(c.env, id, patch, u) : await updateRec(c.env.DB, def.name, id, patch, { user: u.id, today: todayOf(c.env) }));
+  return c.json(redact(c, def, hook ? await hook(c.env, id, patch, u) : await updateRec(c.env.DB, def.name, id, patch, { user: u.id, today: todayOf(c.env) })));
 });
 
 records.delete("/:entity/:id", async (c) => {
@@ -126,7 +137,7 @@ imports.post("/:entity", async (c) => {
   const errors: { row: number; field: string; message: string }[] = [];
   const ok: { row: number; input: Record<string, unknown> }[] = [];
   for (const [i, raw] of rows.entries()) {
-    const input = strip(c.env, def, { ...defaults, ...raw });
+    const input = strip(c, def, { ...defaults, ...raw });
     const res = cleanRecord(def, input);
     if (!res.ok) errors.push({ row: i + 1, field: res.error.field, message: res.error.message });
     else ok.push({ row: i + 1, input });
@@ -157,7 +168,8 @@ export const exportsApi = new Hono<AppEnv>();
 exportsApi.get("/:entity", async (c) => {
   const def = entityFor(c, c.req.param("entity").replace(/\.csv$/, ""));
   canRead(c, def);
-  const fields = def.fields.filter((f) => !f.hidden && f.type !== "json");
+  const hide = new Set(guardedFields(c, def, "view"));
+  const fields = def.fields.filter((f) => !f.hidden && f.type !== "json" && !hide.has(f.key));
   const rows: string[] = [["id", ...fields.map((f) => f.label), "Created", "Updated"].map(csvCell).join(",")];
   for (let offset = 0; ; offset += 2000) {
     const { items } = await listRecs(c.env.DB, def.name, { limit: 2000, offset });

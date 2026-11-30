@@ -6,10 +6,15 @@ import { FieldInput } from "./fields.tsx";
 import { More } from "./ui.tsx";
 import { showValue } from "../lib/show.tsx";
 import { useUserName } from "../lib/data.ts";
+import { useCan } from "../app/boot.tsx";
 
 export function EntityForm({ def, value, onChange, errors, only, exclude = [], showMore = true }: { def: EntityDef; value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void; errors: Record<string, string>; only?: string[]; exclude?: string[]; showMore?: boolean }) {
   const userName = useUserName();
-  const fields = def.fields.filter((f) => !f.hidden && f.type !== "json" && !exclude.includes(f.key) && (!only || only.includes(f.key)));
+  const can = useCan();
+  // A field that needs another module: hidden without it, read-only without edit.
+  const fields = def.fields
+    .filter((f) => !f.hidden && f.type !== "json" && !exclude.includes(f.key) && (!only || only.includes(f.key)) && (!f.module || can(f.module)))
+    .map((f) => (f.module && !f.readOnly && !can(f.module, "edit") ? { ...f, readOnly: true } : f));
   const set = (k: string, v: unknown) => onChange({ ...value, [k]: v });
   const render = (f: FieldDef) =>
     f.readOnly ? (

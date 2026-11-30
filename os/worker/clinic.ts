@@ -22,6 +22,7 @@ import { phone as phoneText } from "../shared/format.ts";
 import { entityOf } from "../shared/entities.ts";
 import { createRec, getRec, getSetting, listAll, listRecs, mustGet, updateRec } from "./db.ts";
 import { need, nowOf, product, todayOf, type AppEnv } from "./context.ts";
+import { accessTo } from "../shared/products.ts";
 import type { Env } from "./env.ts";
 import { bad, body, HttpError } from "./http.ts";
 import type { Hooks } from "./hooks.ts";
@@ -80,6 +81,10 @@ export interface Treatment {
   recall_months: number | null;
   category: string;
   active: boolean;
+  /** Who gives it (provider ids); empty or missing: anyone. */
+  providers?: string[];
+  /** The rooms it needs (chair ids); empty or missing: any room. */
+  rooms?: string[];
 }
 export interface Patient {
   code: string;
@@ -116,18 +121,32 @@ export interface SlotAsk {
   window?: "morning" | "afternoon" | "evening" | null;
   exclude?: string | null;
   limit?: number;
+  /** Only these providers (a service's own, from serviceAsk); null or empty: anyone. */
+  providers?: string[] | null;
+  /** Only these rooms (a service that needs its own room, like a scan); null or empty: any room. */
+  chairs?: string[] | null;
+}
+
+/** The providers and rooms a service names, for the slot search (both null when it names none, as on Dental OS). */
+export function serviceAsk(t: Rec<Treatment> | null | undefined): { providers: string[] | null; chairs: string[] | null } {
+  return { providers: t?.data.providers?.length ? t.data.providers : null, chairs: t?.data.rooms?.length ? t.data.rooms : null };
 }
 
 /** Free slots on one day, from a calendar already read. */
 function freeIn(clinic: ClinicSettings, res: ClinicResources, appts: Rec<Appt>[], now: ReturnType<typeof nowOf>, q: SlotAsk): Slot[] {
   if (q.day < now.date) return [];
-  const providers = (q.provider_id ? res.providers.filter((p) => p.id === q.provider_id) : res.providers).map((p) => ({ id: p.id, hours: p.data.hours ?? null }));
+  let pool = q.provider_id ? res.providers.filter((p) => p.id === q.provider_id) : res.providers;
+  if (q.providers?.length) pool = pool.filter((p) => q.providers!.includes(p.id));
+  const providers = pool.map((p) => ({ id: p.id, hours: p.data.hours ?? null }));
+  // A service's own rooms, when it names any that are in use; otherwise every room.
+  const rooms = q.chairs?.length ? res.chairs.filter((c) => q.chairs!.includes(c.id)) : [];
+  const chairs = (rooms.length ? rooms : res.chairs).map((c) => c.id);
   const booked = appts
     .filter((a) => a.id !== q.exclude && ["booked", "confirmed", "arrived", "in_chair"].includes(a.data.status))
     .map((a) => ({ start: a.data.start, end: a.data.end, provider_id: a.data.provider_id, chair_id: a.data.chair_id || null }));
   // Today: nothing sooner than 30 minutes from now.
   const from = q.day === now.date ? addMinutes(now.at, 30).slice(11, 16) : undefined;
-  return findSlots({ day: q.day, duration: q.duration, providers, clinicHours: clinic.hours, chairs: res.chairs.map((c) => c.id), booked, step: clinic.step, from: from && from > now.time ? from : undefined, after: q.after ?? null, window: q.window ?? null, limit: q.limit ?? 40 });
+  return findSlots({ day: q.day, duration: q.duration, providers, clinicHours: clinic.hours, chairs, booked, step: clinic.step, from: from && from > now.time ? from : undefined, after: q.after ?? null, window: q.window ?? null, limit: q.limit ?? 40 });
 }
 
 export async function slotsFor(env: Env, q: SlotAsk): Promise<Slot[]> {
@@ -310,7 +329,10 @@ clinic.get("/slots", async (c) => {
   const tId = c.req.query("treatment_id");
   const t = tId ? await getRec<Treatment>(c.env.DB, tId, "treatment") : null;
   const duration = Number(c.req.query("duration")) || t?.data.duration || 30;
-  const slots = await slotsFor(c.env, { day, duration, provider_id: c.req.query("provider_id") || null, exclude: c.req.query("exclude") || null });
+  const providerId = c.req.query("provider_id") || null;
+  // The service's own rooms always; its own providers unless the team picked one.
+  const ask = serviceAsk(t);
+  const slots = await slotsFor(c.env, { day, duration, provider_id: providerId, exclude: c.req.query("exclude") || null, chairs: ask.chairs, providers: providerId ? null : ask.providers });
   return c.json({ slots });
 });
 
@@ -339,8 +361,12 @@ clinic.post("/appointments/:id/move", async (c) => {
 
 /** One patient's page: details, appointments, prescriptions, consent forms, bills and files. */
 clinic.get("/patients/:id", async (c) => {
-  need(c, "patients");
-  return c.json(await patientBasics(c.env, c.req.param("id")));
+  const u = need(c, "patients");
+  const b = await patientBasics(c.env, c.req.param("id"));
+  // Prescriptions and consent forms are clinical records: left out for a role that has no clinical access
+  // (OB/GYN OS's front desk). By role only, so a clinic that switches the module off sees the same as before.
+  const clinical = accessTo(c.get("product"), u.role, "clinical", null) !== null;
+  return c.json(clinical ? b : { ...b, prescriptions: [], consents: [] });
 });
 
 /** A prescription's link for the patient (it opens without signing in). */

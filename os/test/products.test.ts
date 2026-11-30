@@ -86,3 +86,34 @@ describe("An unknown product", () => {
     }
   });
 });
+
+describe("Field-level access on generic records", () => {
+  const { env } = makeEnv("dance");
+  const b = browser(env);
+  type List = { items: { id: string; data: Record<string, unknown> }[] };
+
+  it("hides an instructor's pay from roles without Instructor pay, and ignores it in their writes", async () => {
+    await b.get("/api/boot");
+    await b.as("owner");
+    const all = await b.get<List>("/api/r/instructor?limit=50");
+    expect(all.status, all.text).toBe(200);
+    const paid = all.json.items.find((r) => typeof r.data.per_class === "number");
+    expect(paid, "an instructor with a per-class rate").toBeTruthy();
+
+    await b.as("frontdesk");
+    const desk = await b.get<List>("/api/r/instructor?limit=50");
+    expect(desk.status, desk.text).toBe(200);
+    for (const r of desk.json.items) for (const k of ["pay_basis", "per_class", "share_pct"]) expect(r.data, `${r.id}.${k}`).not.toHaveProperty(k);
+    const one = await b.get<{ data: Record<string, unknown> }>(`/api/r/instructor/${paid!.id}`);
+    expect(one.json.data).not.toHaveProperty("per_class");
+    const csv = await b.get(`/api/export/instructor`);
+    if (csv.status === 200) expect(csv.text).not.toMatch(/Pay per class/);
+    const write = await b.patch<{ data: Record<string, unknown> }>(`/api/r/instructor/${paid!.id}`, { per_class: 100 });
+    expect([200, 403]).toContain(write.status);
+    if (write.status === 200) expect(write.json.data).not.toHaveProperty("per_class");
+
+    await b.as("owner");
+    const after = await b.get<{ data: Record<string, unknown> }>(`/api/r/instructor/${paid!.id}`);
+    expect(after.json.data.per_class).toBe(paid!.data.per_class);
+  });
+});

@@ -19,8 +19,8 @@ import { conversationFor, queueItem, say, sendNow } from "./messaging.ts";
 import { face } from "./public.ts";
 import { contactOf, liveSite, lowerFirst, siteOf } from "./site.ts";
 import { personFromToken, type Person } from "./customer.ts";
-import { book, bookable, clinicParts, clinicSettings, clinicWords, patientByPhone, resources, setApptStatus, slotsFor, visitItem, type Appt, type Patient } from "./clinic.ts";
-import type { ServerCore } from "./products.ts";
+import { book, bookable, clinicParts, clinicSettings, clinicWords, patientByPhone, resources, serviceAsk, setApptStatus, slotsFor, visitItem, type Appt, type Patient } from "./clinic.ts";
+import { serverOf, type ServerCore } from "./products.ts";
 
 // ---------- Prescriptions and the booking page (/api/public/) ----------
 
@@ -44,8 +44,10 @@ clinicPublic.get("/booking", async (c) => {
   const treatments = res.treatments.filter((t) => (clinic.online?.length ? clinic.online.includes(t.id) : ["consultation", "preventive", "paediatric"].includes(t.data.category) && t.data.price > 0));
   return c.json({
     ...(await face(c.env)),
-    treatments: treatments.map((t) => ({ id: t.id, name: t.data.name, duration: t.data.duration, price: t.data.price })),
-    dentists: res.providers.filter((p) => p.data.kind !== "visiting").map((p) => ({ id: p.id, name: p.data.name, specialty: p.data.specialty })),
+    // `providers`: who gives it, when the service names them (empty: any of the dentists below).
+    treatments: treatments.map((t) => ({ id: t.id, name: t.data.name, duration: t.data.duration, price: t.data.price, providers: t.data.providers ?? [] })),
+    // Visiting providers only when a service listed here names them (OB/GYN OS's visiting radiologist for scans).
+    dentists: res.providers.filter((p) => p.data.kind !== "visiting" || treatments.some((t) => t.data.providers?.includes(p.id))).map((p) => ({ id: p.id, name: p.data.name, specialty: p.data.specialty })),
     today: todayOf(c.env),
   });
 });
@@ -57,10 +59,13 @@ clinicPublic.get("/booking/slots", async (c) => {
   const day = c.req.query("day") || todayOf(c.env);
   if (day > addDays(todayOf(c.env), 30)) throw bad("Bookings open 30 days ahead.");
   const providerId = c.req.query("dentist_id") || null;
-  const [slots, clinic] = await Promise.all([slotsFor(c.env, { day, duration: t.data.duration, provider_id: providerId, limit: 60 }), clinicSettings(c.env)]);
+  const [slots, clinic] = await Promise.all([slotsFor(c.env, { day, duration: t.data.duration, provider_id: providerId, limit: 60, ...serviceAsk(t) }), clinicSettings(c.env)]);
   // Closed by the clinic's own hours, so the page can say so rather than "nothing free".
   const closed = !(clinic.hours[weekdayKey(day)] ?? []).length;
-  return c.json({ day, closed, dayName: dayName(day), slots: slots.filter((s) => res.providers.find((p) => p.id === s.provider_id)?.data.kind !== "visiting").map((s) => ({ start: s.start, provider_id: s.provider_id, label: formatTime(s.start) })) });
+  // Visiting providers' times only for a service that names them (a scan with the visiting radiologist).
+  const named = t.data.providers ?? [];
+  const own = (s: { provider_id: string }) => named.includes(s.provider_id) || res.providers.find((p) => p.id === s.provider_id)?.data.kind !== "visiting";
+  return c.json({ day, closed, dayName: dayName(day), slots: slots.filter(own).map((s) => ({ start: s.start, provider_id: s.provider_id, label: formatTime(s.start) })) });
 });
 
 clinicPublic.post("/booking", async (c) => {
@@ -78,7 +83,8 @@ clinicPublic.post("/booking", async (c) => {
   // Only what the clinic lets patients book themselves; anything else starts with a consultation.
   if (!bookable(res.treatments, clinic).some((x) => x.id === t.id)) throw bad(`That ${w.service} can't be booked online. Book a consultation, and the ${w.provider} will plan the rest.`, "treatment_id");
   const start = String(b.start ?? "");
-  const free = (await slotsFor(c.env, { day: start.slice(0, 10), duration: t.data.duration, provider_id: b.provider_id || null, limit: 200 })).find((s) => s.start === start && (!b.provider_id || s.provider_id === b.provider_id));
+  // Only with whoever gives the service, in the room it needs (when it names them).
+  const free = (await slotsFor(c.env, { day: start.slice(0, 10), duration: t.data.duration, provider_id: b.provider_id || null, limit: 200, ...serviceAsk(t) })).find((s) => s.start === start && (!b.provider_id || s.provider_id === b.provider_id));
   if (!free) throw new HttpError(409, "That time was just taken. Choose another.", "start");
   const existing = await patientByPhone(c.env, phone);
   const patient = existing ?? (await createRec<Patient>(c.env.DB, "patient", { name, phone, whatsapp: true, status: "active", notes: "Booked online." }, { user: null }));
@@ -146,6 +152,8 @@ export const clinicMe = new Hono<AppEnv>();
 
 clinicMe.post("/:token/appointments/:id/cancel", async (c) => {
   await liveSite(c.env);
+  // A product whose page needs a second check cancels through its own route, after that check.
+  if (serverOf(c.env).web.pageLocked) throw new HttpError(403, "Open your page first, then cancel the visit from there.");
   const { person } = await personFromToken(c.env, c.req.param("token"));
   await rateLimit(c.env, `me|${person.id}`, "me-cancel", 10);
   const b = await body<{ reason?: unknown }>(c.req.raw, 1000);

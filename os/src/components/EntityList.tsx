@@ -6,7 +6,7 @@ import type { FieldDef, Rec } from "../../shared/schema.ts";
 import { entity as entityDef } from "../../shared/entities.ts";
 import { useList, useUserName, type Params } from "../lib/data.ts";
 import { showValue } from "../lib/show.tsx";
-import { useBoot } from "../app/boot.tsx";
+import { useBoot, useCan } from "../app/boot.tsx";
 import { Empty, ErrorNote, Loading, Pager, SearchBox, Segmented, Table, Toolbar, type Column } from "./ui.tsx";
 
 export function EntityList<T = Record<string, unknown>>({
@@ -43,8 +43,9 @@ export function EntityList<T = Record<string, unknown>>({
   const [status, setStatus] = useState(defaultStatus);
   const [offset, setOffset] = useState(0);
   const list = useList<T>(entity, { ...params, q, status: status || params.status, limit, offset });
+  const can = useCan();
   const fieldCols: Column<Rec<T>>[] = def.fields
-    .filter((f) => f.list && !hide.includes(f.key))
+    .filter((f) => f.list && !hide.includes(f.key) && (!f.module || can(f.module)))
     .map((f: FieldDef, i) => ({
       key: f.key,
       label: f.label,

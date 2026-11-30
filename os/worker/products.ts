@@ -129,6 +129,8 @@ export interface WebParts {
   page?: (env: Env, person: Person, expires: string) => Promise<MeBody>;
   /** Things to ask on someone's own page. */
   meSuggestions?: string[];
+  /** The shared customer-page routes only show a locked page: anything that changes a record needs the product's own second check (OB/GYN asks for her date of birth). */
+  pageLocked?: boolean;
   /** The wording for each of the product's lead kinds (its pack lists them). */
   leads?: Record<string, LeadText>;
   /** More routes under /api/public/site/ (each answers only on this product's installs). */
@@ -161,6 +163,16 @@ export interface ServerProduct {
   web?: WebParts;
   /** More routes under /api/public/ (each answers only on its installs). Paths must not be another product's. */
   publicRoutes?: Hono<AppEnv>;
+  /** Its own checks on bills, wherever they're issued or paid (worker/billing.ts). */
+  billing?: BillingRules;
+}
+
+/** A product's own rules on bills: each throws an HttpError with the reason to refuse. */
+export interface BillingRules {
+  /** Before an invoice is issued. */
+  issue?: (env: Env, inv: Rec<Record<string, unknown>>) => Promise<void>;
+  /** Before a payment against an invoice is recorded (`payment` has the amount, mode and the rest as sent). */
+  payment?: (env: Env, inv: Rec<Record<string, unknown>>, payment: Record<string, unknown>) => Promise<void>;
 }
 
 /** A shared core ("clinic"), for every product with that capability. */
@@ -187,6 +199,7 @@ export interface Installed {
   demoSite: SiteContent | null;
   chats: ((env: Env) => Promise<void>) | null;
   web: Omit<WebParts, "siteRoutes" | "meRoutes">;
+  billing: BillingRules;
 }
 
 const products = new Map<string, ServerProduct>();
@@ -239,6 +252,7 @@ export function serverOf(envOrId: Env | string): Installed {
     demoSite: p?.demoSite ?? null,
     chats: p?.chats ?? null,
     web: Object.assign({}, ...mine.map((c) => withoutRoutes(c.web)), withoutRoutes(p?.web)),
+    billing: p?.billing ?? {},
   };
   if (products.size) installed.set(id, out);
   return out;

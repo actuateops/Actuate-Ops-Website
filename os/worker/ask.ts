@@ -962,7 +962,7 @@ export async function eventsFacts(env: Env): Promise<string[]> {
 }
 
 /** Answers whose exact words matter (urgent care, which dentist, aftercare, notices, due dates) keep the rules' wording. */
-const KEEP_WORDING = ["urgent", "visit", "aftercare", "notice", "dates", "compliance", "compliance_done"];
+const KEEP_WORDING = ["urgent", "visit", "aftercare", "notice", "dates", "compliance", "compliance_done", "pcpndt"];
 
 async function polish(env: Env, site: SiteContent, question: string, d: Draft): Promise<Draft> {
   if (!aiLive(env) || KEEP_WORDING.includes(String(d.context.topic))) return d;

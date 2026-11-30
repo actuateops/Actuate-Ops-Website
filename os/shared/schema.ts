@@ -57,6 +57,8 @@ export interface FieldDef {
   readOnly?: boolean;
   /** Never shown in generic forms (kept by bespoke screens). */
   hidden?: boolean;
+  /** A module the role needs as well, to see this field (view) or change it (edit): an instructor's pay needs Instructor pay. */
+  module?: string;
   default?: unknown;
   /** Spans the full form width. */
   wide?: boolean;

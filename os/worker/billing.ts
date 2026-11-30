@@ -16,6 +16,7 @@ import { linkToken } from "./guards.ts";
 import { brandOf, businessOf, firstName, originOf } from "./settings.ts";
 import { conversationFor, say, sendNow } from "./messaging.ts";
 import type { Hooks } from "./hooks.ts";
+import { serverOf } from "./products.ts";
 
 export interface Inv {
   number: string;
@@ -82,6 +83,8 @@ export async function issueInvoice(env: Env, id: string, by: string | null): Pro
   if (inv.data.status !== "draft") throw new HttpError(409, "This invoice is already issued.");
   if (!inv.data.items?.length) throw bad("Add at least one item first.");
   if ((inv.amount ?? 0) <= 0) throw bad("The invoice total must be more than zero.");
+  // The product's own checks (Jewellery OS: the customer's PAN on bills above ₹2 lakh).
+  await serverOf(env).billing.issue?.(env, inv as unknown as Rec<Record<string, unknown>>);
   const today = todayOf(env);
   return updateRec<Inv>(env.DB, "invoice", id, { status: "issued", date: today, due_date: inv.data.due_date && inv.data.due_date >= today ? inv.data.due_date : today }, { user: by, today });
 }
@@ -104,6 +107,8 @@ export async function recordPayment(env: Env, invoiceId: string, p: Record<strin
   if (!Number.isInteger(amount) || amount <= 0) throw bad("Enter the amount received.", "amount");
   const due = dueOf(inv);
   if (amount > due) throw bad(`That's more than the balance of ${money(due)}.`, "amount");
+  // The product's own checks (Jewellery OS: no cash of ₹2 lakh or more on one bill).
+  await serverOf(env).billing.payment?.(env, inv as unknown as Rec<Record<string, unknown>>, { ...p, amount });
   const today = todayOf(env);
   const pay = await createRec<Pay>(
     env.DB,

@@ -56,6 +56,9 @@ const treatment: EntityDef = {
     { key: "tax", label: "GST %", type: "percent", default: 0, hint: "Treatment is usually exempt. Cosmetic procedures and products can be taxable.", more: true },
     { key: "recall_months", label: "Recall after (months)", type: "number", min: 0, max: 36, more: true, hint: "For check-ups and cleanings: when to remind the patient to come back." },
     { key: "active", label: "Offered", type: "boolean", default: true },
+    // Optional: who gives it and where (a scan only with the radiologist, in the ultrasound room). Empty means anyone, in any room.
+    { key: "providers", label: "Given by", type: "tags", hidden: true },
+    { key: "rooms", label: "Rooms it needs", type: "tags", hidden: true },
   ],
 };
 
