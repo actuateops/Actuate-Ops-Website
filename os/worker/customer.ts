@@ -1,48 +1,44 @@
 // The website's customer area: a patient's, customer's or client's own
 // page, opened from a link sent to their WhatsApp. Each link is signed for
 // one person and the phone number it was sent to, and stops working after
-// 30 days. A page shows that person's records and nobody else's.
+// 30 days. A page shows that person's records and nobody else's. Which kind
+// of record a page is for, and what it shows, come from the product
+// (worker/products/<id>/); a product without them has no customer pages.
 
 import type { Rec } from "../shared/schema.ts";
 import { optionLabel } from "../shared/schema.ts";
-import { APPOINTMENT_STATUSES, COMPLIANCE_STATUSES, ENTITIES, EVENT_STATUSES } from "../shared/entities.ts";
+import { COMPLIANCE_STATUSES, entityOf, EVENT_STATUSES } from "../shared/entities.ts";
 import { addDays, daysBetween, formatDate, formatMonth, formatTime, relativeDay } from "../shared/dates.ts";
 import { money } from "../shared/format.ts";
 import { CATEGORY_LABEL } from "../shared/ask.ts";
-import type { InvoiceItem, MeCa, MeDental, MeEvents, MePage, Money, NeededCard, TreatmentPlan, VisitItem } from "../shared/site.ts";
+import type { InvoiceItem, MeCa, MeDental, MeEvents, MePage, Money, NeededCard, TreatmentPlan } from "../shared/site.ts";
 import { getRec, listAll } from "./db.ts";
 import { nowOf, product, todayOf } from "./context.ts";
+import { serverOf, type MeBody, type Person, type PersonDef } from "./products.ts";
 import type { Env } from "./env.ts";
 import { HttpError } from "./http.ts";
 import { expiringToken, readExpiring } from "./guards.ts";
 import { brandOf, businessOf, firstName, originOf } from "./settings.ts";
-import { resources, setApptStatus, type Appt, type Patient, type Treatment } from "./dental.ts";
+import { resources, upcomingOf, visitItem, type Appt, type Patient, type Treatment } from "./clinic.ts";
 import type { Ev, Guest, Prop } from "./events.ts";
 import { ensurePortal, periodFor, portalLink, type Client, type Comp, type Doc } from "./ca.ts";
 import { dueOf, type Inv } from "./billing.ts";
-import { conversationFor, queueItem, say, sendNow } from "./messaging.ts";
 import { contactOf, dueDate, eventTypeLabel, siteOf } from "./site.ts";
 
 export const ME_DAYS = 30;
 
-export interface Person {
-  entity: "patient" | "customer" | "client";
-  id: string;
-  name: string;
-  first: string;
-  phone: string;
-  language: string;
-  /** CA OS: the portal key, so rotating it cancels old links too. */
-  key: string;
-}
+export type { Person } from "./products.ts";
 
-const entityOf = (env: Env): Person["entity"] => (product(env).id === "dental" ? "patient" : product(env).id === "ca" ? "client" : "customer");
+/** The install's customer pages: whose they are (none for a product without its own page, so no link is ever sent to one that can't open). */
+const personDef = (env: Env): PersonDef | null => {
+  const web = serverOf(env).web;
+  return web.person && web.page ? web.person : null;
+};
 
-function personOf(env: Env, r: Rec<Record<string, unknown>>): Person {
+function personOf(def: PersonDef, r: Rec<Record<string, unknown>>): Person {
   const d = r.data as Record<string, string>;
-  const entity = entityOf(env);
-  const name = entity === "client" ? d.contact || d.name || "" : d.name || "";
-  return { entity, id: r.id, name: entity === "client" ? (d.name ?? "") : name, first: firstName(name), phone: d.phone ?? "", language: d.language || "en", key: entity === "client" ? (d.portal_key ?? "") : "" };
+  const greet = def.greet ? def.greet(d) : d.name || "";
+  return { entity: def.entity, id: r.id, name: d.name ?? "", first: firstName(greet), phone: d.phone ?? "", language: d.language || "en", key: def.key ? def.key(d) : "" };
 }
 
 /**
@@ -51,16 +47,18 @@ function personOf(env: Env, r: Rec<Record<string, unknown>>): Person {
  * businesses with a CA. Each gets their own page.
  */
 export async function peopleByPhone(env: Env, phone: string): Promise<Person[]> {
-  const entity = entityOf(env);
-  const rows = await env.DB.prepare(`SELECT id FROM records WHERE entity = ? AND deleted_at IS NULL AND json_extract(data, '$.phone') = ?${entity === "client" ? " AND (status IS NULL OR status != 'left')" : ""} ORDER BY created_at, id LIMIT 3`)
-    .bind(entity, phone)
+  const def = personDef(env);
+  if (!def) return [];
+  const gone = def.goneStatus;
+  const rows = await env.DB.prepare(`SELECT id FROM records WHERE entity = ? AND deleted_at IS NULL AND json_extract(data, '$.phone') = ?${gone ? " AND (status IS NULL OR status != ?)" : ""} ORDER BY created_at, id LIMIT 3`)
+    .bind(def.entity, phone, ...(gone ? [gone] : []))
     .all<{ id: string }>();
   const out: Person[] = [];
   for (const { id } of rows.results) {
-    let r = await getRec(env.DB, id, entity);
+    let r = await getRec(env.DB, id, def.entity);
     if (!r) continue;
-    if (entity === "client") r = (await ensurePortal(env, r as unknown as Rec<Client>, null)) as unknown as Rec<Record<string, unknown>>;
-    out.push(personOf(env, r));
+    if (def.prepare) r = await def.prepare(env, r);
+    out.push(personOf(def, r));
   }
   return out;
 }
@@ -77,12 +75,13 @@ export async function meLink(env: Env, person: Person): Promise<{ link: string; 
 
 /** Whose page a token opens (404 for a wrong link, 410 once it has expired). */
 export async function personFromToken(env: Env, token: string): Promise<{ person: Person; expires: string }> {
-  const entity = entityOf(env);
+  const def = personDef(env);
+  if (!def) throw new HttpError(404, "This link doesn't work. Ask for a new one.");
   let found: Person | null = null;
   const { id, expires } = await readExpiring(env, "me", token, async (rid) => {
-    const r = await getRec(env.DB, rid, entity);
-    if (!r || (entity === "client" && (r.data as { status?: string }).status === "left")) return crypto.randomUUID();
-    found = personOf(env, r);
+    const r = await getRec(env.DB, rid, def.entity);
+    if (!r || (def.goneStatus && (r.data as { status?: string }).status === def.goneStatus)) return crypto.randomUUID();
+    found = personOf(def, r);
     return extraOf(found);
   });
   const person = found as Person | null;
@@ -90,7 +89,7 @@ export async function personFromToken(env: Env, token: string): Promise<{ person
   return { person, expires };
 }
 
-const statusLabel = (entity: string, v: string | null | undefined) => optionLabel(ENTITIES[entity]?.statuses, v ?? "");
+const statusLabel = (env: Env, entity: string, v: string | null | undefined) => optionLabel(entityOf(product(env).id, entity)?.statuses, v ?? "");
 
 /** A bill, prescription or proposal opened from someone's page stops working when the page's link does. */
 async function docLink(env: Env, purpose: "invoice" | "rx" | "proposal", id: string, expires: string): Promise<string | null> {
@@ -101,7 +100,7 @@ async function docLink(env: Env, purpose: "invoice" | "rx" | "proposal", id: str
 const m = (amount: number): Money => ({ amount, label: money(amount) });
 const when = (start: string, today: string) => `${relativeDay(start.slice(0, 10), today)} at ${formatTime(start)}`;
 
-function invoiceItem(inv: Rec<Inv>, link: string | null): InvoiceItem {
+function invoiceItem(env: Env, inv: Rec<Inv>, link: string | null): InvoiceItem {
   const total = inv.amount ?? 0;
   const draft = inv.data.status === "draft";
   const first = inv.data.items?.[0]?.desc ?? "";
@@ -117,7 +116,7 @@ function invoiceItem(inv: Rec<Inv>, link: string | null): InvoiceItem {
     due_date: inv.data.due_date || inv.data.date,
     due_date_label: formatDate(inv.data.due_date || inv.data.date),
     status: draft ? "upcoming" : inv.data.status,
-    status_label: draft ? "Coming up" : statusLabel("invoice", inv.data.status),
+    status_label: draft ? "Coming up" : statusLabel(env, "invoice", inv.data.status),
     link,
   };
 }
@@ -126,28 +125,12 @@ async function invoicesOf(env: Env, list: Rec<Inv>[], drafts: boolean, expires: 
   const out: InvoiceItem[] = [];
   for (const inv of list) {
     if (inv.data.status === "cancelled" || (inv.data.status === "draft" && !drafts)) continue;
-    out.push(invoiceItem(inv, inv.data.status === "draft" ? null : await docLink(env, "invoice", inv.id, expires)));
+    out.push(invoiceItem(env, inv, inv.data.status === "draft" ? null : await docLink(env, "invoice", inv.id, expires)));
   }
   return out;
 }
 
 // ---------- Dental OS ----------
-
-const UPCOMING = ["booked", "confirmed", "arrived", "in_chair"];
-
-export function visitItem(a: Rec<Appt>, dentist: string, now: { at: string; date: string }): VisitItem {
-  return {
-    id: a.id,
-    start: a.data.start,
-    end: a.data.end,
-    label: when(a.data.start, now.date),
-    dentist,
-    treatment: a.data.treatment_name,
-    status: a.data.status,
-    status_label: optionLabel(APPOINTMENT_STATUSES, a.data.status),
-    can_cancel: a.data.start > now.at && ["booked", "confirmed"].includes(a.data.status),
-  };
-}
 
 interface Plan {
   title: string;
@@ -158,7 +141,7 @@ interface Plan {
   notes: string;
 }
 
-function planOf(p: Rec<Plan>): TreatmentPlan {
+function planOf(env: Env, p: Rec<Plan>): TreatmentPlan {
   const done = p.data.items.filter((i) => i.status === "done").length;
   return {
     id: p.id,
@@ -166,7 +149,7 @@ function planOf(p: Rec<Plan>): TreatmentPlan {
     date: p.data.date,
     date_label: formatDate(p.data.date),
     status: p.data.status,
-    status_label: statusLabel("plan", p.data.status),
+    status_label: statusLabel(env, "plan", p.data.status),
     items: p.data.items.map((i) => ({ tooth: i.tooth, desc: i.desc, price: i.price, price_label: money(i.price), visit: i.visit ?? 1, done: i.status === "done" })),
     estimate: m(p.amount ?? 0),
     discount: p.data.discount ? m(p.data.discount) : null,
@@ -177,7 +160,7 @@ function planOf(p: Rec<Plan>): TreatmentPlan {
   };
 }
 
-async function dentalPage(env: Env, person: Person, expires: string): Promise<MeDental> {
+export async function dentalPage(env: Env, person: Person, expires: string): Promise<MeDental> {
   const now = nowOf(env);
   const [res, appts, plans, invoices, rxs, site] = await Promise.all([
     resources(env),
@@ -188,7 +171,7 @@ async function dentalPage(env: Env, person: Person, expires: string): Promise<Me
     siteOf(env),
   ]);
   const dentist = (id: string) => res.providers.find((p) => p.id === id)?.data.name ?? "";
-  const upcoming = appts.filter((a) => a.data.end > now.at && UPCOMING.includes(a.data.status)).sort((a, b) => a.data.start.localeCompare(b.data.start));
+  const upcoming = upcomingOf(appts, now.at);
   const recent = appts.filter((a) => a.data.status === "done").slice(0, 5);
   const items = await invoicesOf(env, invoices, false, expires);
   // Aftercare for what was done in the last 30 days.
@@ -199,9 +182,9 @@ async function dentalPage(env: Env, person: Person, expires: string): Promise<Me
   return {
     product: "dental",
     first_name: person.first,
-    upcoming: upcoming.map((a) => visitItem(a, dentist(a.data.provider_id), now)),
-    recent: recent.map((a) => visitItem(a, dentist(a.data.provider_id), now)),
-    plans: plans.filter((p) => p.data.status !== "declined").map(planOf),
+    upcoming: upcoming.map((a) => visitItem(env, a, dentist(a.data.provider_id), now)),
+    recent: recent.map((a) => visitItem(env, a, dentist(a.data.provider_id), now)),
+    plans: plans.filter((p) => p.data.status !== "declined").map((p) => planOf(env, p)),
     invoices: items,
     balance: m(items.reduce((s, i) => s + i.due.amount, 0)),
     prescriptions,
@@ -209,37 +192,9 @@ async function dentalPage(env: Env, person: Person, expires: string): Promise<Me
   };
 }
 
-/** A patient cancels one of their own future appointments: the slot is freed and the front desk told. */
-export async function cancelOwn(env: Env, person: Person, appointmentId: string, reason: string): Promise<VisitItem> {
-  const now = nowOf(env);
-  const a = await getRec<Appt>(env.DB, appointmentId, "appointment");
-  // Someone else's appointment looks the same as one that doesn't exist.
-  if (!a || a.data.patient_id !== person.id) throw new HttpError(404, "That appointment isn't on your page.");
-  if (a.data.start <= now.at || !["booked", "confirmed"].includes(a.data.status)) throw new HttpError(409, "This appointment can't be cancelled here any more. Call the clinic instead.");
-  const res = await resources(env);
-  const dentist = res.providers.find((p) => p.id === a.data.provider_id)?.data.name ?? "";
-  const done = await setApptStatus(env, a.id, "cancelled", null);
-  const label = `${formatDate(a.data.start.slice(0, 10), { weekday: true, noYear: true })} at ${formatTime(a.data.start)}`;
-  await queueItem(env.DB, {
-    kind: "follow_up",
-    title: `${a.data.patient_name} cancelled ${label} on their page`,
-    detail: `${reason ? `Their reason: "${reason}". ` : "They didn't give a reason. "}${dentist ? `${dentist}'s` : "The"} ${a.data.treatment_name.toLowerCase()} slot is free again. Offer it to someone waiting, or call them to book another time.`,
-    entity: "appointment",
-    entity_id: a.id,
-  });
-  if (person.phone) {
-    const brand = await brandOf(env);
-    const lang = person.language === "hi" ? "hi" : "en";
-    const vars = { name: person.first, day: formatDate(a.data.start.slice(0, 10), { weekday: true, noYear: true }), time: formatTime(a.data.start), clinic: brand.name };
-    const conv = await conversationFor(env.DB, person.phone, a.data.patient_name, { entity: "patient", id: person.id });
-    await sendNow(env, conv, await say(env, "dental", "cancelled", lang, vars), { meta: { appointment_id: a.id, via: "website" }, template: { key: "cancelled", lang, vars } });
-  }
-  return visitItem(done, dentist, now);
-}
-
 // ---------- Event OS ----------
 
-async function eventsPage(env: Env, person: Person, expires: string): Promise<MeEvents> {
+export async function eventsPage(env: Env, person: Person, expires: string): Promise<MeEvents> {
   const evs = (await listAll<Ev>(env.DB, "event", { parent: person.id, sort: "day" })).filter((e) => e.data.status !== "cancelled");
   const out: MeEvents["events"] = [];
   for (const e of evs) {
@@ -271,7 +226,7 @@ async function eventsPage(env: Env, person: Person, expires: string): Promise<Me
         no: people(guests.filter((g) => g.data.status === "no")),
         waiting: people(guests.filter((g) => g.data.status === "invited")),
       },
-      proposal: prop ? { number: prop.data.number, status: prop.data.status, status_label: statusLabel("proposal", prop.data.status), link: await docLink(env, "proposal", prop.id, expires) } : null,
+      proposal: prop ? { number: prop.data.number, status: prop.data.status, status_label: statusLabel(env, "proposal", prop.data.status), link: await docLink(env, "proposal", prop.id, expires) } : null,
       payments,
       paid: m(payments.reduce((s, p) => s + p.paid.amount, 0)),
       due: m(payments.filter((p) => p.status !== "upcoming").reduce((s, p) => s + p.due.amount, 0)),
@@ -300,7 +255,7 @@ export async function neededOf(env: Env, client: Rec<Client>): Promise<NeededCar
   }));
 }
 
-async function caPage(env: Env, person: Person, expires: string): Promise<MeCa> {
+export async function caPage(env: Env, person: Person, expires: string): Promise<MeCa> {
   const today = todayOf(env);
   const client = await getRec<Client>(env.DB, person.id, "client");
   if (!client) throw new HttpError(404, "This link doesn't work. Ask for a new one.");
@@ -324,17 +279,21 @@ async function caPage(env: Env, person: Person, expires: string): Promise<MeCa> 
 
 // ---------- The page ----------
 
-export const ME_SUGGESTIONS: Record<string, string[]> = {
-  dental: ["When is my next visit?", "What do I still owe?", "Aftercare for my treatment", "Where's my prescription?"],
-  ca: ["What do you still need from me?", "What's due this month?", "Do I owe any fees?"],
-  events: ["When is my next payment?", "How many guests have said yes?", "What's the schedule?"],
+/** CA OS: the client's contact person is greeted, their portal key cancels old links, and a client who left has no page. */
+export const caPerson: PersonDef = {
+  entity: "client",
+  goneStatus: "left",
+  greet: (d) => String(d.contact || d.name || ""),
+  key: (d) => String(d.portal_key ?? ""),
+  prepare: async (env, r) => (await ensurePortal(env, r as unknown as Rec<Client>, null)) as unknown as Rec<Record<string, unknown>>,
 };
 
 export async function mePage(env: Env, person: Person, expires: string): Promise<MePage> {
-  const p = product(env).id;
+  const web = serverOf(env).web;
+  if (!web.page) throw new HttpError(404, "This link doesn't work. Ask for a new one.");
   const [brand, business, site] = await Promise.all([brandOf(env), businessOf(env), siteOf(env)]);
-  const body = p === "dental" ? await dentalPage(env, person, expires) : p === "ca" ? await caPage(env, person, expires) : await eventsPage(env, person, expires);
-  return { ...body, brand, contact: contactOf(business, site), expires, suggestions: ME_SUGGESTIONS[p] ?? [] };
+  const body: MeBody = await web.page(env, person, expires);
+  return { ...body, brand, contact: contactOf(business, site), expires, suggestions: web.meSuggestions ?? [] } as MePage;
 }
 
 export type { Patient, Treatment };

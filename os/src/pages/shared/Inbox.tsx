@@ -8,11 +8,10 @@ import { Link, useNavigate, useParams } from "react-router";
 import type { Conversation, Message } from "../../../shared/api.ts";
 import { addDays, dayName, formatDate, formatTime, weekdayOf } from "../../../shared/dates.ts";
 import { phone as fmtPhone } from "../../../shared/format.ts";
-import { gstinCheckChar } from "../../../shared/gst.ts";
 import { fileToBase64, post } from "../../lib/api.ts";
 import { useAction, useApi } from "../../lib/data.ts";
 import { linkTo } from "../../app/links.ts";
-import { useBoot, useCan, useProduct } from "../../app/boot.tsx";
+import { useBoot, useCan, useProduct, useUi } from "../../app/boot.tsx";
 import { Avatar, Badge, Button, Card, Empty, Explained, Loading, Note, PageHead, SearchBox } from "../../components/ui.tsx";
 import { Dialog } from "../../components/Dialog.tsx";
 import { Icon } from "../../components/Icons.tsx";
@@ -333,40 +332,16 @@ function StartChat({ onClose }: { onClose: () => void }) {
 
 // ---------- The simulator ----------
 
-function sampleBillText(buyer: string, gstin: string, today: string): string {
-  const n = Math.floor(100 + Math.random() * 900);
-  const qty = Math.floor(5 + Math.random() * 40);
-  const rate = 450 + Math.floor(Math.random() * 30) * 25;
-  const taxable = qty * rate;
-  const tax = Math.round(taxable * 0.18 * 100) / 100;
-  const inr = (v: number) => v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const dmy = `${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}`;
-  // A made-up supplier with a well-formed GSTIN (state 24, Gujarat).
-  const supplier = `24ABCFR1234K1Z`;
-  return [
-    "TAX INVOICE",
-    "Sold by: Relief Road Stationers",
-    "Ahmedabad, Gujarat",
-    `GSTIN: ${supplier}${gstinCheckChar(supplier)}`,
-    "",
-    `Bill to: ${buyer}`,
-    gstin ? `GSTIN: ${gstin}` : "",
-    "",
-    `Invoice No: RRS/${n}`,
-    `Invoice Date: ${dmy}`,
-    "",
-    `Office stationery and printer cartridges   4820   ${qty}   ${inr(rate)}   ${inr(taxable)}`,
-    "",
-    `Taxable value: ${inr(taxable)}`,
-    `CGST @ 9%: ${inr(tax / 2)}`,
-    `SGST @ 9%: ${inr(tax / 2)}`,
-    `Invoice total: ${inr(taxable + tax)}`,
-  ].join("\n");
-}
+/** What the simulator says after outcomes every product's pipeline can give. Each product adds its own (its entry's outcomes). */
+const OUTCOMES: Record<string, string> = {
+  handover: "It's not something the assistant answers, so it went to a person.",
+  noted: "Noted. No reply was needed.",
+};
 
 function Simulator({ conversationId }: { conversationId: string | null }) {
   const boot = useBoot();
   const p = useProduct();
+  const ui = useUi();
   const nav = useNavigate();
   const toast = useToast();
   const thread = useApi<Thread>(conversationId ? `/conversations/${conversationId}` : null);
@@ -387,31 +362,13 @@ function Simulator({ conversationId }: { conversationId: string | null }) {
     const next = weekdayOf(addDays(boot.today, 1)) === 0 ? addDays(boot.today, 2) : addDays(boot.today, 1);
     return dayName(next);
   }, [boot.today]);
-  const presets: Record<string, string[]> = {
-    dental: [`Can I book a cleaning on ${day} evening after 6?`, "I need to move my appointment to next week", "Severe toothache since morning, my cheek is swollen", "What are your timings on Sunday?", "1"],
-    ca: ["Sending this month's bills", "When is my GSTR-3B due this month?", "Did you file last month's GSTR-1?"],
-    events: ["Hi, I'm Kavya. Planning my brother's wedding in Jaipur on 14 Feb, around 250 guests, budget 30 lakh", "Yes we will come, 4 of us", "Sorry, we can't make it", "Can you send the venue location?"],
-  };
+  const about = thread.data?.about ?? null;
+  const presets = ui.presets?.({ today: boot.today, nextDay: day, about }) ?? [];
   const sim = useAction(async () => {
     const f = file ? { name: file.name, type: file.type || "application/octet-stream", base64: await fileToBase64(file) } : undefined;
     return post<{ conversation_id: string; outcome: string }>("/simulate", { phone, name, text, file: f });
   });
-  const outcome: Record<string, string> = {
-    offer: "The assistant found free times and drafted an offer.",
-    book: "The assistant drafted the booking. Approve it to book the slot.",
-    move: "The assistant drafted the move.",
-    cancel: "The assistant drafted the cancellation.",
-    confirm: "The assistant drafted a thank-you and will mark it confirmed.",
-    clinical: "It's clinical, so it went to a person with a holding reply.",
-    none_free: "No free time matched, so it went to a person.",
-    info: "The assistant answered with your hours and address.",
-    handover: "It's not something the assistant answers, so it went to a person.",
-    document: "The file became a document, was read and checked.",
-    enquiry: "A new enquiry was created with what they said, and a first reply drafted.",
-    rsvp: "Their RSVP was read.",
-    noted: "Noted. No reply was needed.",
-    unknown_sender: "The number isn't a client's, so it went to a person.",
-  };
+  const outcome: Record<string, string> = { ...OUTCOMES, ...ui.outcomes };
   return (
     <Card title="Try it as a customer" sub={`Write a message as one of your ${p.customer.many} would. It goes through exactly what a real WhatsApp message would.`} className="no-print">
       <Explained why={`WhatsApp isn't connected yet, so this plays the ${p.customer.one}'s side. ${boot.demo ? "This is a demo: nothing here reaches a real person." : "Once the business number is connected, this switches off."} What the assistant drafts lands in the chat above and in Needs a person.`}>
@@ -452,21 +409,17 @@ function Simulator({ conversationId }: { conversationId: string | null }) {
                 </label>
                 <textarea id="sim-text" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
                 <div className="chips" aria-label="Examples">
-                  {(presets[boot.product] ?? []).map((t) => (
+                  {presets.map((t) => (
                     <button
-                      key={t}
+                      key={t.text}
                       type="button"
                       className="chip"
                       onClick={() => {
-                        if (t === "Sending this month's bills") {
-                          const buyer = thread.data?.about?.title || "Shreeji Textiles";
-                          const gstins = thread.data?.about?.data.gstins as { gstin: string }[] | undefined;
-                          setFile(new File([sampleBillText(buyer, gstins?.[0]?.gstin ?? "", boot.today)], "bill-relief-road-stationers.txt", { type: "text/plain" }));
-                        }
-                        setText(t);
+                        if (t.file) setFile(t.file());
+                        setText(t.text);
                       }}
                     >
-                      {t}
+                      {t.text}
                     </button>
                   ))}
                 </div>

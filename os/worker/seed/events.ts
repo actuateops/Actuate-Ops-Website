@@ -12,6 +12,7 @@ import { setSetting } from "../db.ts";
 import { nowOf } from "../context.ts";
 import type { Env } from "../env.ts";
 import { Batch, Numberer, rng, seedUsers, stamp, type Rng } from "./kit.ts";
+import { handleInbound } from "../assistant.ts";
 
 const P = (rupees: number) => Math.round(rupees * 100);
 const L = (lakh: number) => P(lakh * 100_000);
@@ -325,3 +326,12 @@ export const EVENTS_CHATS = [
   { phone: "+919000041003", name: "", text: "Yes we will come, 3 of us" },
   { phone: "+919000041007", name: "", text: "Can you send the venue location? Is there parking?" },
 ];
+
+/** The sample chats: a new enquiry, and two wedding guests replying to their invitation. */
+export async function eventsChats(env: Env): Promise<void> {
+  await handleInbound(env, { phone: EVENTS_CHATS[0]!.phone, name: EVENTS_CHATS[0]!.name, kind: "text", text: EVENTS_CHATS[0]!.text });
+  const invited = await env.DB.prepare(
+    "SELECT g.id, json_extract(g.data, '$.phone') AS phone, g.title AS name FROM records g JOIN records e ON e.id = g.parent_id WHERE g.entity = 'guest' AND e.entity = 'event' AND e.title LIKE '%wedding%' AND g.status = 'invited' AND json_extract(g.data, '$.phone') != '' ORDER BY g.title LIMIT 2",
+  ).all<{ id: string; phone: string; name: string }>();
+  for (const [i, g] of invited.results.entries()) await handleInbound(env, { phone: g.phone, name: g.name, kind: "text", text: EVENTS_CHATS[i + 1]!.text });
+}

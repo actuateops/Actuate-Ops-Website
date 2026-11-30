@@ -4,13 +4,13 @@
 
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { entity, PROTECTED } from "../../../shared/entities.ts";
+import { entity, protectedOf } from "../../../shared/entities.ts";
 import type { FieldDef } from "../../../shared/schema.ts";
 import { parseRupees } from "../../../shared/format.ts";
 import { post } from "../../lib/api.ts";
 import { readSheet, toIsoDate, type Sheet } from "../../lib/sheet.ts";
 import { useAction } from "../../lib/data.ts";
-import { useCan } from "../../app/boot.tsx";
+import { useBoot, useCan } from "../../app/boot.tsx";
 import { Button, Card, Empty, Explained, Note, PageHead } from "../../components/ui.tsx";
 import { Select } from "../../components/fields.tsx";
 import { Icon } from "../../components/Icons.tsx";
@@ -21,10 +21,10 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
 /** A pseudo-field for a client's first GSTIN (their GSTINs are a list). */
 const GSTIN_FIELD: FieldDef = { key: "__gstin", label: "GSTIN", type: "text" };
 
-function importable(name: string): FieldDef[] {
+function importable(product: string, name: string): FieldDef[] {
   const def = entity(name);
   if (!def) return [];
-  const blocked = new Set(PROTECTED[name] ?? []);
+  const blocked = new Set(protectedOf(product, name));
   const fields = def.fields.filter((f) => !f.hidden && !f.readOnly && !blocked.has(f.key) && !["json", "items", "ref", "user"].includes(f.type));
   return name === "client" ? [...fields, GSTIN_FIELD] : fields;
 }
@@ -70,7 +70,8 @@ export function Import() {
   const def = entity(name);
   const can = useCan();
   const toast = useToast();
-  const fields = useMemo(() => importable(name), [name]);
+  const product = useBoot().product;
+  const fields = useMemo(() => importable(product, name), [product, name]);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [fileName, setFileName] = useState("");
   const [map, setMap] = useState<Record<number, string>>({});

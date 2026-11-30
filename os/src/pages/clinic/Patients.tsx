@@ -1,5 +1,6 @@
 // Everyone registered at the clinic, searchable by name, mobile or patient
-// number, with medical alerts in red and recalls that are due.
+// number, with medical alerts in red and recalls that are due. Shared by
+// every clinic product; the line under the title is the product's own.
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -11,13 +12,14 @@ import { EntityList } from "../../components/EntityList.tsx";
 import { RecordDialog } from "../../components/RecordDialog.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { Badge, Button, Empty, Explained, PageHead, type Column } from "../../components/ui.tsx";
-import { AlertText, type Patient } from "./kit.tsx";
-import "./dental.css";
+import { AlertText, useClinic, type Patient } from "./kit.tsx";
+import "./clinic.css";
 
 export function Patients() {
   const boot = useBoot();
   const can = useCan();
   const nav = useNavigate();
+  const { text } = useClinic();
   const [adding, setAdding] = useState(false);
   const edit = can("patients", "edit");
   const today = boot.today;
@@ -66,7 +68,7 @@ export function Patients() {
     <>
       <PageHead
         title="Patients"
-        sub="Everyone registered at the clinic. Open a patient for their appointments, dental chart, treatment plans, notes and bills."
+        sub={text.patientsAbout}
         actions={
           edit && (
             <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>

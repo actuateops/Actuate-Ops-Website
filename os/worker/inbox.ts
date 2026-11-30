@@ -11,7 +11,7 @@ import { bad, body, HttpError } from "./http.ts";
 import { conversationFor, getConversation, parseWebhook, resolveQueue, sendNow, verifySignature, waConnected } from "./messaging.ts";
 import { approveDraft, approveItem, discardDraft, dismissItem, getItem, replacedByHand, toItem } from "./queue.ts";
 import { handleInbound, simulate } from "./assistant.ts";
-import { nextAppointment } from "./dental.ts";
+import { serverOf } from "./products.ts";
 
 export const inbox = new Hono<AppEnv>();
 
@@ -107,8 +107,8 @@ inbox.get("/conversations/:id", async (c) => {
     const rec = await getRec(c.env.DB, conv.entity_id, conv.entity);
     if (rec) {
       about = { entity: conv.entity, id: rec.id, title: rec.title, status: rec.status, data: rec.data };
-      if (conv.entity === "patient") about.next = await nextAppointment(c.env, rec.id);
-      if (conv.entity === "guest" && rec.parent_id) about.event = await getRec(c.env.DB, rec.parent_id, "event");
+      const more = serverOf(c.env).about[conv.entity];
+      if (more) Object.assign(about, await more(c.env, rec));
     }
   }
   const { state: _state, stateObj, ...rest } = conv;

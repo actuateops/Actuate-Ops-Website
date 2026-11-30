@@ -5,8 +5,6 @@
 // taken from customer records.
 
 import type { SiteContent } from "../../shared/site.ts";
-import { setSetting } from "../db.ts";
-import type { Env } from "../env.ts";
 import { DENTAL_AFTERCARE, DENTAL_EXPLAIN } from "../site.ts";
 
 const P = (rupees: number) => rupees * 100;
@@ -128,6 +126,5 @@ const EVENTS: SiteContent = {
   cities: ["Jaipur", "Udaipur", "Jodhpur", "Pushkar", "Jaisalmer", "Ranthambore"],
 };
 
-export async function seedSite(env: Env, product: string): Promise<void> {
-  await setSetting(env.DB, "site", product === "dental" ? DENTAL : product === "ca" ? CA : EVENTS);
-}
+// Each product's registry entry (worker/products/<id>/) seeds its own.
+export { DENTAL as DENTAL_SITE, CA as CA_SITE, EVENTS as EVENTS_SITE };

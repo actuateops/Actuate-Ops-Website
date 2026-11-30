@@ -12,6 +12,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { Button, Card, Empty } from "../../components/ui.tsx";
 import type { FileRow, Patient } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 const SHOWABLE = /^image\/(png|jpe?g|webp|gif)$/;

@@ -13,6 +13,7 @@ import { RecordDialog } from "../../components/RecordDialog.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHead, SearchBox, Segmented, Table, Toolbar, type Column } from "../../components/ui.tsx";
 import { labelOf, unitText, type StockItem, type StockMove } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 const isLow = (s: StockItem) => (s.qty ?? 0) <= (s.reorder_at ?? 0);

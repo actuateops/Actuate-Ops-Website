@@ -18,6 +18,7 @@ import { Icon } from "../../components/Icons.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, Empty, More, Note, Status } from "../../components/ui.tsx";
 import { optionsOf, statusesOf, type Invoice, type Patient, type Plan, type PlanItem, type Treatment } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 const PLAN_STATUSES = statusesOf("plan");

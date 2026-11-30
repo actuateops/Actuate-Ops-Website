@@ -1,20 +1,21 @@
 // Billing (Money, in Event OS): what's been billed and collected, what's
-// overdue, every invoice and payment. Event companies also see what they've
-// paid vendors and their expenses.
+// overdue, every invoice and payment. A product can add tabs (Event OS:
+// what's been paid to vendors, and expenses), a line for money paid out,
+// its own wording, and who invoices are for (its entry's billing, in
+// src/pages/<id>/product.tsx).
 
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
-import { entity } from "../../../shared/entities.ts";
+import { entitiesIn, entity } from "../../../shared/entities.ts";
 import { optionLabel } from "../../../shared/schema.ts";
 import { formatDate, formatMonth } from "../../../shared/dates.ts";
 import { money, moneyShort, num } from "../../../shared/format.ts";
 import { get, post } from "../../lib/api.ts";
 import { useAction, useApi } from "../../lib/data.ts";
-import { useBoot, useCan, useProduct } from "../../app/boot.tsx";
+import { useBoot, useCan, useProduct, useUi } from "../../app/boot.tsx";
 import { Button, Card, Empty, ErrorNote, Loading, PageHead, Stat, StatGrid, Status, type Column } from "../../components/ui.tsx";
 import { EntityList } from "../../components/EntityList.tsx";
-import { RecordDialog } from "../../components/RecordDialog.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
 import { LineChart } from "../../components/Charts.tsx";
 import { Dialog } from "../../components/Dialog.tsx";
@@ -53,17 +54,23 @@ function chartPoints(s: Summary): { points: Point[]; by: "month" | "week" } {
   return { by: "week", points: trim(s.weeks).map((w) => ({ key: w.week, label: formatDate(w.week, { noYear: true }), long: `Week of ${formatDate(w.week)}`, billed: w.billed, collected: w.collected, spent: w.spent })) };
 }
 
-/** Who an invoice is for, in each product. */
-export const PARTY: Record<string, string> = { dental: "patient", ca: "client", events: "customer" };
+/** The kind of record invoices are for on this install (patients, clients...), or null when a name is typed. */
+function usePartyEntity(): string | null {
+  const p = useProduct();
+  const ui = useUi();
+  const party = ui.billing.party ?? p.customer.entity;
+  return party && entitiesIn(p.id).includes(party) ? party : null;
+}
 
 export function Billing() {
   const p = useProduct();
+  const ui = useUi();
+  const spent = ui.billing.spent;
   const boot = useBoot();
   const can = useCan();
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") ?? "invoices";
   const [newInvoice, setNewInvoice] = useState(false);
-  const [expense, setExpense] = useState(false);
   const s = useApi<Summary>("/billing/summary");
   const title = p.nav.find((n) => n.module === "billing")?.label ?? "Billing";
   const statuses = entity("invoice")!.statuses;
@@ -78,33 +85,13 @@ export function Billing() {
   const tabs = [
     { id: "invoices", label: "Invoices", panel: <EntityList<InvoiceData> entity="invoice" columns={invoiceCols} to={(r) => `/billing/${r.id}`} empty={<Empty icon="receipt" title="No invoices yet" />} /> },
     { id: "payments", label: "Payments received", panel: <EntityList entity="payment" statusFilter={false} empty={<Empty icon="rupee" title="No payments yet" />} /> },
-    ...(p.id === "events"
-      ? [
-          { id: "payouts", label: "Paid to vendors", panel: <EntityList entity="payout" statusFilter={false} empty={<Empty icon="store" title="No vendor payments yet">Record them from an event's Vendors tab.</Empty>} /> },
-          {
-            id: "expenses",
-            label: "Expenses",
-            panel: (
-              <>
-                {can("billing", "edit") && (
-                  <div className="toolbar">
-                    <Button icon="plus" onClick={() => setExpense(true)}>
-                      Add an expense
-                    </Button>
-                  </div>
-                )}
-                <EntityList entity="expense" statusFilter={false} empty={<Empty icon="receipt" title="No expenses yet" />} />
-              </>
-            ),
-          },
-        ]
-      : []),
+    ...(ui.billing.tabs ?? []),
   ];
   return (
     <>
       <PageHead
         title={title}
-        sub={p.id === "events" ? "What customers have been billed and paid, what you've paid vendors, and what's overdue." : `What's been billed and collected, and what ${p.customer.many} still owe.`}
+        sub={ui.billing.sub ?? `What's been billed and collected, and what ${p.customer.many} still owe.`}
         actions={
           can("billing", "edit") && (
             <Button variant="primary" icon="plus" onClick={() => setNewInvoice(true)}>
@@ -137,14 +124,14 @@ export function Billing() {
                     series={[
                       { key: "billed", label: "Billed", value: (m) => m.billed, cls: "line--brand" },
                       { key: "collected", label: "Collected", value: (m) => m.collected, cls: "line--second" },
-                      ...(p.id === "events" ? [{ key: "spent", label: "Paid out", value: (m: Point) => m.spent, cls: "line--third" }] : []),
+                      ...(spent ? [{ key: "spent", label: spent, value: (m: Point) => m.spent, cls: "line--third" }] : []),
                     ]}
                     xLabel={(m) => m.label}
                     yFormat={(v) => moneyShort(v)}
                     readout={(m) => (
                       <>
                         <strong>{m.long}</strong> billed {money(m.billed)}, collected {money(m.collected)}
-                        {p.id === "events" ? `, paid out ${money(m.spent)}` : ""}
+                        {spent ? `, ${spent.toLowerCase()} ${money(m.spent)}` : ""}
                       </>
                     )}
                     summary={`Money billed and collected ${c.by === "month" ? "each month" : "each week"}.`}
@@ -158,7 +145,6 @@ export function Billing() {
       )}
       <Tabs label="Records" value={tab} onChange={(t) => setParams(t === "invoices" ? {} : { tab: t }, { replace: true })} tabs={tabs} />
       {newInvoice && <NewInvoice onClose={() => setNewInvoice(false)} />}
-      <RecordDialog entity="expense" open={expense} onClose={() => setExpense(false)} initial={{ date: boot.today }} />
     </>
   );
 }
@@ -204,13 +190,13 @@ export function NewInvoice({ onClose, preset }: { onClose: () => void; preset?: 
   const p = useProduct();
   const boot = useBoot();
   const nav = useNavigate();
-  const party = PARTY[p.id]!;
+  const party = usePartyEntity();
   const [who, setWho] = useState(preset?.id ?? "");
   const [name, setName] = useState(preset?.title ?? "");
   const [error, setError] = useState<string | null>(null);
   const create = useAction(async () => {
-    const data: Record<string, unknown> = { party_entity: party, date: boot.today, items: [] };
-    if (who) {
+    const data: Record<string, unknown> = { party_entity: party ?? "", date: boot.today, items: [] };
+    if (who && party) {
       const r = await get<Rec<Record<string, unknown>>>(`/r/${party}/${who}`);
       const gstins = r.data.gstins as { gstin: string }[] | undefined;
       Object.assign(data, { party_id: r.id, party_name: r.title, party_phone: r.data.phone ?? "", party_gstin: (r.data.gstin as string) || gstins?.[0]?.gstin || "", party_address: r.data.address ?? "" });
@@ -223,7 +209,7 @@ export function NewInvoice({ onClose, preset }: { onClose: () => void; preset?: 
         className="dialog__body"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!who && !name.trim()) return setError(`Choose the ${p.customer.one}, or type a name.`);
+          if (!who && !name.trim()) return setError(party ? `Choose the ${p.customer.one}, or type a name.` : "Type who it's for.");
           try {
             const r = await create.mutateAsync(undefined);
             onClose();
@@ -234,19 +220,31 @@ export function NewInvoice({ onClose, preset }: { onClose: () => void; preset?: 
         }}
       >
         <p className="muted">It starts as a draft you can change. It gets its number when you issue it.</p>
-        <div className="field">
-          <label htmlFor="ni-who" className="field__label">
-            Billed to
-          </label>
-          <RefPicker id="ni-who" entity={party} value={who} onChange={(id, t) => (setWho(id), setName(t))} placeholder={`Search ${p.customer.many}`} autoFocus />
-        </div>
-        {!who && (
+        {party ? (
+          <>
+            <div className="field">
+              <label htmlFor="ni-who" className="field__label">
+                Billed to
+              </label>
+              <RefPicker id="ni-who" entity={party} value={who} onChange={(id, t) => (setWho(id), setName(t))} placeholder={`Search ${p.customer.many}`} autoFocus />
+            </div>
+            {!who && (
+              <div className="field">
+                <label htmlFor="ni-name" className="field__label">
+                  Or type a name
+                </label>
+                <input id="ni-name" value={name} onChange={(e) => setName(e.target.value)} />
+                <p className="field__hint">For someone who isn't in your records.</p>
+              </div>
+            )}
+          </>
+        ) : (
           <div className="field">
             <label htmlFor="ni-name" className="field__label">
-              Or type a name
+              Billed to
             </label>
-            <input id="ni-name" value={name} onChange={(e) => setName(e.target.value)} />
-            <p className="field__hint">For someone who isn't in your records.</p>
+            <input id="ni-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            <p className="field__hint">The {p.customer.one}'s name, as it should appear on the invoice.</p>
           </div>
         )}
         {error && (

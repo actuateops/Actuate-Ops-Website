@@ -1,293 +1,45 @@
-// Dental OS: the calendar, slots, bookings and the clinic's day. Booking
-// rules are plain software (shared/slots.ts); AI only reads what patients
-// write (worker/assistant.ts).
+// Dental OS's own API and WhatsApp pipeline, on top of the clinic core
+// (worker/clinic.ts has the calendar, slots, bookings, prescriptions and
+// reminders). Here: a patient's whole record (with the dental chart, plans,
+// notes and lab work), the front desk's day, billing a treatment plan,
+// reports, stock movements, and what patients write on WhatsApp. Booking
+// rules are plain software (shared/slots.ts); AI only reads the messages.
 
 import { Hono } from "hono";
 import type { Rec } from "../shared/schema.ts";
-import { addDays, addMinutes, addMonths, daysBetween } from "../shared/dates.ts";
-import { DEFAULT_HOURS, clashFor, findSlots, type Hours, type Slot } from "../shared/slots.ts";
-import { balance } from "../shared/invoice.ts";
-import { createRec, getRec, getSetting, listAll, listRecs, mustGet, updateRec } from "./db.ts";
-import { need, nowOf, todayOf, type AppEnv } from "./context.ts";
+import { addDays, formatDate, formatTime, minutesOf } from "../shared/dates.ts";
+import { phone as phoneText } from "../shared/format.ts";
+import { pickOffer, type Slot } from "../shared/slots.ts";
+import { dayIn } from "../shared/templates.ts";
+import { createRec, getRec, listAll, listRecs, mustGet, updateRec } from "./db.ts";
+import { need, nowOf, product, todayOf, type AppEnv } from "./context.ts";
 import type { Env } from "./env.ts";
-import { bad, body, HttpError } from "./http.ts";
+import { bad, body } from "./http.ts";
 import type { Hooks } from "./hooks.ts";
-import { linkToken } from "./guards.ts";
-import { brandOf, firstName, originOf } from "./settings.ts";
-import { conversationFor, say, sendNow } from "./messaging.ts";
+import { brandOf, businessOf, firstName } from "./settings.ts";
+import { linkConversation, respond, say, type Conv, type Reply } from "./messaging.ts";
+import { dentalTask, runTask } from "./ai.ts";
+import { runAction } from "./assistant.ts";
+import type { FileRow } from "./files.ts";
+import type { IncomingMessage } from "./products.ts";
+import { clinicSettings, dayAppointments, hoursText, nextAppointment, patientBasics, patientByPhone, resources, slotsAhead, slotsFor, type Appt, type Patient, type Provider, type Treatment } from "./clinic.ts";
 
-export interface ClinicSettings {
-  hours: Hours;
-  step: number;
-  reminders: boolean;
-  recall: boolean;
-  review: boolean;
-  /** Treatments patients can book on the booking page (none chosen: consultations and check-ups). */
-  online: string[];
-}
-export const DEFAULT_CLINIC: ClinicSettings = { hours: DEFAULT_HOURS, step: 15, reminders: true, recall: true, review: true, online: [] };
-export const clinicSettings = (env: Env) => getSetting<ClinicSettings>(env.DB, "clinic", DEFAULT_CLINIC);
-
-export interface Appt {
-  patient_id: string;
-  patient_name: string;
-  provider_id: string;
-  chair_id: string;
-  treatment_id: string;
-  treatment_name: string;
-  start: string;
-  end: string;
-  status: string;
-  source: string;
-  notes: string;
-  reminded_at?: string;
-  review_asked?: boolean;
-}
-export interface Provider {
-  name: string;
-  kind: string;
-  colour: string;
-  hours?: Hours | null;
-  active: boolean;
-  payout?: number | null;
-  specialty?: string;
-}
-export interface Treatment {
-  name: string;
-  duration: number;
-  price: number;
-  tax: number | null;
-  recall_months: number | null;
-  category: string;
-  active: boolean;
-}
-export interface Patient {
-  code: string;
-  name: string;
-  phone: string;
-  language: string;
-  alert: string;
-  last_visit: string;
-  recall_due: string;
-  family: string;
-  whatsapp: boolean;
-}
-
-const LIVE = ["booked", "confirmed", "arrived", "in_chair", "done"];
-
-export async function resources(env: Env) {
-  const [providers, chairs, treatments] = await Promise.all([listAll<Provider>(env.DB, "provider"), listAll<{ name: string; active: boolean }>(env.DB, "chair"), listAll<Treatment>(env.DB, "treatment")]);
-  return { providers: providers.filter((p) => p.data.active !== false), chairs: chairs.filter((c) => c.data.active !== false), treatments: treatments.filter((t) => t.data.active !== false) };
-}
-
-export async function dayAppointments(env: Env, day: string): Promise<Rec<Appt>[]> {
-  return (await listRecs<Appt>(env.DB, "appointment", { startFrom: `${day}T00:00`, startTo: `${addDays(day, 1)}T00:00`, sort: "start", limit: 1000 })).items;
-}
-
-export interface SlotAsk {
-  day: string;
-  duration: number;
-  provider_id?: string | null;
-  after?: string | null;
-  window?: "morning" | "afternoon" | "evening" | null;
-  exclude?: string | null;
-  limit?: number;
-}
-
-type Resources = Awaited<ReturnType<typeof resources>>;
-
-/** Free slots on one day, from a calendar already read. */
-function freeIn(clinic: ClinicSettings, res: Resources, appts: Rec<Appt>[], now: ReturnType<typeof nowOf>, q: SlotAsk): Slot[] {
-  if (q.day < now.date) return [];
-  const providers = (q.provider_id ? res.providers.filter((p) => p.id === q.provider_id) : res.providers).map((p) => ({ id: p.id, hours: p.data.hours ?? null }));
-  const booked = appts
-    .filter((a) => a.id !== q.exclude && ["booked", "confirmed", "arrived", "in_chair"].includes(a.data.status))
-    .map((a) => ({ start: a.data.start, end: a.data.end, provider_id: a.data.provider_id, chair_id: a.data.chair_id || null }));
-  // Today: nothing sooner than 30 minutes from now.
-  const from = q.day === now.date ? addMinutes(now.at, 30).slice(11, 16) : undefined;
-  return findSlots({ day: q.day, duration: q.duration, providers, clinicHours: clinic.hours, chairs: res.chairs.map((c) => c.id), booked, step: clinic.step, from: from && from > now.time ? from : undefined, after: q.after ?? null, window: q.window ?? null, limit: q.limit ?? 40 });
-}
-
-export async function slotsFor(env: Env, q: SlotAsk): Promise<Slot[]> {
-  const [clinic, res, appts] = await Promise.all([clinicSettings(env), resources(env), dayAppointments(env, q.day)]);
-  return freeIn(clinic, res, appts, nowOf(env), q);
-}
-
-/**
- * Free slots for a run of days, one per dentist when `each` is set, reading
- * the calendar once (the website's departures board and day counts).
- */
-export async function slotsOver(env: Env, q: Omit<SlotAsk, "day"> & { from: string; days: number; each?: boolean; only?: string[] }): Promise<{ day: string; slots: Slot[] }[]> {
-  const [clinic, res, list] = await Promise.all([
-    clinicSettings(env),
-    resources(env),
-    listRecs<Appt>(env.DB, "appointment", { startFrom: `${q.from}T00:00`, startTo: `${addDays(q.from, q.days)}T00:00`, sort: "start", limit: 2000 }),
-  ]);
-  const now = nowOf(env);
-  const out: { day: string; slots: Slot[] }[] = [];
-  for (let i = 0; i < q.days; i++) {
-    const day = addDays(q.from, i);
-    const appts = list.items.filter((a) => a.data.start.slice(0, 10) === day);
-    // Each dentist on their own, so a busy first dentist doesn't hide the others' times.
-    const ids = q.provider_id ? [q.provider_id] : q.each ? (q.only ?? res.providers.map((p) => p.id)) : [null];
-    const slots = ids.flatMap((id) => freeIn(clinic, res, appts, now, { ...q, day, provider_id: id }));
-    out.push({ day, slots: slots.sort((a, b) => a.start.localeCompare(b.start)) });
-  }
-  return out;
-}
-
-/** The first day (from `day`, up to two weeks ahead) with free slots. */
-export async function slotsAhead(env: Env, q: SlotAsk, days = 14): Promise<Slot[]> {
-  for (let i = 0; i < days; i++) {
-    const s = await slotsFor(env, { ...q, day: addDays(q.day, i) });
-    if (s.length) return s;
-  }
-  return [];
-}
-
-export async function patientByPhone(env: Env, phone: string): Promise<Rec<Patient> | null> {
-  const row = await env.DB.prepare("SELECT id FROM records WHERE entity = 'patient' AND deleted_at IS NULL AND json_extract(data, '$.phone') = ? ORDER BY updated_at DESC LIMIT 1").bind(phone).first<{ id: string }>();
-  return row ? getRec<Patient>(env.DB, row.id, "patient") : null;
-}
-
-export async function nextAppointment(env: Env, patientId: string): Promise<Rec<Appt> | null> {
-  const now = nowOf(env);
-  const { items } = await listRecs<Appt>(env.DB, "appointment", { parent: patientId, status: ["booked", "confirmed"], startFrom: now.at, sort: "start", limit: 1 });
-  return items[0] ?? null;
-}
-
-export async function book(
-  env: Env,
-  a: { patient_id: string; provider_id: string; chair_id?: string | null; treatment_id?: string | null; start: string; end?: string | null; source?: string; notes?: string; status?: string },
-  by: string | null,
-): Promise<Rec<Appt>> {
-  const patient = await mustGet<Patient>(env.DB, a.patient_id, "patient");
-  const treatment = a.treatment_id ? await getRec<Treatment>(env.DB, a.treatment_id, "treatment") : null;
-  const end = a.end || addMinutes(a.start, treatment?.data.duration ?? 30);
-  if (end <= a.start) throw bad("The appointment must end after it starts.", "end");
-  const day = a.start.slice(0, 10);
-  const appts = await dayAppointments(env, day);
-  const clash = clashFor(
-    { start: a.start, end, provider_id: a.provider_id, chair_id: a.chair_id || null },
-    appts.filter((x) => ["booked", "confirmed", "arrived", "in_chair"].includes(x.data.status)).map((x) => ({ id: x.id, start: x.data.start, end: x.data.end, provider_id: x.data.provider_id, chair_id: x.data.chair_id || null })),
-  );
-  if (clash) throw new HttpError(409, "That time is taken: the dentist or the chair already has an appointment then.", "start");
-  return createRec<Appt>(
-    env.DB,
-    "appointment",
-    {
-      patient_id: patient.id,
-      patient_name: patient.data.name,
-      provider_id: a.provider_id,
-      chair_id: a.chair_id ?? "",
-      treatment_id: a.treatment_id ?? "",
-      treatment_name: treatment?.data.name ?? "Consultation",
-      start: a.start,
-      end,
-      source: a.source ?? "staff",
-      notes: a.notes ?? "",
-      status: a.status ?? "booked",
-    },
-    { user: by },
-  );
-}
-
-export async function moveAppointment(env: Env, id: string, to: { start: string; end?: string | null; provider_id?: string | null; chair_id?: string | null }, by: string | null): Promise<Rec<Appt>> {
-  const cur = await mustGet<Appt>(env.DB, id, "appointment");
-  const len = daysBetween(cur.data.start.slice(0, 10), cur.data.end.slice(0, 10)) === 0 ? Number(cur.data.end.slice(11, 13)) * 60 + Number(cur.data.end.slice(14, 16)) - (Number(cur.data.start.slice(11, 13)) * 60 + Number(cur.data.start.slice(14, 16))) : 30;
-  const end = to.end || addMinutes(to.start, len);
-  const provider = to.provider_id || cur.data.provider_id;
-  const chair = to.chair_id === undefined ? cur.data.chair_id : to.chair_id || "";
-  const appts = await dayAppointments(env, to.start.slice(0, 10));
-  const clash = clashFor(
-    { id, start: to.start, end, provider_id: provider, chair_id: chair || null },
-    appts.filter((x) => ["booked", "confirmed", "arrived", "in_chair"].includes(x.data.status)).map((x) => ({ id: x.id, start: x.data.start, end: x.data.end, provider_id: x.data.provider_id, chair_id: x.data.chair_id || null })),
-  );
-  if (clash) throw new HttpError(409, "That time is taken: the dentist or the chair already has an appointment then.", "start");
-  return updateRec<Appt>(env.DB, "appointment", id, { start: to.start, end, provider_id: provider, chair_id: chair, status: "booked", reminded_at: "" }, { user: by });
-}
-
-/** Status changes, with what follows from them (last visit and recall date when it's done). */
-export async function setApptStatus(env: Env, id: string, status: string, by: string | null): Promise<Rec<Appt>> {
-  const a = await updateRec<Appt>(env.DB, "appointment", id, { status }, { user: by });
-  if (status === "done") {
-    const t = a.data.treatment_id ? await getRec<Treatment>(env.DB, a.data.treatment_id, "treatment") : null;
-    const day = a.data.start.slice(0, 10);
-    const patch: Record<string, unknown> = { last_visit: day };
-    if (t?.data.recall_months) patch.recall_due = addMonths(day, t.data.recall_months);
-    await updateRec(env.DB, "patient", a.data.patient_id, patch, { user: by, quiet: true });
-  }
-  return a;
-}
+export { clinicSettings, DEFAULT_CLINIC, resources, type Appt, type ClinicSettings, type Patient, type Provider, type Treatment } from "./clinic.ts";
 
 export const dental = new Hono<AppEnv>();
 
-dental.get("/calendar", async (c) => {
-  need(c, "calendar");
-  const day = c.req.query("day") || todayOf(c.env);
-  const [res, appts, clinic] = await Promise.all([resources(c.env), dayAppointments(c.env, day), clinicSettings(c.env)]);
-  return c.json({ day, ...res, appointments: appts, hours: clinic.hours, step: clinic.step });
-});
-
-dental.get("/week", async (c) => {
-  need(c, "calendar");
-  const from = c.req.query("from") || todayOf(c.env);
-  const { items } = await listRecs<Appt>(c.env.DB, "appointment", { startFrom: `${from}T00:00`, startTo: `${addDays(from, 7)}T00:00`, sort: "start", limit: 2000 });
-  return c.json({ from, appointments: items });
-});
-
-dental.get("/slots", async (c) => {
-  need(c, "calendar");
-  const day = c.req.query("day") || todayOf(c.env);
-  const tId = c.req.query("treatment_id");
-  const t = tId ? await getRec<Treatment>(c.env.DB, tId, "treatment") : null;
-  const duration = Number(c.req.query("duration")) || t?.data.duration || 30;
-  const slots = await slotsFor(c.env, { day, duration, provider_id: c.req.query("provider_id") || null, exclude: c.req.query("exclude") || null });
-  return c.json({ slots });
-});
-
-dental.post("/appointments", async (c) => {
-  const u = need(c, "calendar", "edit");
-  const b = await body<Record<string, string>>(c.req.raw);
-  if (!b.patient_id) throw bad("Choose the patient.", "patient_id");
-  if (!b.provider_id) throw bad("Choose the dentist.", "provider_id");
-  if (!b.start) throw bad("Choose a time.", "start");
-  return c.json(await book(c.env, { patient_id: b.patient_id, provider_id: b.provider_id, chair_id: b.chair_id, treatment_id: b.treatment_id, start: b.start, end: b.end, notes: b.notes, source: b.source || "staff" }, u.id), 201);
-});
-
-dental.post("/appointments/:id/status", async (c) => {
-  const u = need(c, "calendar", "edit");
-  const { status } = await body<{ status: string }>(c.req.raw, 1000);
-  if (!["booked", "confirmed", "arrived", "in_chair", "done", "no_show", "cancelled"].includes(status)) throw bad("That status isn't valid.");
-  return c.json(await setApptStatus(c.env, c.req.param("id"), status, u.id));
-});
-
-dental.post("/appointments/:id/move", async (c) => {
-  const u = need(c, "calendar", "edit");
-  const b = await body<{ start: string; end?: string; provider_id?: string; chair_id?: string }>(c.req.raw, 2000);
-  if (!b.start) throw bad("Choose the new time.", "start");
-  return c.json(await moveAppointment(c.env, c.req.param("id"), b, u.id));
-});
-
-/** Everything about one patient, for their page. */
+/** Everything about one patient, for their page: the clinic core's record, with the dental chart, plans, notes and lab work. */
 dental.get("/patients/:id", async (c) => {
   need(c, "patients");
   const id = c.req.param("id");
-  const patient = await mustGet<Patient>(c.env.DB, id, "patient");
-  const [appointments, chart, plans, visits, prescriptions, consents, labs, invoices, files, conv] = await Promise.all([
-    listAll<Appt>(c.env.DB, "appointment", { parent: id, sort: "-start" }),
+  const [b, chart, plans, visits, labs] = await Promise.all([
+    patientBasics(c.env, id),
     listAll(c.env.DB, "chart", { parent: id, sort: "-day" }),
     listAll(c.env.DB, "plan", { parent: id }),
     listAll(c.env.DB, "visit", { parent: id, sort: "-day" }),
-    listAll(c.env.DB, "prescription", { parent: id, sort: "-day" }),
-    listAll(c.env.DB, "consent", { parent: id }),
     listAll(c.env.DB, "lab_order", { parent: id }),
-    listAll<{ items: unknown[]; paid: number; status: string }>(c.env.DB, "invoice", { parent: id, sort: "-day" }),
-    c.env.DB.prepare("SELECT id, name, type, size, created_at FROM files WHERE entity = 'patient' AND entity_id = ? ORDER BY created_at DESC").bind(id).all(),
-    c.env.DB.prepare("SELECT id FROM conversations WHERE phone = ?").bind(patient.data.phone || "-").first<{ id: string }>(),
   ]);
-  const due = invoices.filter((i) => i.data.status !== "cancelled" && i.data.status !== "draft").reduce((s, i) => s + Math.max(0, (i.amount ?? 0) - (i.data.paid ?? 0)), 0);
-  return c.json({ patient, appointments, chart, plans, visits, prescriptions, consents, labs, invoices, files: files.results, conversation: conv?.id ?? null, due });
+  return c.json({ patient: b.patient, appointments: b.appointments, chart, plans, visits, prescriptions: b.prescriptions, consents: b.consents, labs, invoices: b.invoices, files: b.files, conversation: b.conversation, due: b.due });
 });
 
 /** The front desk's day. */
@@ -330,6 +82,7 @@ dental.get("/today", async (c) => {
   });
 });
 
+
 /** Turns a plan's done (or chosen) items into a draft invoice. */
 dental.post("/plans/:id/invoice", async (c) => {
   const u = need(c, "billing", "edit");
@@ -367,28 +120,6 @@ dental.post("/plans/:id/invoice", async (c) => {
   return c.json(inv, 201);
 });
 
-/** A prescription's link for the patient (it opens without signing in). */
-dental.get("/prescriptions/:id/link", async (c) => {
-  need(c, "clinical");
-  const rx = await mustGet(c.env.DB, c.req.param("id"), "prescription");
-  if (!c.env.LINK_SECRET || c.env.LINK_SECRET.length < 16) throw new HttpError(503, "Public links are switched off on this install (LINK_SECRET isn't set).");
-  return c.json({ link: `${await originOf(c.env)}/p/rx/${await linkToken(c.env, "rx", rx.id)}` });
-});
-
-/** Sends the prescription's link to the patient on WhatsApp. */
-dental.post("/prescriptions/:id/send", async (c) => {
-  const u = need(c, "clinical", "edit");
-  const rx = await mustGet<{ patient_id: string }>(c.env.DB, c.req.param("id"), "prescription");
-  const patient = await mustGet<Patient>(c.env.DB, rx.data.patient_id, "patient");
-  if (!patient.data.phone) throw bad("Add the patient's mobile number first.");
-  if (!c.env.LINK_SECRET || c.env.LINK_SECRET.length < 16) throw new HttpError(503, "Public links are switched off on this install (LINK_SECRET isn't set).");
-  const link = `${await originOf(c.env)}/p/rx/${await linkToken(c.env, "rx", rx.id)}`;
-  const brand = await brandOf(c.env);
-  const vars = { name: firstName(patient.data.name), clinic: brand.name, link };
-  const conv = await conversationFor(c.env.DB, patient.data.phone, patient.data.name, { entity: "patient", id: patient.id });
-  const msg = await sendNow(c.env, conv, await say(c.env, "dental", "rx", patient.data.language || "en", vars), { by: u.id, meta: { prescription_id: rx.id }, template: { key: "rx", lang: patient.data.language || "en", vars } });
-  return c.json({ ok: msg.status !== "failed", conversation_id: conv.id, link });
-});
 
 dental.get("/reports", async (c) => {
   need(c, "reports");
@@ -438,29 +169,10 @@ dental.get("/reports", async (c) => {
   });
 });
 
-export const LIVE_STATUSES = LIVE;
-export const balanceOf = balance;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 export const dentalHooks: Record<string, Hooks> = {
-  appointment: {
-    create: async (env, d, u) => {
-      if (!str(d.patient_id)) throw bad("Choose the patient.", "patient_id");
-      if (!str(d.provider_id)) throw bad("Choose the dentist.", "provider_id");
-      if (!str(d.start)) throw bad("Choose a time.", "start");
-      return book(env, { patient_id: str(d.patient_id), provider_id: str(d.provider_id), chair_id: str(d.chair_id), treatment_id: str(d.treatment_id), start: str(d.start), end: str(d.end), notes: str(d.notes), source: str(d.source) || "staff", status: str(d.status) || "booked" }, u.id);
-    },
-    update: async (env, id, patch, u) => {
-      const cur = await mustGet<Appt>(env.DB, id, "appointment");
-      const { status, start, end, provider_id, chair_id, ...rest } = patch;
-      const moved = (start !== undefined && start !== cur.data.start) || (end !== undefined && end !== cur.data.end) || (provider_id !== undefined && provider_id !== cur.data.provider_id) || (chair_id !== undefined && chair_id !== cur.data.chair_id);
-      if (moved) await moveAppointment(env, id, { start: str(start) || cur.data.start, end: str(end) || null, provider_id: str(provider_id) || null, chair_id: chair_id === undefined ? undefined : str(chair_id) }, u.id);
-      if (Object.keys(rest).length) await updateRec(env.DB, "appointment", id, rest, { user: u.id });
-      if (typeof status === "string" && status !== cur.data.status) await setApptStatus(env, id, status, u.id);
-      return mustGet(env.DB, id, "appointment");
-    },
-  },
   stock_move: {
     create: async (env, d, u) => {
       const item = await mustGet<{ qty: number; name: string }>(env.DB, str(d.item_id), "stock_item");
@@ -474,3 +186,187 @@ export const dentalHooks: Record<string, Hooks> = {
     },
   },
 };
+
+// ---------- WhatsApp: what patients write ----------
+
+const minutesBetween = (a: string, b: string) => minutesOf(b.slice(11, 16)) - minutesOf(a.slice(11, 16));
+
+interface DentalState {
+  offer?: Slot[];
+  purpose?: "book" | "move";
+  appointment_id?: string | null;
+  treatment_id?: string | null;
+  at?: string;
+}
+
+function freshOffer(s: DentalState): Slot[] | null {
+  if (!s.offer?.length || !s.at) return null;
+  return Date.now() - Date.parse(s.at) < 24 * 3_600_000 ? s.offer : null;
+}
+
+const TREATMENT_WORDS: Record<string, RegExp> = {
+  cleaning: /clean|scal|polish/i,
+  "root canal": /root canal|\brct\b/i,
+  filling: /filling|restoration/i,
+  extraction: /extraction|wisdom/i,
+  orthodontics: /brace|ortho|aligner/i,
+  implant: /implant/i,
+  whitening: /whiten|bleach/i,
+  crown: /crown/i,
+  denture: /denture/i,
+  consultation: /consult/i,
+  paediatric: /child|paediatric|pediatric|fluoride/i,
+};
+
+function matchTreatment(list: Rec<Treatment>[], word: string | null): Rec<Treatment> | null {
+  const re = word ? TREATMENT_WORDS[word] : null;
+  const hit = re ? list.find((t) => re.test(t.data.name) || re.test(t.data.category ?? "")) : null;
+  return hit ?? list.find((t) => /consult/i.test(t.data.name)) ?? list[0] ?? null;
+}
+
+export async function dentalInbound(env: Env, conv: Conv, m: IncomingMessage, file: FileRow | null): Promise<string> {
+  const today = todayOf(env);
+  const text = m.text.trim();
+  const [brand, business, res, clinic] = await Promise.all([brandOf(env), businessOf(env), resources(env), clinicSettings(env)]);
+  const patient = await patientByPhone(env, conv.phone);
+  if (patient && conv.entity_id !== patient.id) await linkConversation(env.DB, conv.id, "patient", patient.id, patient.data.name);
+  const who = patient?.data.name || conv.name || phoneText(conv.phone);
+  const link = patient ? { entity: "patient", entity_id: patient.id } : {};
+  const reply = (r: Reply) => respond(env, conv, "replies", { ...link, ...r }, (a) => runAction(env, conv.id, a, null));
+
+  if (!text) {
+    // A photo or voice note on its own: a person looks at it.
+    const what = m.kind === "audio" ? "a voice note" : m.kind === "image" ? "a photo" : "a file";
+    await reply({ text: await say(env, product(env).id, "handover", "en", { name: firstName(who), clinic: brand.name }), title: `${who} sent ${what}`, detail: file ? `${file.name} is in the WhatsApp inbox.` : "Open the WhatsApp inbox to see it.", routine: false });
+    return "handover";
+  }
+
+  const { out: it } = await runTask(env, dentalTask, { text, today });
+  const lang = it.language || "en";
+  const name = firstName(patient?.data.name || conv.name);
+  const base = { name, clinic: brand.name, address: business.address, phone: phoneText(business.phone) };
+  const t = (key: string, vars: Record<string, string | number | null | undefined> = {}) => say(env, product(env).id, key, lang, { ...base, ...vars });
+  const dentistName = (id: string | null | undefined) => res.providers.find((p) => p.id === id)?.data.name ?? res.providers[0]?.data.name ?? brand.name;
+  const state = conv.stateObj as DentalState;
+  const next = patient ? await nextAppointment(env, patient.id) : null;
+  const when = (start: string) => `${formatDate(start.slice(0, 10), { weekday: true, noYear: true })} at ${formatTime(start)}`;
+
+  const handover = async (title = `${who} wrote`) => {
+    await reply({ text: await t("handover"), title, detail: text, routine: false });
+    return "handover";
+  };
+
+  const offer = async (o: { purpose: "book" | "move"; appointment?: Rec<Appt> | null; treatment?: Rec<Treatment> | null }): Promise<string> => {
+    const duration = o.appointment ? Math.max(15, minutesBetween(o.appointment.data.start, o.appointment.data.end)) : (o.treatment?.data.duration ?? 30);
+    const exclude = o.appointment?.id ?? null;
+    const from = nowOf(env).hour >= 19 ? addDays(today, 1) : today;
+    const ask = { duration, after: it.after, window: it.window, exclude };
+    let slots: Slot[] = [];
+    // The same dentist first for a move; anyone otherwise.
+    for (const p of o.appointment ? [o.appointment.data.provider_id, null] : [null]) {
+      slots = it.day ? await slotsFor(env, { ...ask, day: it.day, provider_id: p }) : await slotsAhead(env, { ...ask, day: from, provider_id: p });
+      if (slots.length) break;
+    }
+    const exact = it.at ? slots.find((s) => s.start.slice(11, 16) === it.at) : undefined;
+    const pid = slots[0]?.provider_id;
+    const offered = exact ? [exact] : pickOffer(slots.filter((s) => s.provider_id === pid), 2);
+    if (!offered.length) {
+      const day = it.day ? dayIn(lang, it.day) : "";
+      await reply({ text: await t("none_free", { when: lang === "en" ? (day ? ` on ${day}` : "") : day }), title: `No free time for ${who}${it.day ? ` on ${formatDate(it.day, { weekday: true, noYear: true })}` : ""}`, detail: text, routine: false });
+      return "none_free";
+    }
+    const first = offered[0]!;
+    const day = dayIn(lang, first.start.slice(0, 10));
+    const dentist = dentistName(first.provider_id);
+    const out = offered.length >= 2 ? await t("offer", { dentist, day, t1: formatTime(first.start), t2: formatTime(offered[1]!.start) }) : await t("offer_one", { dentist, day, t1: formatTime(first.start) });
+    const verb = o.purpose === "move" ? "Move" : "Book";
+    await reply({
+      text: out,
+      action: { type: "offer", offer: offered, purpose: o.purpose, appointment_id: o.appointment?.id ?? null, treatment_id: o.treatment?.id ?? o.appointment?.data.treatment_id ?? null },
+      routine: true,
+      title: `${verb} ${who}: offer ${offered.map((s) => when(s.start)).join(" or ")}`,
+      detail: text,
+      ...(o.appointment ? { entity: "appointment", entity_id: o.appointment.id } : {}),
+    });
+    return "offer";
+  };
+
+  const bookSlot = async (slot: Slot): Promise<string> => {
+    const moving = state.purpose === "move" && state.appointment_id ? state.appointment_id : null;
+    const free = (await slotsFor(env, { day: slot.start.slice(0, 10), duration: minutesBetween(slot.start, slot.end), provider_id: slot.provider_id, exclude: moving, limit: 200 })).some((s) => s.start === slot.start);
+    if (!free) {
+      const appt = moving ? await getRec<Appt>(env.DB, moving, "appointment") : null;
+      const treatment = state.treatment_id ? await getRec<Treatment>(env.DB, state.treatment_id, "treatment") : null;
+      return offer({ purpose: moving ? "move" : "book", appointment: appt, treatment });
+    }
+    await reply({
+      text: await t("booked", { dentist: dentistName(slot.provider_id), day: dayIn(lang, slot.start.slice(0, 10)), time: formatTime(slot.start) }),
+      action: moving ? { type: "move", appointment_id: moving, slot } : { type: "book", slot, treatment_id: state.treatment_id ?? null, language: lang },
+      routine: true,
+      title: `${moving ? "Move" : "Book"} ${who} on ${when(slot.start)}`,
+      detail: text,
+      ...(moving ? { entity: "appointment", entity_id: moving } : {}),
+    });
+    return moving ? "move" : "book";
+  };
+
+  switch (it.intent) {
+    case "clinical": {
+      const last = patient ? (await listRecs<Appt>(env.DB, "appointment", { parent: patient.id, sort: "-start", limit: 1 })).items[0] : undefined;
+      await reply({ text: await t("clinical", { dentist: dentistName(last?.data.provider_id) }), title: `${it.urgent ? "Urgent: " : ""}${who} has a clinical problem`, detail: text, urgent: it.urgent, routine: false });
+      return "clinical";
+    }
+    case "choose":
+    case "confirm": {
+      const offered = freshOffer(state);
+      if (offered) {
+        const slot = it.intent === "confirm" ? (offered.length === 1 ? offered[0] : null) : it.choice ? offered[it.choice - 1] : it.at ? offered.find((s) => s.start.slice(11, 16) === it.at) : offered.length === 1 ? offered[0] : null;
+        if (slot) return bookSlot(slot);
+        if (it.intent === "choose") return handover(`${who} replied to the times offered`);
+      }
+      if (it.intent === "confirm" && next) {
+        await reply({
+          text: await t("thanks", { day: dayIn(lang, next.data.start.slice(0, 10)), time: formatTime(next.data.start) }),
+          action: { type: "confirm", appointment_id: next.id },
+          routine: true,
+          title: `${who} confirmed ${when(next.data.start)}`,
+          detail: text,
+          entity: "appointment",
+          entity_id: next.id,
+        });
+        return "confirm";
+      }
+      return handover();
+    }
+    case "cancel": {
+      if (!next) return handover();
+      await reply({
+        text: await t("cancelled", { day: dayIn(lang, next.data.start.slice(0, 10)), time: formatTime(next.data.start) }),
+        action: { type: "cancel", appointment_id: next.id },
+        routine: true,
+        title: `${who} wants to cancel ${when(next.data.start)}`,
+        detail: text,
+        entity: "appointment",
+        entity_id: next.id,
+      });
+      return "cancel";
+    }
+    case "move":
+      return next ? offer({ purpose: "move", appointment: next }) : offer({ purpose: "book", treatment: matchTreatment(res.treatments, it.treatment) });
+    case "book":
+      return offer({ purpose: "book", treatment: matchTreatment(res.treatments, it.treatment) });
+    case "question": {
+      const low = text.toLowerCase();
+      const asksMoney = /price|cost|how much|fee|charge|kitna|insurance|emi|discount/.test(low);
+      if (!asksMoney && /timing|time|open|close|hours|sunday|holiday|address|where|location|map|parking|reach/.test(low)) {
+        await reply({ text: await say(env, product(env).id, "info", "en", { ...base, hours: hoursText(clinic.hours) }), title: `${who} asked about timings or the address`, detail: text, routine: true });
+        return "info";
+      }
+      return handover(`${who} has a question`);
+    }
+    case "thanks":
+      return "noted";
+    default:
+      return handover();
+  }
+}

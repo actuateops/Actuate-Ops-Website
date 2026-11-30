@@ -1,4 +1,4 @@
-// Billing for all three products: invoices (numbered when they're issued, so
+// Billing for every product: invoices (numbered when they're issued, so
 // numbers stay in sequence), payments with receipts, UPI links that pay the
 // client's own UPI ID, public invoice links, and sending bills on WhatsApp.
 
@@ -240,7 +240,8 @@ billing.post("/invoices/:id/send", async (c) => {
   if (!link) throw new HttpError(503, "Public links are switched off on this install (LINK_SECRET isn't set).");
   const brand = await brandOf(c.env);
   const due = dueOf(inv);
-  const vars = { name: firstName(inv.data.party_name), clinic: brand.name, firm: brand.name, company: brand.name, number: inv.data.number, amount: money(due > 0 ? due : inv.amount), link };
+  // The business's name under each product's placeholder: {clinic}, {firm}, {company}, {studio}.
+  const vars = { name: firstName(inv.data.party_name), clinic: brand.name, firm: brand.name, company: brand.name, [product(c.env).business.noun]: brand.name, number: inv.data.number, amount: money(due > 0 ? due : inv.amount), link };
   const text = await say(c.env, product(c.env).id, "bill", "en", vars);
   const conv = await conversationFor(c.env.DB, inv.data.party_phone, inv.data.party_name, inv.data.party_id ? { entity: inv.data.party_entity || "customer", id: inv.data.party_id } : undefined);
   const msg = await sendNow(c.env, conv, text, { by: u.id, meta: { invoice_id: inv.id }, template: { key: "bill", lang: "en", vars } });

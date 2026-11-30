@@ -12,11 +12,12 @@ import { invoiceTotals } from "../../shared/invoice.ts";
 import { noticeSummary } from "../../shared/understand.ts";
 import { parse2b } from "../../shared/recon.ts";
 import { createRec, setSetting, updateRec } from "../db.ts";
-import { nowOf } from "../context.ts";
+import { nowOf, todayOf } from "../context.ts";
 import type { Env } from "../env.ts";
 import { attachFile, saveFile } from "../files.ts";
 import { readDocument } from "../ca.ts";
 import { Batch, Numberer, rng, seedUsers, stamp, type Rng } from "./kit.ts";
+import { handleInbound } from "../assistant.ts";
 
 const P = (rupees: number) => Math.round(rupees * 100);
 const U = { partner: "u_demo_partner", partner2: "u_demo_partner2", manager: "u_demo_manager", staff: "u_demo_staff", staff2: "u_demo_staff2", article: "u_demo_article" };
@@ -471,3 +472,14 @@ export const CA_CHATS = (shreejiPhone: string) => [
   { phone: shreejiPhone, name: "Mahesh Patel", text: "", file: true },
   { phone: "+919000020003", name: "Nilesh Kothari", text: "Namaste. Is the GSTR-3B for last month filed? And what do we need to do about the DRC-01A?" },
 ];
+
+/** The sample chats: last month's bills from Shreeji Textiles, read like any client's, and a question. */
+export async function caChats(env: Env): Promise<void> {
+  const [bills, question] = CA_CHATS("+919000020001");
+  const shreeji = await env.DB.prepare("SELECT json_extract(data, '$.gstins[0].gstin') AS g FROM records WHERE entity = 'client' AND json_extract(data, '$.phone') = ?").bind(bills!.phone).first<{ g: string }>();
+  for (const [i, seller] of ["Maninagar Hardware Mart", "Kankaria Electric Works"].entries()) {
+    const text = sampleBill(seller, "Shreeji Textiles", shreeji?.g ?? "", addDays(todayOf(env), -1 - i));
+    await handleInbound(env, { phone: bills!.phone, name: bills!.name, kind: "document", text: "", bytes: new TextEncoder().encode(text).buffer as ArrayBuffer, mime: "text/plain", filename: `bill-${i + 1}-${seller.toLowerCase().replace(/[^a-z]+/g, "-")}.txt` });
+  }
+  await handleInbound(env, { phone: question!.phone, name: question!.name, kind: "text", text: question!.text });
+}

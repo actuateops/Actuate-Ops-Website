@@ -5,7 +5,7 @@ import { useParams } from "react-router";
 import { formatDate } from "../../../shared/dates.ts";
 import { phone } from "../../../shared/format.ts";
 import { optionLabel } from "../../../shared/schema.ts";
-import { entity } from "../../../shared/entities.ts";
+import { entityOf } from "../../../shared/entities.ts";
 import { Avatar, brandLetters, Button } from "../../components/ui.tsx";
 import { PublicShell, PublicState, usePublic, type Face } from "./Shell.tsx";
 
@@ -21,7 +21,7 @@ export function RxView() {
   if (!q.data) return <PublicState error={q.error} loading={q.isLoading} />;
   const { rx, patient, dentist, brand, business } = q.data;
   const age = patient.dob ? Math.floor((Date.parse(rx.date) - Date.parse(patient.dob)) / (365.25 * 86_400_000)) : null;
-  const specialties = entity("provider")!.fields.find((f) => f.key === "specialty")!.options;
+  const specialties = entityOf(q.data.product, "provider")?.fields.find((f) => f.key === "specialty")?.options ?? [];
   return (
     <PublicShell face={q.data} title="Prescription">
       <div className="public__actions no-print">

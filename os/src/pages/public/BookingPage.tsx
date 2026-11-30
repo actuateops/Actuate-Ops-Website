@@ -1,11 +1,14 @@
-// The clinic's own booking page: pick a treatment, a day and a free time,
-// leave a name and number, and the appointment is in the calendar with a
-// WhatsApp confirmation on its way.
+// The clinic's own booking page (the clinic core's, for every clinic
+// product): pick a treatment, a day and a free time, leave a name and
+// number, and the appointment is in the calendar with a WhatsApp
+// confirmation on its way. Words are the product's (dentist or doctor).
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, formatDate } from "../../../shared/dates.ts";
 import { money, phone as phoneText } from "../../../shared/format.ts";
+import { DENTAL_WORDS } from "../../../shared/clinic/words.ts";
+import { productOf } from "../../../shared/products.ts";
 import { api, post } from "../../lib/api.ts";
 import { Button, Loading, Note } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
@@ -36,6 +39,8 @@ export function BookingPage() {
   });
   if (!q.data) return <PublicState error={q.error} loading={q.isLoading} />;
   const d = q.data;
+  const def = productOf(d.product);
+  const w = def.clinic ?? DENTAL_WORDS;
   const t = d.treatments.find((x) => x.id === treatment);
   // A clinic that hasn't listed treatments or dentists yet: say how to book instead.
   if (!d.treatments.length || !d.dentists.length)
@@ -112,7 +117,7 @@ export function BookingPage() {
             (slots.isLoading ? (
               <Loading label="Finding free times" />
             ) : !slots.data?.slots.length ? (
-              <p className="muted">{slots.data?.closed ? `The clinic is closed on ${slots.data.dayName}s. Try another day.` : "Nothing free that day. Try another day."}</p>
+              <p className="muted">{slots.data?.closed ? `The ${def.business.noun} is closed on ${slots.data.dayName}s. Try another day.` : "Nothing free that day. Try another day."}</p>
             ) : (
               <div className="slot-grid" role="group" aria-label="Time">
                 {slots.data.slots.map((s) => (
@@ -146,7 +151,7 @@ export function BookingPage() {
         >
           <h2 className="card__title">3. Your details</h2>
           <p className="muted">
-            {t.name}, {formatDate(day!, { weekday: true, noYear: true })} at {slot.label} with {d.dentists.find((x) => x.id === slot.provider_id)?.name ?? "the dentist"}.
+            {t.name}, {formatDate(day!, { weekday: true, noYear: true })} at {slot.label} with {d.dentists.find((x) => x.id === slot.provider_id)?.name ?? `the ${w.provider}`}.
           </p>
           <div className="form-grid" style={{ marginBlockStart: 12 }}>
             <div className="field">

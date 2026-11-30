@@ -16,6 +16,7 @@ import { IconButton } from "../../components/IconButton.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Segmented } from "../../components/ui.tsx";
 import { optionsOf, type ChartEntry } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 const ADULT: [string, number[]][] = [

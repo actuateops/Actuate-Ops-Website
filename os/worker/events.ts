@@ -15,9 +15,14 @@ import type { Env } from "./env.ts";
 import { bad, body, HttpError, nowIso } from "./http.ts";
 import { linkToken, readToken } from "./guards.ts";
 import { brandOf, firstName, originOf } from "./settings.ts";
-import { conversationFor, queueItem, say, sendNow } from "./messaging.ts";
-import { dueOf, totalsOf, type Inv } from "./billing.ts";
+import { conversationFor, linkConversation, queueItem, respond, say, sendNow, type Conv, type Reply } from "./messaging.ts";
+import { dueOf, invoiceLink, totalsOf, type Inv } from "./billing.ts";
 import type { Hooks } from "./hooks.ts";
+import { phone as phoneText } from "../shared/format.ts";
+import { enquiryTask, rsvpTask, runTask } from "./ai.ts";
+import { runAction } from "./assistant.ts";
+import { sendBatch, type Outgoing } from "./queue.ts";
+import type { ActionFn, IncomingMessage, JobDef } from "./products.ts";
 
 export interface Enq {
   name: string;
@@ -625,3 +630,139 @@ events.get("/reports", async (c) => {
     enquiriesByMonth,
   });
 });
+
+// ---------- WhatsApp: guests' RSVPs and new enquiries ----------
+
+export async function eventsInbound(env: Env, conv: Conv, m: IncomingMessage): Promise<string> {
+  const today = todayOf(env);
+  const brand = await brandOf(env);
+  const text = m.text.trim();
+  const g = await guestByPhone(env, conv.phone);
+  if (g) {
+    const { guest, event } = g;
+    if (conv.entity_id !== guest.id) await linkConversation(env.DB, conv.id, "guest", guest.id, guest.data.name);
+    const name = firstName(guest.data.name);
+    const reply = (r: Reply) => respond(env, conv, "rsvp", { entity: "guest", entity_id: guest.id, ...r }, (a) => runAction(env, conv.id, a, null));
+    if (!text) {
+      await reply({ text: await say(env, "events", "handover", "en", { name, company: brand.name }), title: `${guest.data.name} (${event.data.name}) sent a file`, routine: false });
+      return "handover";
+    }
+    const { out: a } = await runTask(env, rsvpTask, { text });
+    if (a.answer === "unclear") {
+      await reply({ text: await say(env, "events", "handover", "en", { name, company: brand.name }), title: `${guest.data.name} replied about ${event.data.name}`, detail: text, routine: false });
+      return "handover";
+    }
+    const pax = a.pax ?? guest.data.pax ?? 1;
+    const key = a.answer === "yes" ? "rsvp_yes" : a.answer === "no" ? "rsvp_no" : "rsvp_maybe";
+    const out = await say(env, "events", key, "en", { name, event: event.data.name, pax: `${pax} ${pax === 1 ? "person" : "people"}`, link: (await passLink(env, guest.id)) ?? "" });
+    const label = a.answer === "yes" ? `coming (${pax})` : a.answer === "no" ? "not coming" : "a maybe";
+    await reply({ text: out, action: { type: "rsvp", guest_id: guest.id, answer: a.answer, pax: a.pax }, routine: true, title: `${guest.data.name} is ${label} for ${event.data.name}`, detail: text });
+    return "rsvp";
+  }
+
+  const open = await openEnquiryByPhone(env, conv.phone);
+  const customer = open ? null : await customerByPhone(env, conv.phone);
+  if (open || customer) {
+    const who = open?.data.name ?? customer!.data.name;
+    if (!conv.entity_id) await linkConversation(env.DB, conv.id, open ? "enquiry" : "customer", (open ?? customer)!.id, who);
+    await respond(env, conv, "enquiries", { text: await say(env, "events", "handover", "en", { name: firstName(who), company: brand.name }), title: `${who} wrote`, detail: text || "Sent a file.", routine: false, entity: open ? "enquiry" : "customer", entity_id: (open ?? customer)!.id }, (a) => runAction(env, conv.id, a, null));
+    return "handover";
+  }
+
+  if (!text) return "noted";
+  const { out: f } = await runTask(env, enquiryTask, { text, today });
+  // The WhatsApp profile name when it's the fuller version of the name they gave.
+  const name = conv.name && (!f.name || conv.name.toLowerCase().startsWith(f.name.toLowerCase())) ? conv.name : f.name || conv.name || `WhatsApp ${phoneText(conv.phone)}`;
+  const enq = await createRec(
+    env.DB,
+    "enquiry",
+    { name, phone: conv.phone, event_type: f.event_type ?? "", date: f.date && f.date >= today ? f.date : "", city: f.city ?? "", guests: f.guests, budget: f.budget, source: "whatsapp", message: text.slice(0, 8000), follow_up: today, status: "new" },
+    { user: null },
+  );
+  await linkConversation(env.DB, conv.id, "enquiry", enq.id, name);
+  const known = [f.event_type ? eventWord(f.event_type) : "", f.date ? `on ${formatDate(f.date, { noYear: f.date.slice(0, 4) === today.slice(0, 4) })}` : "", f.city ? `in ${f.city}` : "", f.guests ? `for about ${f.guests} guests` : ""].filter(Boolean);
+  const vars = { name: firstName(name), company: brand.name, event: eventWord(f.event_type), date: f.date ? formatDate(f.date) : "", details: known.length >= 2 ? `We've noted your ${known.join(" ")}. ` : "" };
+  const out = await say(env, "events", f.event_type && f.date ? "enquiry_known" : "enquiry_ack", "en", vars);
+  await respond(env, conv, "enquiries", { text: out, routine: true, title: `New enquiry from ${name}`, detail: known.length ? `${known.join(", ")}. "${text.slice(0, 200)}"` : text.slice(0, 300), entity: "enquiry", entity_id: enq.id }, (a) => runAction(env, conv.id, a, null));
+  return "enquiry";
+}
+
+/** Beside a guest's chat: their event. */
+export const eventsAbout = { guest: async (env: Env, rec: Rec<Record<string, unknown>>) => (rec.parent_id ? { event: await getRec(env.DB, rec.parent_id, "event") } : {}) };
+
+/** An approved RSVP reply records the guest's answer. */
+export const eventsActions: Record<string, ActionFn> = {
+  rsvp: async (env, _conv, action, by) => {
+    const g = await mustGet<Guest>(env.DB, String(action.guest_id), "guest");
+    const patch: Record<string, unknown> = { status: action.answer };
+    if (typeof action.pax === "number" && action.pax > 0) patch.pax = Math.min(50, action.pax);
+    await updateRec(env.DB, "guest", g.id, patch, { user: by });
+  },
+};
+
+// ---------- Scheduled: payment and RSVP reminders, follow-ups ----------
+
+const vars = (v: Record<string, string | number | null | undefined>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === null || x === undefined ? "" : String(x)]));
+
+export async function paymentReminders(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const inThree = addDays(today, 3);
+  const invoices = await listAll<Inv>(env.DB, "invoice", { status: ["issued", "part_paid", "draft"] });
+  const items: Outgoing[] = [];
+  let drafts = 0;
+  for (const inv of invoices) {
+    if (!inv.data.link_id) continue;
+    const due = inv.data.due_date || inv.data.date;
+    const event = await mustGet<Ev>(env.DB, inv.data.link_id, "event").catch(() => null);
+    if (!event) continue;
+    if (inv.data.status === "draft") {
+      if (due <= addDays(today, 7)) {
+        const open = await env.DB.prepare("SELECT 1 FROM queue WHERE entity = 'invoice' AND entity_id = ? AND status = 'open'").bind(inv.id).first();
+        if (!open) {
+          await queueItem(env.DB, { kind: "info", title: `Issue the ${money(inv.amount)} invoice for ${event.data.name}`, detail: `It's due on ${formatDate(due)}. Issue it in Money, then send it to ${inv.data.party_name}.`, entity: "invoice", entity_id: inv.id });
+          drafts++;
+        }
+      }
+      continue;
+    }
+    if (due !== inThree || !inv.data.party_phone) continue;
+    const v = vars({ name: firstName(inv.data.party_name), event: event.data.name, amount: money(dueOf(inv)), date: formatDate(due), link: (await invoiceLink(env, inv.id)) ?? "" });
+    items.push({ phone: inv.data.party_phone, name: inv.data.party_name, text: await say(env, "events", "payment_reminder", "en", v), template: { key: "payment_reminder", lang: "en", vars: v } });
+  }
+  return drafts + (await sendBatch(env, "reminders", `${items.length} payment ${items.length === 1 ? "reminder" : "reminders"} for ${formatDate(inThree)}`, items));
+}
+
+export async function rsvpReminders(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const evs = await listAll<Ev>(env.DB, "event", { from: addDays(today, 6), to: addDays(today, 8), notStatus: ["cancelled", "completed"] });
+  const items: Outgoing[] = [];
+  for (const e of evs) {
+    const guests = await listAll<Guest>(env.DB, "guest", { parent: e.id, status: ["invited"] });
+    for (const g of guests) {
+      if (!g.data.phone || g.data.nudged_at) continue;
+      const v = vars({ name: firstName(g.data.name), event: e.data.name, date: formatDate(e.data.start, { weekday: true }), venue: e.data.venue || e.data.city, link: (await passLink(env, g.id)) ?? "" });
+      items.push({ phone: g.data.phone, name: g.data.name, link: { entity: "guest", id: g.id }, text: await say(env, "events", "rsvp_invite", "en", v), template: { key: "rsvp_invite", lang: "en", vars: v }, after: async () => void (await updateRec(env.DB, "guest", g.id, { nudged_at: today }, { quiet: true })) });
+    }
+  }
+  return sendBatch(env, "reminders", `RSVP reminders to ${items.length} ${items.length === 1 ? "guest" : "guests"} who haven't replied`, items);
+}
+
+export async function followUps(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const rows = await env.DB.prepare("SELECT id, title FROM records WHERE entity = 'enquiry' AND deleted_at IS NULL AND status IN ('new', 'contacted', 'proposal') AND json_extract(data, '$.follow_up') = ?").bind(today).all<{ id: string; title: string }>();
+  let n = 0;
+  for (const r of rows.results) {
+    const open = await env.DB.prepare("SELECT 1 FROM queue WHERE entity = 'enquiry' AND entity_id = ? AND kind = 'follow_up' AND status = 'open'").bind(r.id).first();
+    if (open) continue;
+    await queueItem(env.DB, { kind: "follow_up", title: `Follow up with ${r.title} today`, detail: "Call or message them, then set the next follow-up date on the enquiry.", entity: "enquiry", entity_id: r.id });
+    n++;
+  }
+  return n;
+}
+
+export const eventsJobs: JobDef[] = [
+  { id: "payment_reminders", label: "Payment milestone reminders", when: "Every day at 10 am", due: (now) => now.hour === 10, run: paymentReminders },
+  { id: "rsvp_reminders", label: "RSVP reminders a week before", when: "Every day at noon", due: (now) => now.hour === 12, run: rsvpReminders },
+  { id: "follow_ups", label: "Enquiry follow-ups due today", when: "Every day at 9 am", due: (now) => now.hour === 9, run: followUps },
+];
+

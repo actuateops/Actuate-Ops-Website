@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { adminWord } from "../../shared/products.ts";
 import { post } from "../lib/api.ts";
 import { useApi } from "../lib/data.ts";
 import { Icon } from "../components/Icons.tsx";
@@ -141,20 +142,20 @@ export function Layout() {
 }
 
 function DemoStrip({ admin }: { admin: boolean }) {
-  const boot = useBoot();
+  const p = useProduct();
   const nav = useNavigate();
   return (
     <div className="demo-strip" role="note">
       <Icon name="sparkles" />
       <p>
-        <strong>Demo:</strong> a made-up {boot.product === "dental" ? "clinic" : boot.product === "ca" ? "firm" : "company"} with sample data that resets each morning. WhatsApp and AI are simulated, so nothing reaches a real person.
+        <strong>Demo:</strong> a made-up {p.business.noun} with sample data that resets each morning. WhatsApp and AI are simulated, so nothing reaches a real person.
       </p>
       {admin ? (
         <Button size="small" variant="quiet" onClick={() => nav("/settings/demo")}>
           Rebrand or reset the demo
         </Button>
       ) : (
-        <span className="muted">Sign in as the {boot.product === "ca" ? "partner" : "owner"} to rebrand it.</span>
+        <span className="muted">Sign in as the {adminWord(p)} to rebrand it.</span>
       )}
     </div>
   );

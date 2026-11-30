@@ -18,6 +18,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, CopyButton, Empty, Note } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { labelOf, type Consent, type Patient, type Prescription, type Provider, type Visit } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 type ProviderOf = (id: string) => Rec<Provider> | undefined;

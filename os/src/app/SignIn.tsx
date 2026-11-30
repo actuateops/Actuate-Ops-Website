@@ -49,7 +49,7 @@ export function SignIn() {
           <section className="signin__demo" aria-labelledby="demo-h">
             <h2 id="demo-h">Explore the demo</h2>
             <p className="muted">
-              Sample data for a made-up {boot.product === "dental" ? "clinic" : boot.product === "ca" ? "CA firm" : "event company"}, about today. Pick a role to see what that person sees. Nothing you do here reaches a real person.
+              Sample data for a made-up {p.business.full}, about today. Pick a role to see what that person sees. Nothing you do here reaches a real person.
             </p>
             {boot.demoReady === false ? (
               <Loading label="Setting up today's sample data" />

@@ -1,9 +1,10 @@
 // The generic records API: list, read, create, change and delete any of the
 // product's entities, plus CSV export, imports and search. Access follows
-// the entity's module; products add their own rules through hooks.
+// the entity's module; products (and the clinic core) add their own rules
+// through hooks, and say which records search looks in.
 
 import { Hono } from "hono";
-import { PROTECTED, PRODUCT_ENTITIES } from "../shared/entities.ts";
+import { entitiesIn, protectedOf } from "../shared/entities.ts";
 import { cleanRecord, type EntityDef } from "../shared/schema.ts";
 import type { Me } from "../shared/api.ts";
 import { createRec, defOf, deleteRec, listRecs, mustGet, updateRec, withNames } from "./db.ts";
@@ -11,15 +12,15 @@ import { me, need, needAdmin, product, todayOf, type AppEnv, type Ctx } from "./
 import { bad, body, HttpError } from "./http.ts";
 import type { Hooks } from "./hooks.ts";
 import { billingHooks } from "./billing.ts";
-import { dentalHooks } from "./dental.ts";
-import { caHooks } from "./ca.ts";
-import { eventsHooks } from "./events.ts";
+import { serverOf } from "./products.ts";
+import type { Env } from "./env.ts";
 
-const HOOKS: Record<string, Hooks> = { ...billingHooks, ...dentalHooks, ...caHooks, ...eventsHooks };
+/** Invoices' and payments' rules, then the product's own (appointments' clash checks, filings' sign-off...). */
+const hookFor = (env: Env, name: string): Hooks | undefined => serverOf(env).hooks[name] ?? billingHooks[name];
 
 export function entityFor(c: Ctx, name: string): EntityDef {
-  if (!PRODUCT_ENTITIES[product(c.env).id]?.includes(name)) throw new HttpError(404, "There's no such kind of record here.");
-  return defOf(name);
+  if (!entitiesIn(product(c.env).id).includes(name)) throw new HttpError(404, "There's no such kind of record here.");
+  return defOf(name, c.env.DB);
 }
 
 const adminOnly = (def: EntityDef) => def.module === "settings" || def.module === "team";
@@ -34,16 +35,16 @@ export function canWrite(c: Ctx, def: EntityDef): Me {
 }
 
 /** Generic writes can't set numbers, totals paid or sign-offs. */
-function strip(def: EntityDef, input: Record<string, unknown>): Record<string, unknown> {
+function strip(env: Env, def: EntityDef, input: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  const blocked = new Set([...def.fields.filter((f) => f.readOnly).map((f) => f.key), ...(PROTECTED[def.name] ?? [])]);
+  const blocked = new Set([...def.fields.filter((f) => f.readOnly).map((f) => f.key), ...protectedOf(product(env).id, def.name)]);
   for (const [k, v] of Object.entries(input)) if (!blocked.has(k)) out[k] = v;
   return out;
 }
 
 export async function createOne(c: Ctx, def: EntityDef, input: Record<string, unknown>, u: Me) {
-  const data = await withNames(c.env.DB, def, strip(def, input));
-  const hook = HOOKS[def.name]?.create;
+  const data = await withNames(c.env.DB, def, strip(c.env, def, input));
+  const hook = hookFor(c.env, def.name)?.create;
   return hook ? hook(c.env, data, u) : createRec(c.env.DB, def.name, data, { user: u.id, today: todayOf(c.env) });
 }
 
@@ -92,8 +93,8 @@ records.patch("/:entity/:id", async (c) => {
   const u = canWrite(c, def);
   const id = c.req.param("id");
   await mustGet(c.env.DB, id, def.name);
-  const patch = await withNames(c.env.DB, def, strip(def, await body(c.req.raw, 400_000)));
-  const hook = HOOKS[def.name]?.update;
+  const patch = await withNames(c.env.DB, def, strip(c.env, def, await body(c.req.raw, 400_000)));
+  const hook = hookFor(c.env, def.name)?.update;
   return c.json(hook ? await hook(c.env, id, patch, u) : await updateRec(c.env.DB, def.name, id, patch, { user: u.id, today: todayOf(c.env) }));
 });
 
@@ -101,7 +102,7 @@ records.delete("/:entity/:id", async (c) => {
   const def = entityFor(c, c.req.param("entity"));
   const u = canWrite(c, def);
   const id = c.req.param("id");
-  const hook = HOOKS[def.name]?.remove;
+  const hook = hookFor(c.env, def.name)?.remove;
   if (hook) await hook(c.env, id, u);
   else await deleteRec(c.env.DB, def.name, id, { user: u.id });
   return c.json({ ok: true });
@@ -125,7 +126,7 @@ imports.post("/:entity", async (c) => {
   const errors: { row: number; field: string; message: string }[] = [];
   const ok: { row: number; input: Record<string, unknown> }[] = [];
   for (const [i, raw] of rows.entries()) {
-    const input = strip(def, { ...defaults, ...raw });
+    const input = strip(c.env, def, { ...defaults, ...raw });
     const res = cleanRecord(def, input);
     if (!res.ok) errors.push({ row: i + 1, field: res.error.field, message: res.error.message });
     else ok.push({ row: i + 1, input });
@@ -191,12 +192,6 @@ exportsApi.get("/", async (c) => {
 
 // ---------- Search ----------
 
-const SEARCHED: Record<string, string[]> = {
-  dental: ["patient", "appointment", "invoice", "lab_order"],
-  ca: ["client", "compliance", "doc", "notice", "invoice"],
-  events: ["event", "enquiry", "guest", "vendor", "proposal", "invoice"],
-};
-
 export const search = new Hono<AppEnv>();
 
 search.get("/", async (c) => {
@@ -204,8 +199,8 @@ search.get("/", async (c) => {
   const q = (c.req.query("q") ?? "").trim();
   if (q.length < 2) return c.json({ results: [] });
   const results: { entity: string; label: string; items: { id: string; title: string; status: string | null; day: string | null; parent_id: string | null }[] }[] = [];
-  for (const name of SEARCHED[product(c.env).id] ?? []) {
-    const def = defOf(name);
+  for (const name of serverOf(c.env).search) {
+    const def = defOf(name, c.env.DB);
     try {
       canRead(c, def);
     } catch {

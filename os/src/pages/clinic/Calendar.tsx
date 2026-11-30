@@ -1,5 +1,5 @@
-// The calendar: a column per dentist on a time grid drawn from the
-// clinic's hours, or the week as a list. Choose a free time to book it, or
+// The clinic core's calendar: a column per provider (dentist, doctor) on a
+// time grid drawn from the clinic's hours, or the week as a list. Choose a free time to book it, or
 // an appointment to change it. The day, the view and the open appointment
 // live in the address (?day=, ?view=week, ?appt=), so links can point at them.
 
@@ -7,7 +7,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import { useSearchParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
 import { optionLabel } from "../../../shared/schema.ts";
-import { APPOINTMENT_STATUSES } from "../../../shared/entities.ts";
 import { addDays, dayName, formatDate, formatTime, hhmm, minutesOf, weekStart } from "../../../shared/dates.ts";
 import { plural } from "../../../shared/format.ts";
 import { useApi, useRec } from "../../lib/data.ts";
@@ -16,8 +15,8 @@ import { IconButton } from "../../components/IconButton.tsx";
 import { Avatar, Badge, Button, Card, Empty, ErrorNote, Loading, PageHead, Segmented, Status } from "../../components/ui.tsx";
 import { ApptDialog } from "./ApptDialog.tsx";
 import { BookDialog, type BookPreset } from "./BookDialog.tsx";
-import { DentistDot, clinicRanges, dentistRanges, dentistStyle, labelOf, overlaps, timeRange, useNow, type Appt, type CalendarData, type Provider } from "./kit.tsx";
-import "./dental.css";
+import { DentistDot, clinicRanges, dentistRanges, dentistStyle, labelOf, overlaps, timeRange, useClinic, useNow, type Appt, type CalendarData, type Clinic, type Provider } from "./kit.tsx";
+import "./clinic.css";
 
 /** Pixels per minute on the grid, and the height of a closed stretch. */
 const PX = 1.8;
@@ -113,14 +112,15 @@ function rove(e: KeyboardEvent<HTMLDivElement>) {
   items[e.key === "ArrowDown" ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1)]?.focus();
 }
 
-const specialtyOf = (p: Provider) => {
+const specialtyOf = (p: Provider, c: Clinic) => {
   const s = labelOf("provider", "specialty", p.specialty);
-  return p.kind === "visiting" ? (s ? `Visiting ${s.toLowerCase()}` : "Visiting consultant") : s || "Dentist";
+  return p.kind === "visiting" ? (s ? `Visiting ${s.toLowerCase()}` : "Visiting consultant") : s || c.W.provider;
 };
 
 export function Calendar() {
   const boot = useBoot();
   const can = useCan();
+  const { w } = useClinic();
   const [params, setParams] = useSearchParams();
   const dayParam = params.get("day");
   const day = dayParam && DATE.test(dayParam) ? dayParam : boot.today;
@@ -128,9 +128,9 @@ export function Calendar() {
   const apptId = params.get("appt");
   const edit = can("calendar", "edit");
   // The last day stays on screen while the next one loads, so moving day to day doesn't flash.
-  const cal = useApi<CalendarData>(`/dental/calendar?day=${day}`, { refetchInterval: 60_000, placeholderData: (prev) => prev });
+  const cal = useApi<CalendarData>(`/clinic/calendar?day=${day}`, { refetchInterval: 60_000, placeholderData: (prev) => prev });
   const from = weekStart(day);
-  const week = useApi<{ from: string; appointments: Rec<Appt>[] }>(view === "week" ? `/dental/week?from=${from}` : null, { refetchInterval: 60_000, placeholderData: (prev) => prev });
+  const week = useApi<{ from: string; appointments: Rec<Appt>[] }>(view === "week" ? `/clinic/week?from=${from}` : null, { refetchInterval: 60_000, placeholderData: (prev) => prev });
   const found = cal.data?.appointments.find((a) => a.id === apptId) ?? week.data?.appointments.find((a) => a.id === apptId);
   const fetched = useRec<Appt>("appointment", apptId && !found && !cal.isLoading ? apptId : null);
   const appt = found ?? (fetched.data?.id === apptId ? fetched.data : null) ?? null;
@@ -163,7 +163,7 @@ export function Calendar() {
     <>
       <PageHead
         title="Calendar"
-        sub="Appointments by dentist. Choose a free time to book it, or an appointment to change it."
+        sub={`Appointments by ${w.provider}. Choose a free time to book it, or an appointment to change it.`}
         actions={
           edit && (
             <Button variant="primary" icon="plus" onClick={() => setBook({ day: day >= boot.today && clinicRanges(cal.data?.hours, day).length ? day : undefined })}>
@@ -232,6 +232,8 @@ export function Calendar() {
 
 function DayView({ data, edit, onOpen, onBook, onClosedNext }: { data: CalendarData; edit: boolean; onOpen: (id: string) => void; onBook: (providerId: string, start: string) => void; onClosedNext: () => void }) {
   const boot = useBoot();
+  const clinicWords = useClinic();
+  const { w, W, statuses } = clinicWords;
   const now = useNow();
   const scroller = useRef<HTMLDivElement>(null);
   const day = data.day;
@@ -240,7 +242,7 @@ function DayView({ data, edit, onOpen, onBook, onClosedNext }: { data: CalendarD
   const cancelled = data.appointments.filter((a) => a.data.status === "cancelled");
   const step = data.step || 15;
 
-  // A column for each dentist working that day, or with appointments on it.
+  // A column for each provider working that day, or with appointments on it.
   const known = new Set(data.providers.map((p) => p.id));
   const cols: Rec<Provider>[] = data.providers.filter((p) => dentistRanges(p.data, clinic, day).length > 0 || shown.some((a) => a.data.provider_id === p.id));
   const away = data.providers.filter((p) => !cols.includes(p));
@@ -277,7 +279,7 @@ function DayView({ data, edit, onOpen, onBook, onClosedNext }: { data: CalendarD
         </p>
       )}
       <section className="card dn-cal" aria-label={`Appointments on ${formatDate(day, { weekday: true })}`}>
-        {edit && day >= boot.today && <p className="sr-only">Each dentist's free times are buttons. Use the up and down arrow keys to move between them.</p>}
+        {edit && day >= boot.today && <p className="sr-only">Each {w.provider}'s free times are buttons. Use the up and down arrow keys to move between them.</p>}
         <div className="dn-cal__scroll" ref={scroller}>
           <div className="dn-cal__grid" style={{ ["--cols" as string]: cols.length, ["--h" as string]: `${height}px`, ["--hour" as string]: `${60 * PX}px` }}>
             <div className="dn-cal__corner" aria-hidden="true" />
@@ -289,7 +291,7 @@ function DayView({ data, edit, onOpen, onBook, onClosedNext }: { data: CalendarD
                   <div className="dn-cal__who">
                     <p className="dn-cal__name">{p.data.name}</p>
                     <p className="dn-cal__what">
-                      {p.id === "__other" ? "Dentists since removed" : specialtyOf(p.data)} · {plural(n, "appointment")}
+                      {p.id === "__other" ? `${W.providers} since removed` : specialtyOf(p.data, clinicWords)} · {plural(n, "appointment")}
                     </p>
                   </div>
                 </div>
@@ -340,11 +342,11 @@ function DayView({ data, edit, onOpen, onBook, onClosedNext }: { data: CalendarD
                     {a.data.patient_name}
                   </button>
                   <span className="list__sub">
-                    {a.data.treatment_name || "Consultation"} · {data.providers.find((p) => p.id === a.data.provider_id)?.data.name ?? "No dentist"}
+                    {a.data.treatment_name || "Consultation"} · {data.providers.find((p) => p.id === a.data.provider_id)?.data.name ?? `No ${w.provider}`}
                   </span>
                 </div>
                 <span className="list__end">
-                  <Status options={APPOINTMENT_STATUSES} value={a.data.status} />
+                  <Status options={statuses} value={a.data.status} />
                 </span>
               </li>
             ))}
@@ -382,7 +384,8 @@ function DentistColumn({
 }) {
   const boot = useBoot();
   const now = useNow();
-  // Shaded where this dentist isn't working.
+  const { statuses } = useClinic();
+  // Shaded where this provider isn't working.
   const off: [number, number][] = [];
   for (const s of segs) {
     let t = s.from;
@@ -429,7 +432,7 @@ function DentistColumn({
             data-status={a.data.status}
             data-size={size}
             style={{ top, height: h, left: `calc(${(at.lane / at.of) * 100}% + 3px)`, width: `calc(${100 / at.of}% - 6px)`, ...dentistStyle(p.data.colour) }}
-            aria-label={`${a.data.patient_name}, ${a.data.treatment_name || "Consultation"}, ${timeRange(a.data.start, a.data.end)}, ${optionLabel(APPOINTMENT_STATUSES, a.data.status)}`}
+            aria-label={`${a.data.patient_name}, ${a.data.treatment_name || "Consultation"}, ${timeRange(a.data.start, a.data.end)}, ${optionLabel(statuses, a.data.status)}`}
             onClick={() => onOpen(a.id)}
           >
             <span className="dn-block__name">{a.data.patient_name}</span>
@@ -437,8 +440,8 @@ function DentistColumn({
               {formatTime(a.data.start)} · {a.data.treatment_name || "Consultation"}
             </span>
             {size === "m" && (
-              <span className="dn-block__status" data-tone={APPOINTMENT_STATUSES.find((o) => o.value === a.data.status)?.tone}>
-                {optionLabel(APPOINTMENT_STATUSES, a.data.status)}
+              <span className="dn-block__status" data-tone={statuses.find((o) => o.value === a.data.status)?.tone}>
+                {optionLabel(statuses, a.data.status)}
               </span>
             )}
           </button>
@@ -452,6 +455,7 @@ function DentistColumn({
 
 function WeekView({ from, data, appointments, onOpen, onDay }: { from: string; data: CalendarData; appointments: Rec<Appt>[]; onOpen: (id: string) => void; onDay: (d: string) => void }) {
   const boot = useBoot();
+  const { statuses } = useClinic();
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
   const dentist = (id: string) => data.providers.find((p) => p.id === id);
   return (
@@ -495,7 +499,7 @@ function WeekView({ from, data, appointments, onOpen, onDay }: { from: string; d
                             {p ? ` · ${p.data.name}` : ""}
                           </span>
                         </span>
-                        <Status options={APPOINTMENT_STATUSES} value={a.data.status} />
+                        <Status options={statuses} value={a.data.status} />
                       </button>
                     </li>
                   );

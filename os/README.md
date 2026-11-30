@@ -5,8 +5,11 @@ White-label platforms that Suvriti sets up for a client and runs under the clien
 - **Dental OS**, for a dental clinic: calendar by dentist and chair, a booking page, patients with medical alerts, the dental chart, treatment plans, prescriptions, billing with UPI, lab orders, stock, WhatsApp reminders and recalls, and reports.
 - **CA OS**, for a CA firm: clients with PAN, GSTINs and services, the compliance calendar, work with partner sign-off, documents and upload links, GST month-end (checks, GSTR-2B match, Tally export), notices, the DSC register, fee billing, a client portal, and reports.
 - **Event OS**, for an event company: enquiries, proposals the customer accepts online, events with functions and run sheets, vendors and payouts, guests with WhatsApp RSVPs and QR passes, check-in at the door, money per event, and reports.
+- **OB/GYN OS**, for a women's health and maternity clinic, on the same clinic core as Dental OS. Being built.
+- **Dance OS**, for a dance studio. Being built.
+- **Jewellery OS**, for a jewellery design studio. Being built.
 
-One codebase runs all three. Each client gets their own install: a Worker, a D1 database and an R2 file store, carrying their name, logo and colour. `PRODUCT` picks the product, and the owner can switch optional modules off in Settings. Going live is in [DEPLOY.md](DEPLOY.md).
+One codebase runs all six. Each client gets their own install: a Worker, a D1 database and an R2 file store, carrying their name, logo and colour. `PRODUCT` picks the product, and the owner can switch optional modules off in Settings. Going live is in [DEPLOY.md](DEPLOY.md).
 
 ## Run the demos
 
@@ -15,6 +18,9 @@ npm install
 npm run dev:dental   # http://localhost:5181  Smileline Dental, Jayanagar, Bengaluru
 npm run dev:ca       # http://localhost:5182  Mehra Rao & Associates, Ahmedabad
 npm run dev:events   # http://localhost:5183  Utsav Weddings & Events, Jaipur
+npm run dev:obgyn    # http://localhost:5184  Janani Women's Clinic, Kothrud, Pune
+npm run dev:dance    # http://localhost:5185  Laya Dance Studio, Bandra West, Mumbai
+npm run dev:jewellery  # http://localhost:5186  Kanak Jewellery Studio, Banjara Hills, Hyderabad
 ```
 
 Each demo is a made-up business. You sign in with one click as any role, and it fills itself with sample data on the first visit each day. Before a meeting, Settings → Demo puts a prospect's name and colour on it; the same page resets it.
@@ -24,6 +30,9 @@ Each demo is a made-up business. You sign in with one click as any role, and it 
 | Dental OS | Owner, Dentist, Front desk, Assistant |
 | CA OS | Partner, Manager, Staff, Article assistant |
 | Event OS | Owner, Event manager, Coordinator |
+| OB/GYN OS | Owner, Doctor, Nurse, Front desk |
+| Dance OS | Owner, Instructor, Front desk |
+| Jewellery OS | Owner, Sales, Craftsman, Accounts |
 
 ## What's real and what's simulated
 
@@ -56,3 +65,19 @@ Each demo is a made-up business. You sign in with one click as any role, and it 
 | `npm run db:migrate -- <name>` | Applies migrations to an install's local database |
 | `npm run shoot -- dental --phone` | Screenshots every page of a running demo into `shots/`, and reports errors, failed API calls and sideways scrolling |
 | `npm run shoot -- install http://localhost:<port> --email=<owner>` | The same for a new local install, signed in as its owner |
+
+## Adding a product
+
+A product is a set of folders, one per layer, and a line in each registry. Shared code never names a product: it asks the registry for the install's own parts, and a product that leaves one out gets a safe default (a person answers its WhatsApp, it has no jobs, its website block is empty).
+
+| File | What it provides |
+|---|---|
+| `shared/products/<id>/index.ts` | The pack: modules, roles, menu, demo brand, the business noun, capabilities, its records (`entities.ts`), WhatsApp templates (`templates.ts`), AI workflows, website lead kinds and website types (`site.ts`) |
+| `worker/products/<id>/index.ts` | The server side: its API at `/api/<id>/`, settings, demo seed, scheduled jobs, the WhatsApp pipeline, record hooks, search, and the website's live data and assistant |
+| `src/pages/<id>/product.tsx` | The app side: its pages, Settings tabs, the set-up step, imports and exports, help, simulator examples and billing words |
+| `scripts/shoot/<id>.ts` | Its demo port, sign-in role, pages to screenshot and a record finder |
+| `clients/demo-<id>/wrangler.jsonc` | Its demo install, plus a `dev:<id>` script in `package.json` |
+
+Register it in `shared/products/index.ts`, `worker/products/index.ts`, `src/products.ts` and `scripts/shoot/index.ts`. `test/products.test.ts` checks that every registered product boots, signs in as every role and keeps to its own API.
+
+A product with the `clinic` capability (Dental OS, OB/GYN OS) runs on the clinic core: patients, doctors, rooms, services, the calendar, free slots, the booking page, prescriptions, consent forms, reminders and recalls (`worker/clinic.ts`, `worker/clinic-site.ts`, `shared/clinic/`, `src/pages/clinic/`), in the product's own words: dentist and chair, or doctor and room.

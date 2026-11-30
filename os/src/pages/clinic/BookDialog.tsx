@@ -1,5 +1,6 @@
-// Booking an appointment: the patient (or a new one), treatment, dentist,
-// time and chair, with a finder for free times. Clashes are pointed out as
+// Booking an appointment: the patient (or a new one), the service, the
+// provider, the time and the room (a treatment, a dentist and a chair on
+// Dental OS), with a finder for free times. Clashes are pointed out as
 // you choose; the server checks again and says so if the time was just taken.
 
 import { useEffect, useId, useState } from "react";
@@ -15,8 +16,8 @@ import { Field, RefPicker } from "../../components/fields.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Button, ErrorNote, Loading, Note } from "../../components/ui.tsx";
-import { LIVE, clinicRanges, dayLabel, dentistRanges, dentistStyle, overlaps, shortName, useNow, type Appt, type CalendarData, type Patient, type Provider, type Slot } from "./kit.tsx";
-import "./dental.css";
+import { LIVE, clinicRanges, dayLabel, dentistRanges, dentistStyle, overlaps, shortName, useClinic, useNow, type Appt, type CalendarData, type Patient, type Provider, type Slot } from "./kit.tsx";
+import "./clinic.css";
 
 // ---------- Free times ----------
 
@@ -50,9 +51,10 @@ export function SlotFinder({
   selected?: Slot | null;
   onPick: (s: Slot) => void;
 }) {
-  const q = useApi<{ slots: Slot[] }>(`/dental/slots${qs({ day, treatment_id: treatmentId, duration: minutes, provider_id: providerId, exclude })}`);
+  const { w } = useClinic();
+  const q = useApi<{ slots: Slot[] }>(`/clinic/slots${qs({ day, treatment_id: treatmentId, duration: minutes, provider_id: providerId, exclude })}`);
   const slots = q.data?.slots ?? [];
-  const nameOf = (id: string) => providers.find((p) => p.id === id)?.data.name ?? "a dentist";
+  const nameOf = (id: string) => providers.find((p) => p.id === id)?.data.name ?? `a ${w.provider}`;
   const colourOf = (id: string) => providers.find((p) => p.id === id)?.data.colour;
   const anyDentist = !providerId;
   return (
@@ -147,6 +149,7 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
   const toast = useToast();
   const nav = useNavigate();
   const base = useId();
+  const { w, W } = useClinic();
   const [date, setDate] = useState(preset.day ?? boot.today);
   const [providerId, setProviderId] = useState(preset.providerId ?? "");
   const [start, setStart] = useState(preset.start ?? "");
@@ -161,9 +164,9 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
   const [finder, setFinder] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const cal = useApi<CalendarData>(`/dental/calendar?day=${date}`);
+  const cal = useApi<CalendarData>(`/clinic/calendar?day=${date}`);
   const addPatient = useAction((b: { name: string; phone: string }) => post<Rec<Patient>>("/r/patient", b));
-  const book = useAction((b: Record<string, unknown>) => post<Rec<Appt>>("/dental/appointments", b));
+  const book = useAction((b: Record<string, unknown>) => post<Rec<Appt>>("/clinic/appointments", b));
 
   // Opened without a day: the next day the clinic is open.
   const [settled, setSettled] = useState(!!preset.day);
@@ -201,15 +204,15 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
     );
   };
 
-  // Until they're chosen: a dentist signed in books for themselves; otherwise
-  // the earliest free time (from now, today) with an in-house dentist first.
+  // Until they're chosen: a provider signed in books for themselves; otherwise
+  // the earliest free time (from now, today) with an in-house provider first.
   const mine = boot.me?.link_id && working.some((p) => p.id === boot.me?.link_id) ? boot.me.link_id : "";
   const order = [...new Set([...working.filter((p) => p.data.kind !== "visiting"), ...working].map((p) => p.id))];
   const later = date === boot.today ? times.filter((t) => minutesOf(t) >= now.minutes) : times;
   let dentist = providerId;
   let time = start;
   if (!time) {
-    // A chosen dentist keeps their own first free time; a signed-in dentist with none left falls back to anyone.
+    // A chosen provider keeps their own first free time; a signed-in one with none left falls back to anyone.
     const firstFor = (ids: string[]) => {
       for (const t of later) {
         const d = ids.find((pid) => freeFor(pid, minutesOf(t)));
@@ -264,7 +267,7 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
     setErrors({});
     setFormError(null);
     if (!patientId) return setErrors({ patient_id: "Choose the patient, or add a new one." });
-    if (!dentist) return setErrors({ provider_id: "Choose the dentist." });
+    if (!dentist) return setErrors({ provider_id: `Choose the ${w.provider}.` });
     if (!time) return setErrors({ start: "Choose a time." });
     try {
       const a = await book.mutateAsync({ patient_id: patientId, provider_id: dentist, chair_id: chair, treatment_id: treatmentId, start: `${date}T${time}`, notes: notes.trim(), source: "staff" });
@@ -330,7 +333,7 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
             </div>
           </div>
         )}
-        <Field label="Treatment" id={id("treatment")} hint={treatment ? `${fmtDuration(minutes)} in the chair` : "Without one, 30 minutes are booked as a consultation."}>
+        <Field label={W.service} id={id("treatment")} hint={treatment ? `${fmtDuration(minutes)} ${w.inRoom}` : "Without one, 30 minutes are booked as a consultation."}>
           <select id={id("treatment")} value={treatmentId} aria-describedby={`${id("treatment")}-hint`} onChange={(e) => setTreatmentId(e.target.value)}>
             <option value="">Not decided yet</option>
             {treatments.map((t) => (
@@ -340,7 +343,7 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
             ))}
           </select>
         </Field>
-        <Field label="Dentist" id={id("dentist")} error={errors.provider_id}>
+        <Field label={W.provider} id={id("dentist")} error={errors.provider_id}>
           <select id={id("dentist")} value={dentist} onChange={(e) => setProviderId(e.target.value)}>
             {providers.map((p) => (
               <option key={p.id} value={p.id}>
@@ -382,9 +385,9 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
             ))}
           </select>
         </Field>
-        <Field label="Chair" id={id("chair")} error={errors.chair_id}>
+        <Field label={W.room} id={id("chair")} error={errors.chair_id}>
           <select id={id("chair")} value={chair} onChange={(e) => setChairId(e.target.value)}>
-            <option value="">No chair</option>
+            <option value="">{`No ${w.room}`}</option>
             {chairs.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.data.name}
@@ -418,11 +421,11 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
               selected={time ? { start: `${date}T${time}`, end: "", provider_id: dentist, chair_id: null } : null}
               onPick={pick}
             />
-            <p className="field__hint">{providerId ? `Free times for ${doctor?.data.name ?? "this dentist"}. Choose another dentist above to see theirs.` : "Free times with any dentist."}</p>
+            <p className="field__hint">{providerId ? `Free times for ${doctor?.data.name ?? `this ${w.provider}`}. Choose another ${w.provider} above to see theirs.` : `Free times with any ${w.provider}.`}</p>
           </div>
         )}
         <Field label="Notes" id={id("notes")} wide>
-          <textarea id={id("notes")} rows={2} value={notes} maxLength={8000} placeholder="Anything the dentist should know" onChange={(e) => setNotes(e.target.value)} />
+          <textarea id={id("notes")} rows={2} value={notes} maxLength={8000} placeholder={`Anything the ${w.provider} should know`} onChange={(e) => setNotes(e.target.value)} />
         </Field>
       </div>
       {cal.isLoading && <Loading label="Loading the day" />}
@@ -434,11 +437,15 @@ function BookForm({ preset, onClose, linkToCalendar }: { preset: BookPreset; onC
       )}
       {busyWith && (
         <Note tone="warn">
-          {doctor?.data.name ?? "The dentist"} already has {busyWith.data.patient_name} from {formatTime(busyWith.data.start)} to {formatTime(busyWith.data.end)}. Choose another time or dentist.
+          {doctor?.data.name ?? `The ${w.provider}`} already has {busyWith.data.patient_name} from {formatTime(busyWith.data.start)} to {formatTime(busyWith.data.end)}. Choose another time or {w.provider}.
         </Note>
       )}
       {!busyWith && offHours && !closed && <Note tone="warn">{doctor?.data.name} isn't working at that time.</Note>}
-      {!busyWith && chairTaken && <Note tone="warn">That chair is taken then. Choose another chair.</Note>}
+      {!busyWith && chairTaken && (
+        <Note tone="warn">
+          That {w.room} is taken then. Choose another {w.room}.
+        </Note>
+      )}
       {formError && (
         <p className="form-error" role="alert">
           {formError}

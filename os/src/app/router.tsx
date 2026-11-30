@@ -1,10 +1,12 @@
 // Routes. Public pages (invoices, passes, upload links, booking) open
 // without signing in. Everything else waits for the boot call, then shows
-// sign-in, set-up or the product's pages.
+// sign-in, set-up or the product's pages. Each product's pages, and the
+// public pages it adds, come from its entry (src/products.ts).
 
+import "../products.ts";
 import { lazy, type ReactNode } from "react";
 import { createBrowserRouter, Route, Routes } from "react-router";
-import { isAdmin, productOf, type ProductId } from "../../shared/products.ts";
+import { isAdmin, productOf } from "../../shared/products.ts";
 import { ToastProvider } from "../components/Toast.tsx";
 import { ErrorNote, Loading } from "../components/ui.tsx";
 import { BootProvider, useBootQuery } from "./boot.tsx";
@@ -12,9 +14,7 @@ import { Layout } from "./Layout.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { Setup, SetupFrame } from "./Setup.tsx";
 import { page, type ProductRoute } from "./page.tsx";
-import { dentalRoutes } from "../pages/dental/routes.tsx";
-import { caRoutes } from "../pages/ca/routes.tsx";
-import { eventsRoutes } from "../pages/events/routes.tsx";
+import { allPublicRoutes, uiOf } from "./registry.ts";
 
 const Queue = lazy(() => import("../pages/shared/Queue.tsx").then((m) => ({ default: m.Queue })));
 const Inbox = lazy(() => import("../pages/shared/Inbox.tsx").then((m) => ({ default: m.Inbox })));
@@ -24,15 +24,15 @@ const Settings = lazy(() => import("../pages/shared/Settings.tsx").then((m) => (
 const Import = lazy(() => import("../pages/shared/Import.tsx").then((m) => ({ default: m.Import })));
 const NotFound = lazy(() => import("../pages/shared/NotFound.tsx").then((m) => ({ default: m.NotFound })));
 
-const InvoiceView = lazy(() => import("../pages/public/InvoiceView.tsx").then((m) => ({ default: m.InvoiceView })));
-const ProposalView = lazy(() => import("../pages/public/ProposalView.tsx").then((m) => ({ default: m.ProposalView })));
-const PassView = lazy(() => import("../pages/public/PassView.tsx").then((m) => ({ default: m.PassView })));
-const PortalView = lazy(() => import("../pages/public/PortalView.tsx").then((m) => ({ default: m.PortalView })));
-const RxView = lazy(() => import("../pages/public/RxView.tsx").then((m) => ({ default: m.RxView })));
-const BookingPage = lazy(() => import("../pages/public/BookingPage.tsx").then((m) => ({ default: m.BookingPage })));
-const EnquiryForm = lazy(() => import("../pages/public/EnquiryForm.tsx").then((m) => ({ default: m.EnquiryForm })));
+const StubToday = lazy(() => import("../pages/shared/StubToday.tsx").then((m) => ({ default: m.StubToday })));
 
-const PRODUCT_ROUTES: Record<ProductId, ProductRoute[]> = { dental: dentalRoutes, ca: caRoutes, events: eventsRoutes };
+const InvoiceView = lazy(() => import("../pages/public/InvoiceView.tsx").then((m) => ({ default: m.InvoiceView })));
+
+/** The install's pages: its product's (with its cores'), a placeholder Today if it has none, then the shared ones. */
+function routesOf(product: string): ProductRoute[] {
+  const own = uiOf(product).routes;
+  return [...(own.some((r) => r.path === "") ? [] : [{ path: "", element: page(<StubToday />) }]), ...own, ...SHARED];
+}
 
 const SHARED: ProductRoute[] = [
   { path: "queue", element: page(<Queue />) },
@@ -74,7 +74,7 @@ function AppRoot() {
       ) : (
         <Routes>
           <Route element={<Layout />}>
-            {[...PRODUCT_ROUTES[b.product], ...SHARED].map((r) => (
+            {routesOf(b.product).map((r) => (
               <Route key={r.path} path={r.path === "" ? undefined : r.path} index={r.path === ""} element={r.element} />
             ))}
             <Route path="*" element={page(<NotFound />)} />
@@ -89,11 +89,7 @@ const withToasts = (node: ReactNode) => <ToastProvider>{node}</ToastProvider>;
 
 export const router = createBrowserRouter([
   { path: "/p/invoice/:token", element: withToasts(page(<InvoiceView />)) },
-  { path: "/p/proposal/:token", element: withToasts(page(<ProposalView />)) },
-  { path: "/p/pass/:token", element: withToasts(page(<PassView />)) },
-  { path: "/p/portal/:token", element: withToasts(page(<PortalView />)) },
-  { path: "/p/rx/:token", element: withToasts(page(<RxView />)) },
-  { path: "/book", element: withToasts(page(<BookingPage />)) },
-  { path: "/enquire", element: withToasts(page(<EnquiryForm />)) },
+  // Every product's public pages: they open before the install's product is known.
+  ...allPublicRoutes().map((r) => ({ path: r.path, element: withToasts(r.element) })),
   { path: "*", element: withToasts(<AppRoot />) },
 ]);

@@ -1,7 +1,7 @@
 // Sets up a new client's install of Dental OS, CA OS or Event OS: their own
 // Worker, database and file store, carrying their name and colour.
 //
-//   node scripts/new-client.ts <name> --product=dental|ca|events --brand="Smileline Dental" --owner=ananya@smileline.in
+//   node scripts/new-client.ts <name> --product=<dental|ca|events|obgyn|dance|jewellery> --brand="Smileline Dental" --owner=ananya@smileline.in
 //     [--colour=#0f766e] [--url=https://app.smileline.in] [--mail-from=no-reply@smileline.in] [--local] [--force]
 //
 // Without --local it changes nothing: it prints the config it would write and
@@ -45,7 +45,7 @@ const force = has("force");
 const problems: string[] = [];
 if (!/^[a-z][a-z0-9-]{1,38}[a-z0-9]$/.test(name)) problems.push("Give the install a short name in lower case, like smileline or rao-dental (letters, numbers and hyphens).");
 else if (name.startsWith("demo-")) problems.push(`Names starting "demo-" are kept for Suvriti's own demos.`);
-if (!def) problems.push(`Pick the product with --product=dental, --product=ca or --product=events.`);
+if (!def) problems.push(`Pick the product with --product=, one of: ${Object.keys(PRODUCTS).join(", ")}.`);
 if (brand.length < 2 || brand.length > 60) problems.push(`Give the client's name as they want it shown, with --brand="Smileline Dental" (up to 60 characters).`);
 if (!EMAIL.test(owner)) problems.push("Give the owner's email with --owner=name@example.in. They're the first person who can sign in.");
 if (!/^#[0-9a-f]{6}$/.test(colour)) problems.push("Give the brand colour as a hex code, like --colour=#0f766e.");

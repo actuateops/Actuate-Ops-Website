@@ -13,8 +13,9 @@ import { useBoot, useCan } from "../../app/boot.tsx";
 import { BarList } from "../../components/Charts.tsx";
 import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, Loading, PageHead, Segmented, Stat, StatGrid, Status } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
-import { BookDialog } from "./BookDialog.tsx";
+import { BookDialog } from "../clinic/BookDialog.tsx";
 import { AlertText, ApptActions, dentistStyle, labelOf, minutesBetween, unitText, useApptStatus, useNow, type Appt, type LabOrder, type Provider, type StockItem } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 interface TodayData {

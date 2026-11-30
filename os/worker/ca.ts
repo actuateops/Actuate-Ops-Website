@@ -20,9 +20,16 @@ import { aiLive, docTask, fileToText, noticeTask, runTask } from "./ai.ts";
 import { attachFile, fileBytes, saveFile, toBase64 } from "./files.ts";
 import { linkToken } from "./guards.ts";
 import { originOf } from "./settings.ts";
-import { modeFor } from "./messaging.ts";
-import { dueOf, type Inv } from "./billing.ts";
+import { linkConversation, modeFor, queueItem, respond, say, type Conv, type Reply } from "./messaging.ts";
+import { dueOf, invoiceLink, type Inv } from "./billing.ts";
 import type { Hooks } from "./hooks.ts";
+import { formatDate, formatMonth } from "../shared/dates.ts";
+import { money, phone as phoneText } from "../shared/format.ts";
+import { brandOf, firstName } from "./settings.ts";
+import { runAction } from "./assistant.ts";
+import { sendBatch, type Outgoing } from "./queue.ts";
+import type { FileRow } from "./files.ts";
+import type { IncomingMessage, JobDef } from "./products.ts";
 
 export interface Client {
   code: string;
@@ -639,3 +646,109 @@ ca.get("/reports", async (c) => {
     docsBySource: Object.entries(bySource).map(([source, n]) => ({ source, n })),
   });
 });
+
+// ---------- WhatsApp: what clients send ----------
+
+export async function caInbound(env: Env, conv: Conv, m: IncomingMessage, file: FileRow | null): Promise<string> {
+  const brand = await brandOf(env);
+  const client = await clientByPhone(env, conv.phone);
+  if (client && conv.entity_id !== client.id) await linkConversation(env.DB, conv.id, "client", client.id, client.data.name);
+  const who = client?.data.name || conv.name || phoneText(conv.phone);
+  const name = firstName(client?.data.contact || conv.name || client?.data.name);
+  const lang = client?.data.language || "en";
+  const link = client ? { entity: "client", entity_id: client.id } : {};
+  const reply = (r: Reply) => respond(env, conv, "documents", { ...link, ...r }, (a) => runAction(env, conv.id, a, null));
+
+  if (file && m.kind !== "audio") {
+    if (!client) {
+      await reply({ text: await say(env, "ca", "handover", lang, { name, firm: brand.name }), title: `A file from ${who}, who isn't a client`, detail: `${file.name}. Add them as a client (or link the number to one), then move the file to their documents.`, routine: false });
+      return "unknown_sender";
+    }
+    const period = periodFor(todayOf(env));
+    const doc = await createRec(env.DB, "doc", { client_id: client.id, client_name: client.data.name, period, filename: file.name, file_id: file.id, source: "whatsapp", status: "new", note: m.text.slice(0, 200) }, { user: null });
+    await attachFile(env, file.id, "doc", doc.id);
+    await readDocument(env, doc.id, null);
+    // One thank-you per batch: a draft still waiting is updated instead.
+    const since = new Date(Date.now() - 30 * 60_000).toISOString();
+    const count = (await env.DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ? AND direction = 'in' AND file_id IS NOT NULL AND created_at >= ?").bind(conv.id, since).first<{ n: number }>())?.n ?? 1;
+    const vars = { name, firm: brand.name, count, period: formatMonthShort(period) };
+    const text = await say(env, "ca", "received", lang, vars);
+    const pending = await env.DB.prepare("SELECT id FROM messages WHERE conversation_id = ? AND status = 'draft' AND json_extract(meta, '$.kind') = 'received' AND created_at >= ? ORDER BY created_at DESC LIMIT 1").bind(conv.id, since).first<{ id: string }>();
+    if (pending) {
+      await env.DB.prepare("UPDATE messages SET body = ? WHERE id = ?").bind(text, pending.id).run();
+      await env.DB.prepare("UPDATE queue SET title = ? WHERE status = 'open' AND json_extract(payload, '$.message_id') = ?").bind(`${count} files from ${who} for ${formatMonthShort(period)}`, pending.id).run();
+      return "document";
+    }
+    const recentlyThanked = await env.DB.prepare("SELECT 1 FROM messages WHERE conversation_id = ? AND direction = 'out' AND status = 'sent' AND json_extract(meta, '$.kind') = 'received' AND created_at >= ?").bind(conv.id, since).first();
+    if (recentlyThanked) return "document";
+    await respondWithKind(env, conv, "documents", { ...link, text, title: `${count === 1 ? "A file" : `${count} files`} from ${who} for ${formatMonthShort(period)}`, detail: "Read and checked: see Documents.", routine: true, entity: "doc", entity_id: doc.id }, "received");
+    return "document";
+  }
+  await reply({ text: await say(env, "ca", "handover", lang, { name, firm: brand.name }), title: `${who} wrote`, detail: m.text || (m.kind === "audio" ? "A voice note: listen in the WhatsApp inbox." : ""), routine: false });
+  return "handover";
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const formatMonthShort = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+/** Like respond(), and marks the draft with a kind so it can be found again. */
+async function respondWithKind(env: Env, conv: Conv, workflow: string, r: Reply, kind: string): Promise<void> {
+  await respond(env, conv, workflow, r, (a) => runAction(env, conv.id, a, null));
+  await env.DB.prepare("UPDATE messages SET meta = json_set(COALESCE(meta, '{}'), '$.kind', ?) WHERE id = (SELECT id FROM messages WHERE conversation_id = ? AND direction = 'out' ORDER BY created_at DESC LIMIT 1)").bind(kind, conv.id).run();
+}
+
+// ---------- Scheduled: due dates, reminders and DSC expiry ----------
+
+const vars = (v: Record<string, string | number | null | undefined>) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, x === null || x === undefined ? "" : String(x)]));
+
+export async function caDocReminders(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const period = addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7);
+  const brand = await brandOf(env);
+  const clients = await listAll<Client>(env.DB, "client", { status: ["active"] });
+  const items: Outgoing[] = [];
+  for (const cl of clients) {
+    if (!cl.data.services?.includes("gst") || !cl.data.phone) continue;
+    const has = await env.DB.prepare("SELECT COUNT(*) AS n FROM records WHERE entity = 'doc' AND deleted_at IS NULL AND parent_id = ? AND json_extract(data, '$.period') = ?").bind(cl.id, period).first<{ n: number }>();
+    if ((has?.n ?? 0) > 0) continue;
+    const recent = await env.DB.prepare("SELECT 1 FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.phone = ? AND m.direction = 'out' AND json_extract(m.meta, '$.template.key') = 'docs_reminder' AND m.created_at >= ?").bind(cl.data.phone, new Date(Date.now() - 3 * 86_400_000).toISOString()).first();
+    if (recent) continue;
+    const withKey = await ensurePortal(env, cl, null);
+    const lang = cl.data.language || "en";
+    const v = vars({ name: firstName(cl.data.contact || cl.data.name), period: formatMonth(period), missing: "the sales and purchase bills and the bank statement", link: (await portalLink(env, withKey)) ?? "", firm: brand.name });
+    items.push({ phone: cl.data.phone, name: cl.data.contact || cl.data.name, link: { entity: "client", id: cl.id }, text: await say(env, "ca", "docs_reminder", lang, v), template: { key: "docs_reminder", lang, vars: v } });
+  }
+  return sendBatch(env, "reminders", `${items.length} ${items.length === 1 ? "client hasn't" : "clients haven't"} sent ${formatMonth(period)}'s documents`, items);
+}
+
+export async function dscAlerts(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const soon = await listAll<{ holder: string; client_name: string; expires_on: string; location: string }>(env.DB, "dsc", { from: today, to: addDays(today, 30), sort: "day" });
+  let n = 0;
+  for (const d of soon) {
+    const open = await env.DB.prepare("SELECT 1 FROM queue WHERE entity = 'dsc' AND entity_id = ? AND status = 'open'").bind(d.id).first();
+    if (open) continue;
+    await queueItem(env.DB, { kind: "info", title: `${d.data.holder}'s DSC expires on ${formatDate(d.data.expires_on)}`, detail: `${d.data.client_name}. The token is ${d.data.location === "with_client" ? "with the client" : "with you"}. Renew it before any filing that needs a signature.`, entity: "dsc", entity_id: d.id });
+    n++;
+  }
+  return n;
+}
+
+export async function feeReminders(env: Env): Promise<number> {
+  const today = todayOf(env);
+  const invoices = await listAll<Inv>(env.DB, "invoice", { status: ["issued", "part_paid"] });
+  const items: Outgoing[] = [];
+  for (const inv of invoices) {
+    if (!inv.data.party_phone || (inv.data.due_date || inv.data.date) > addDays(today, -7)) continue;
+    const v = vars({ name: firstName(inv.data.party_name), number: inv.data.number, amount: money(dueOf(inv)), link: (await invoiceLink(env, inv.id)) ?? "" });
+    items.push({ phone: inv.data.party_phone, name: inv.data.party_name, link: inv.data.party_id ? { entity: "client", id: inv.data.party_id } : undefined, text: await say(env, "ca", "fee_reminder", "en", v), template: { key: "fee_reminder", lang: "en", vars: v } });
+  }
+  return sendBatch(env, "reminders", `${items.length} overdue fee ${items.length === 1 ? "reminder" : "reminders"}`, items);
+}
+
+export const caJobs: JobDef[] = [
+  { id: "compliance", label: "Due dates for the next three months", when: "Every day at 9 am", due: (now) => now.hour === 9, run: (env) => generateCompliance(env, { months: 3 }) },
+  { id: "doc_reminders", label: "Reminders for missing documents", when: "The 3rd and 8th of each month at 10 am", due: (now) => now.hour === 10 && [3, 8].includes(Number(now.date.slice(8, 10))), run: caDocReminders },
+  { id: "dsc", label: "DSC expiry alerts", when: "Every day at 9 am", due: (now) => now.hour === 9, run: dscAlerts },
+  { id: "fee_reminders", label: "Overdue fee reminders", when: "Mondays at 11 am", due: (now) => now.hour === 11 && now.weekday === 1, run: feeReminders },
+];

@@ -2,7 +2,7 @@
 // migrations. Every write to a record goes through here, so validation,
 // indexed columns, numbering and the audit log are never skipped.
 
-import { entity } from "../shared/entities.ts";
+import { ENTITIES, entityOf } from "../shared/entities.ts";
 import { cleanRecord, promote, type EntityDef, type Rec } from "../shared/schema.ts";
 import { fyOf } from "../shared/dates.ts";
 import { HttpError, notFound, nowIso, uid } from "./http.ts";
@@ -50,8 +50,19 @@ interface RawRec {
 const COLS = "id, entity, parent_id, ref_id, status, title, day, start_at, end_at, amount, data, created_at, updated_at";
 const toRec = <T>(r: RawRec): Rec<T> => ({ ...r, data: JSON.parse(r.data) as T });
 
-export function defOf(name: string): EntityDef {
-  const def = entity(name);
+// Which product each install's database belongs to, so every write is
+// checked against that product's own definitions, in its words (worker/
+// index.ts tells it on every request and scheduled run).
+const products = new WeakMap<Db, string>();
+
+export function bindProduct(db: Db, product: string): void {
+  if (products.get(db) !== product) products.set(db, product);
+}
+
+/** A kind of record's definition, as the database's product sees it (the shared one before it's known). */
+export function defOf(name: string, db?: Db): EntityDef {
+  const product = db ? products.get(db) : undefined;
+  const def = product ? entityOf(product, name) : ENTITIES[name];
   if (!def) throw new HttpError(404, `There's no such kind of record: ${name}.`);
   return def;
 }
@@ -66,7 +77,7 @@ export async function getRec<T = Record<string, unknown>>(db: Db, id: string, en
 
 export async function mustGet<T = Record<string, unknown>>(db: Db, id: string, ent: string): Promise<Rec<T>> {
   const r = await getRec<T>(db, id, ent);
-  if (!r) throw notFound(defOf(ent).label);
+  if (!r) throw notFound(defOf(ent, db).label);
   return r;
 }
 
@@ -90,7 +101,7 @@ export interface ListQuery {
 }
 
 export async function listRecs<T = Record<string, unknown>>(db: Db, ent: string, q: ListQuery = {}): Promise<{ items: Rec<T>[]; total: number }> {
-  const def = defOf(ent);
+  const def = defOf(ent, db);
   const where = ["entity = ?", "deleted_at IS NULL"];
   const args: unknown[] = [ent];
   if (q.parent) (where.push("parent_id = ?"), args.push(q.parent));
@@ -186,7 +197,7 @@ export interface WriteOpts {
 }
 
 export async function createRec<T = Record<string, unknown>>(db: Db, ent: string, input: Record<string, unknown>, o: WriteOpts = {}): Promise<Rec<T>> {
-  const def = defOf(ent);
+  const def = defOf(ent, db);
   const res = cleanRecord(def, input);
   if (!res.ok) throw new HttpError(400, res.error.message, res.error.field);
   const data = res.data;
@@ -214,7 +225,7 @@ export async function createIfNew(db: Db, ent: string, id: string, input: Record
 }
 
 export async function updateRec<T = Record<string, unknown>>(db: Db, ent: string, id: string, patch: Record<string, unknown>, o: WriteOpts = {}): Promise<Rec<T>> {
-  const def = defOf(ent);
+  const def = defOf(ent, db);
   const cur = await mustGet(db, id, ent);
   const res = cleanRecord(def, patch, cur.data, true);
   if (!res.ok) throw new HttpError(400, res.error.message, res.error.field);
@@ -250,7 +261,7 @@ export async function withNames(db: Db, def: EntityDef, input: Record<string, un
     const id = input[f.key];
     if (typeof id !== "string" || !id) continue;
     const r = await getRec(db, id, f.ref);
-    if (!r) throw new HttpError(400, `That ${defOf(f.ref).label.toLowerCase()} doesn't exist.`, f.key);
+    if (!r) throw new HttpError(400, `That ${defOf(f.ref, db).label.toLowerCase()} doesn't exist.`, f.key);
     out[nameKey] = r.title;
   }
   if (def.fields.some((x) => x.key === "parent_name") && typeof input.parent_id === "string" && input.parent_id) {
@@ -269,7 +280,7 @@ export async function bulkInsert(db: Db, items: { entity: string; id?: string; d
   const ids: string[] = [];
   const stmts: D1PreparedStatement[] = [];
   for (const it of items) {
-    const def = defOf(it.entity);
+    const def = defOf(it.entity, db);
     const res = cleanRecord(def, it.data);
     if (!res.ok) throw new HttpError(400, `${def.label} "${String(it.data[def.titleKey] ?? "")}": ${res.error.message}`, res.error.field);
     const p = promote(def, res.data);

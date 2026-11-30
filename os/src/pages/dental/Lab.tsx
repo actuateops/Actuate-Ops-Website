@@ -15,6 +15,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { Button, Empty, ErrorNote, Loading, PageHead, Segmented, Stat, StatGrid, Status, Table, Toolbar, type Column } from "../../components/ui.tsx";
 import { labelOf, statusesOf, type LabOrder } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 const LAB_STATUSES = statusesOf("lab_order");

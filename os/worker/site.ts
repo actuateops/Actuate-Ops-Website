@@ -20,9 +20,11 @@ import { nowOf, product } from "./context.ts";
 import type { Env } from "./env.ts";
 import { bad, HttpError } from "./http.ts";
 import { brandOf, businessOf } from "./settings.ts";
-import { clinicSettings, resources, slotsOver, type ClinicSettings, type Provider, type Treatment } from "./dental.ts";
+import { bookable, clinicSettings, hoursText, resources, slotsOver, type ClinicSettings, type Provider, type Treatment } from "./clinic.ts";
 import { DEFAULT_EVENTS, type EventsSettings } from "./events.ts";
-import { hoursText } from "./assistant.ts";
+import { serverOf } from "./products.ts";
+
+export { bookable } from "./clinic.ts";
 
 // ---------- Content ----------
 
@@ -76,9 +78,8 @@ const EVENTS_THEMES: SiteTheme[] = [
 
 const area = (business: Business) => business.city || "";
 
+/** The site's content before the owner writes any: the shared fields empty, then the product's own defaults. */
 export function defaultSite(env: Env, brand: Brand, business: Business): SiteContent {
-  const p = product(env).id;
-  const city = area(business);
   const base: SiteContent = {
     enabled: env.DEMO === "1",
     theme: "colour",
@@ -99,37 +100,52 @@ export function defaultSite(env: Env, brand: Brand, business: Business): SiteCon
     themes: [],
     cities: [],
   };
-  if (p === "dental")
-    return {
-      ...base,
-      headline: city ? `Dental care in ${city}, with times you can book now` : "Dental care, with times you can book now",
-      intro: `Ask about a treatment, see what it costs and book a real free time at ${brand.name}. Anything about symptoms goes to a dentist.`,
-      about: `${brand.name} is a dental clinic${city ? ` in ${city}` : ""}. The prices on this site are the clinic's own, and the free times come straight from its calendar.`,
-      highlights: ["Free times from the clinic's own calendar", "Prices shown before you visit", "Reminders on WhatsApp", "A dentist answers anything clinical"],
-      faqs: [
-        { q: "How do I book?", a: "Ask the assistant on this page or pick a free time. You'll get a confirmation on WhatsApp." },
-        { q: "Can I change or cancel my appointment?", a: "Yes. Open your page from the link we send on WhatsApp, or reply to your confirmation message." },
-        { q: "What will my treatment cost?", a: "The price list on this page shows each treatment. The dentist confirms the cost before starting anything." },
-      ],
-      seo_description: `${brand.name}${city ? `, ${city}` : ""}: see prices and book a free time with a dentist online.`,
-      aftercare: DENTAL_AFTERCARE,
-      explain: DENTAL_EXPLAIN,
-    };
-  if (p === "ca")
-    return {
-      ...base,
-      headline: city ? `Chartered accountants in ${city}: GST, TDS and income tax, on time` : "Chartered accountants: GST, TDS and income tax, on time",
-      intro: "Check a GSTIN, see what falls due for your business, or send us a notice to read. A partner looks at anything that needs advice.",
-      about: `${brand.name} is a firm of chartered accountants${city ? ` in ${city}` : ""}. We file GST, TDS and income tax returns, keep books and handle notices for businesses and individuals.`,
-      highlights: ["Your own filing calendar, with reminders", "Notices read the day they arrive", "Bills sent from your phone", "A partner checks every return"],
-      faqs: [
-        { q: "How do I send you my documents?", a: "Clients get their own upload page, and can also send bills on WhatsApp." },
-        { q: "Do you file the returns for me?", a: "Yes. We prepare each return, a partner checks it, and we file it on the portal. You get the acknowledgement on WhatsApp." },
-        { q: "What if I get a notice?", a: "Send it to us. We read it the same day, tell you the reply date and what we need from you, and prepare the reply." },
-      ],
-      seo_description: `${brand.name}${city ? `, ${city}` : ""}: GST, TDS, income tax and notices, with your own filing calendar.`,
-      services: CA_SERVICES.map((s) => ({ name: s.label, about: CA_SERVICE_ABOUT[s.value] ?? "", from_fee: null, unit: "" })),
-    };
+  const own = serverOf(env).web.defaults;
+  return own ? own(env, base, brand, business) : base;
+}
+
+/** Dental OS's starting content. */
+export function dentalDefaults(_env: Env, base: SiteContent, brand: Brand, business: Business): SiteContent {
+  const city = area(business);
+  return {
+    ...base,
+    headline: city ? `Dental care in ${city}, with times you can book now` : "Dental care, with times you can book now",
+    intro: `Ask about a treatment, see what it costs and book a real free time at ${brand.name}. Anything about symptoms goes to a dentist.`,
+    about: `${brand.name} is a dental clinic${city ? ` in ${city}` : ""}. The prices on this site are the clinic's own, and the free times come straight from its calendar.`,
+    highlights: ["Free times from the clinic's own calendar", "Prices shown before you visit", "Reminders on WhatsApp", "A dentist answers anything clinical"],
+    faqs: [
+      { q: "How do I book?", a: "Ask the assistant on this page or pick a free time. You'll get a confirmation on WhatsApp." },
+      { q: "Can I change or cancel my appointment?", a: "Yes. Open your page from the link we send on WhatsApp, or reply to your confirmation message." },
+      { q: "What will my treatment cost?", a: "The price list on this page shows each treatment. The dentist confirms the cost before starting anything." },
+    ],
+    seo_description: `${brand.name}${city ? `, ${city}` : ""}: see prices and book a free time with a dentist online.`,
+    aftercare: DENTAL_AFTERCARE,
+    explain: DENTAL_EXPLAIN,
+  };
+}
+
+/** CA OS's starting content. */
+export function caDefaults(_env: Env, base: SiteContent, brand: Brand, business: Business): SiteContent {
+  const city = area(business);
+  return {
+    ...base,
+    headline: city ? `Chartered accountants in ${city}: GST, TDS and income tax, on time` : "Chartered accountants: GST, TDS and income tax, on time",
+    intro: "Check a GSTIN, see what falls due for your business, or send us a notice to read. A partner looks at anything that needs advice.",
+    about: `${brand.name} is a firm of chartered accountants${city ? ` in ${city}` : ""}. We file GST, TDS and income tax returns, keep books and handle notices for businesses and individuals.`,
+    highlights: ["Your own filing calendar, with reminders", "Notices read the day they arrive", "Bills sent from your phone", "A partner checks every return"],
+    faqs: [
+      { q: "How do I send you my documents?", a: "Clients get their own upload page, and can also send bills on WhatsApp." },
+      { q: "Do you file the returns for me?", a: "Yes. We prepare each return, a partner checks it, and we file it on the portal. You get the acknowledgement on WhatsApp." },
+      { q: "What if I get a notice?", a: "Send it to us. We read it the same day, tell you the reply date and what we need from you, and prepare the reply." },
+    ],
+    seo_description: `${brand.name}${city ? `, ${city}` : ""}: GST, TDS, income tax and notices, with your own filing calendar.`,
+    services: CA_SERVICES.map((s) => ({ name: s.label, about: CA_SERVICE_ABOUT[s.value] ?? "", from_fee: null, unit: "" })),
+  };
+}
+
+/** Event OS's starting content. */
+export function eventsDefaults(_env: Env, base: SiteContent, brand: Brand, business: Business): SiteContent {
+  const city = area(business);
   return {
     ...base,
     headline: city ? `Weddings and events in ${city}, planned from one line` : "Weddings and events, planned from one line",
@@ -137,8 +153,8 @@ export function defaultSite(env: Env, brand: Brand, business: Business): SiteCon
     about: `${brand.name} plans weddings, celebrations and corporate events${city ? ` in ${city}` : ""}, with one planner looking after each event from the first call to the last guest.`,
     highlights: ["A starting plan in a minute", "Dates checked against our own calendar", "Proposals you can accept online", "Guest RSVPs and passes on WhatsApp"],
     faqs: [
-      { q: "How do payments work?", a: "A share when you book, a share before the event and the balance a few days before it. The proposal shows each amount and date." },
-      { q: "Can you work with our own venue or vendors?", a: "Yes. We plan around what you've already booked and fill in the rest." },
+    { q: "How do payments work?", a: "A share when you book, a share before the event and the balance a few days before it. The proposal shows each amount and date." },
+    { q: "Can you work with our own venue or vendors?", a: "Yes. We plan around what you've already booked and fill in the rest." },
     ],
     seo_description: `${brand.name}${city ? `, ${city}` : ""}: plan a wedding or event, check a date and get a proposal.`,
     themes: EVENTS_THEMES,
@@ -208,7 +224,6 @@ const EVENT_TYPE_VALUES = EVENT_TYPES.map((t) => t.value);
 /** The "site" setting as the owner saves it: cleaned, or refused with a reason. */
 export async function cleanSite(env: Env, v: Record<string, unknown>): Promise<SiteContent> {
   const cur = await siteOf(env);
-  const p = product(env).id;
   const pick = (k: keyof SiteContent): unknown => (k in v ? v[k] : cur[k]);
   const theme = pick("theme");
   if (theme !== "colour" && theme !== "mono") throw bad("Choose the colour look or the black-and-white one.", "theme");
@@ -233,15 +248,15 @@ export async function cleanSite(env: Env, v: Record<string, unknown>): Promise<S
     about: words(pick("about"), 2000, "About", { lines: true }),
     highlights: list(pick("highlights"), SITE_LIMITS.highlights, "Highlights", (x) => words(x, 120, "A highlight", { required: true })),
     faqs: list(pick("faqs"), SITE_LIMITS.faqs, "Questions and answers", (x) => {
-      const o = obj(x) ?? {};
-      return { q: words(o.q, 200, "A question", { required: true }), a: words(o.a, 1200, "An answer", { required: true, lines: true }) };
+    const o = obj(x) ?? {};
+    return { q: words(o.q, 200, "A question", { required: true }), a: words(o.a, 1200, "An answer", { required: true, lines: true }) };
     }),
     photos: [...new Set(photos)],
     socials: {
-      instagram: link(socials.instagram ?? cur.socials.instagram, "The Instagram link"),
-      facebook: link(socials.facebook ?? cur.socials.facebook, "The Facebook link"),
-      youtube: link(socials.youtube ?? cur.socials.youtube, "The YouTube link"),
-      maps: link(socials.maps ?? cur.socials.maps, "The map link"),
+    instagram: link(socials.instagram ?? cur.socials.instagram, "The Instagram link"),
+    facebook: link(socials.facebook ?? cur.socials.facebook, "The Facebook link"),
+    youtube: link(socials.youtube ?? cur.socials.youtube, "The YouTube link"),
+    maps: link(socials.maps ?? cur.socials.maps, "The map link"),
     },
     review_link: link(pick("review_link"), "The review link"),
     seo_description: words(pick("seo_description"), 200, "The search description"),
@@ -252,15 +267,21 @@ export async function cleanSite(env: Env, v: Record<string, unknown>): Promise<S
     themes: [],
     cities: [],
   };
-  if (p === "dental") {
+  await serverOf(env).web.clean?.(env, pick, out);
+  return out;
+}
+
+/** Dental OS's own fields: aftercare notes and plain-words explanations, one per treatment category. */
+export function dentalClean(_env: Env, pick: (k: keyof SiteContent) => unknown, out: SiteContent): void {
+  {
     const seen = new Set<string>();
     const category = (x: unknown, label: string) => {
-      const c = typeof x === "string" ? x : "";
-      if (!CATEGORIES.includes(c)) throw bad(`${label}: choose a treatment category from the list.`);
-      if (seen.has(`${label}:${c}`)) throw bad(`${label}: each category once.`);
-      seen.add(`${label}:${c}`);
-      return c;
-    };
+    const c = typeof x === "string" ? x : "";
+    if (!CATEGORIES.includes(c)) throw bad(`${label}: choose a treatment category from the list.`);
+    if (seen.has(`${label}:${c}`)) throw bad(`${label}: each category once.`);
+    seen.add(`${label}:${c}`);
+    return c;
+  };
     out.aftercare = list(pick("aftercare"), SITE_LIMITS.aftercare, "Aftercare notes", (x) => {
       const o = obj(x) ?? {};
       return { category: category(o.category, "Aftercare notes"), text: words(o.text, 1500, "An aftercare note", { required: true, lines: true }) };
@@ -270,42 +291,45 @@ export async function cleanSite(env: Env, v: Record<string, unknown>): Promise<S
       return { category: category(o.category, "Plain-words explanations"), text: words(o.text, 1200, "An explanation", { required: true, lines: true }), hi: words(o.hi, 400, "A Hindi line") };
     });
   }
-  if (p === "ca") {
-    out.services = list(pick("services"), SITE_LIMITS.services, "Services", (x) => {
-      const o = obj(x) ?? {};
-      const fee = o.from_fee === null || o.from_fee === undefined || o.from_fee === "" ? null : Number(o.from_fee);
-      if (fee !== null && !(Number.isInteger(fee) && fee >= 0 && fee <= 1e11)) throw bad("A service's starting fee must be whole paise.", "services");
-      return { name: words(o.name, 80, "A service's name", { required: true }), about: words(o.about, 400, "A service's description"), from_fee: fee, unit: words(o.unit, 40, "A service's fee unit") };
+}
+
+/** CA OS's own field: the services and the fees they start from. */
+export function caClean(_env: Env, pick: (k: keyof SiteContent) => unknown, out: SiteContent): void {
+  out.services = list(pick("services"), SITE_LIMITS.services, "Services", (x) => {
+    const o = obj(x) ?? {};
+    const fee = o.from_fee === null || o.from_fee === undefined || o.from_fee === "" ? null : Number(o.from_fee);
+    if (fee !== null && !(Number.isInteger(fee) && fee >= 0 && fee <= 1e11)) throw bad("A service's starting fee must be whole paise.", "services");
+    return { name: words(o.name, 80, "A service's name", { required: true }), about: words(o.about, 400, "A service's description"), from_fee: fee, unit: words(o.unit, 40, "A service's fee unit") };
+  });
+}
+
+/** Event OS's own fields: past events (with photos uploaded for the site), idea themes and cities. */
+export async function eventsClean(env: Env, pick: (k: keyof SiteContent) => unknown, out: SiteContent): Promise<void> {
+  const portfolio = list(pick("portfolio"), SITE_LIMITS.portfolio, "Past events", (x) => {
+    const o = obj(x) ?? {};
+    const type = typeof o.type === "string" && EVENT_TYPE_VALUES.includes(o.type) ? o.type : "other";
+    const month = typeof o.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.month) ? o.month : "";
+    const guests = o.guests === null || o.guests === undefined || o.guests === "" ? null : Math.round(Number(o.guests));
+    if (guests !== null && !(guests >= 1 && guests <= 100_000)) throw bad("A past event's guests must be a number from 1 to 100,000.", "portfolio");
+    const photo = o.photo === null || o.photo === undefined || o.photo === "" ? null : String(o.photo);
+    if (photo !== null && !FILE_ID.test(photo)) throw bad("A past event's photo isn't valid. Upload it again.", "portfolio");
+    return { title: words(o.title, 100, "A past event's title", { required: true }), type, city: words(o.city, 60, "A past event's city"), month, guests, about: words(o.about, 600, "A past event's description", { lines: true }), photo };
+  });
+  await imageIds(env, [...new Set(portfolio.map((x) => x.photo).filter((x): x is string => !!x))], "Past events");
+  out.portfolio = portfolio;
+  out.themes = list(pick("themes"), SITE_LIMITS.themes, "Idea themes", (x) => {
+    const o = obj(x) ?? {};
+    const palette = list(o.palette, 6, "A theme's colours", (c) => {
+      const s = typeof c === "string" ? c.toLowerCase() : "";
+      if (!/^#[0-9a-f]{6}$/.test(s)) throw bad("Theme colours must look like #be185d.", "themes");
+      return s;
     });
-  }
-  if (p === "events") {
-    const portfolio = list(pick("portfolio"), SITE_LIMITS.portfolio, "Past events", (x) => {
-      const o = obj(x) ?? {};
-      const type = typeof o.type === "string" && EVENT_TYPE_VALUES.includes(o.type) ? o.type : "other";
-      const month = typeof o.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(o.month) ? o.month : "";
-      const guests = o.guests === null || o.guests === undefined || o.guests === "" ? null : Math.round(Number(o.guests));
-      if (guests !== null && !(guests >= 1 && guests <= 100_000)) throw bad("A past event's guests must be a number from 1 to 100,000.", "portfolio");
-      const photo = o.photo === null || o.photo === undefined || o.photo === "" ? null : String(o.photo);
-      if (photo !== null && !FILE_ID.test(photo)) throw bad("A past event's photo isn't valid. Upload it again.", "portfolio");
-      return { title: words(o.title, 100, "A past event's title", { required: true }), type, city: words(o.city, 60, "A past event's city"), month, guests, about: words(o.about, 600, "A past event's description", { lines: true }), photo };
-    });
-    await imageIds(env, [...new Set(portfolio.map((x) => x.photo).filter((x): x is string => !!x))], "Past events");
-    out.portfolio = portfolio;
-    out.themes = list(pick("themes"), SITE_LIMITS.themes, "Idea themes", (x) => {
-      const o = obj(x) ?? {};
-      const palette = list(o.palette, 6, "A theme's colours", (c) => {
-        const s = typeof c === "string" ? c.toLowerCase() : "";
-        if (!/^#[0-9a-f]{6}$/.test(s)) throw bad("Theme colours must look like #be185d.", "themes");
-        return s;
-      });
-      if (palette.length < 2) throw bad("Give each theme two to six colours.", "themes");
-      const lines = list(o.lines, 6, "A theme's lines", (l) => words(l, 160, "A theme's line", { required: true }));
-      if (!lines.length) throw bad("Give each theme at least one line.", "themes");
-      return { name: words(o.name, 60, "A theme's name", { required: true }), palette, lines };
-    });
-    out.cities = [...new Set(list(pick("cities"), SITE_LIMITS.cities, "Cities", (x) => words(x, 60, "A city", { required: true })))];
-  }
-  return out;
+    if (palette.length < 2) throw bad("Give each theme two to six colours.", "themes");
+    const lines = list(o.lines, 6, "A theme's lines", (l) => words(l, 160, "A theme's line", { required: true }));
+    if (!lines.length) throw bad("Give each theme at least one line.", "themes");
+    return { name: words(o.name, 60, "A theme's name", { required: true }), palette, lines };
+  });
+  out.cities = [...new Set(list(pick("cities"), SITE_LIMITS.cities, "Cities", (x) => words(x, 60, "A city", { required: true })))];
 }
 
 // ---------- Contact ----------
@@ -407,11 +431,6 @@ export function visitingDays(hours: Hours | null | undefined): { days: string[];
     groups.set(text, [...(groups.get(text) ?? []), d]);
   }
   return { days: WEEK.filter((d) => (hours[d] ?? []).length), label: [...groups].map(([text, ds]) => `${andList(ds.map((d) => `${DAY_NAMES[d]}s`))}, ${text}`).join("; ") };
-}
-
-/** Treatments patients can book themselves: the clinic's online list, else consultations and check-ups. */
-export function bookable(treatments: Rec<Treatment>[], clinic: ClinicSettings): Rec<Treatment>[] {
-  return treatments.filter((t) => (clinic.online?.length ? clinic.online.includes(t.id) : t.data.price > 0 && (["consultation", "preventive", "paediatric"].includes(t.data.category) || /consult/i.test(t.data.name))));
 }
 
 /** The treatment to book for a kind of first visit. */

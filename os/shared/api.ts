@@ -1,7 +1,8 @@
 // What the Worker and the app say to each other.
 
-import type { ProductId } from "./products.ts";
+import type { ProductId } from "./products/kit.ts";
 import type { Rec } from "./schema.ts";
+import { PACKS } from "./products/index.ts";
 
 export interface Brand {
   /** The client's name as their staff, patients and customers see it. */
@@ -123,21 +124,11 @@ export interface AiWorkflow {
   auto: string;
 }
 
-export const AI_WORKFLOWS: Record<ProductId, AiWorkflow[]> = {
-  dental: [
-    { id: "replies", label: "WhatsApp replies", about: "Booking, moving and cancelling appointments from patients' messages.", auto: "Routine bookings, moves, cancellations and confirmations go out on their own. Anything clinical, unclear or about money waits for a person." },
-    { id: "reminders", label: "Reminders and recalls", about: "Day-before reminders, six-monthly recalls and review requests.", auto: "Sent on schedule without a person." },
-  ],
-  ca: [
-    { id: "documents", label: "Reading documents", about: "Sorting what clients send and reading each bill.", auto: "Bills that pass every check are accepted on their own. Anything that fails a check waits for a person." },
-    { id: "reminders", label: "Reminders to clients", about: "Messages asking for missing documents and unpaid fees.", auto: "Sent on schedule without a person." },
-  ],
-  events: [
-    { id: "enquiries", label: "Enquiry replies", about: "First replies to new enquiries on WhatsApp.", auto: "The first reply goes out on its own. Prices and promises always wait for a person." },
-    { id: "rsvp", label: "Guest RSVPs", about: "Reading guests' yes/no replies and sending their passes.", auto: "Clear yes or no answers are recorded and answered on their own. Unclear ones wait for a person." },
-    { id: "reminders", label: "Reminders", about: "Payment milestone reminders to customers and RSVP reminders to guests.", auto: "Sent on schedule without a person." },
-  ],
-};
+/** Each product's workflows, from its pack (shared/products/<id>/index.ts). */
+export const AI_WORKFLOWS: Record<ProductId, AiWorkflow[]> = Object.fromEntries(PACKS.map((p) => [p.def.id, p.workflows]));
+
+/** A product's workflows (none for a product nobody registered). */
+export const workflowsOf = (product: string): AiWorkflow[] => AI_WORKFLOWS[product] ?? [];
 
 export const AI_MODES: { value: AiMode; label: string; about: string }[] = [
   { value: "shadow", label: "Shadow", about: "It drafts; nothing is sent. Your team replies as usual and can compare." },

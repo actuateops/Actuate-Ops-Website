@@ -11,6 +11,14 @@ export class HttpError extends Error {
 }
 
 export const bad = (message: string, field?: string) => new HttpError(400, message, field);
+
+/** A setting's text: control characters out, trimmed, and refused when it's needed but empty or too long. */
+export const settingText = (v: unknown, max: number, label: string, required = false): string => {
+  const s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
+  if (required && !s) throw bad(`${label} is needed.`);
+  if (s.length > max) throw bad(`${label} is too long (${max} characters at most).`);
+  return s;
+};
 export const notFound = (what = "That") => new HttpError(404, `${what} doesn't exist, or it was deleted.`);
 export const forbidden = (message = "Your role can't do that.") => new HttpError(403, message);
 

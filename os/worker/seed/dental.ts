@@ -10,6 +10,8 @@ import { setSetting } from "../db.ts";
 import { nowOf } from "../context.ts";
 import type { Env } from "../env.ts";
 import { Batch, Numberer, rng, seedUsers, stamp } from "./kit.ts";
+import { handleInbound } from "../assistant.ts";
+import { approveItem } from "../queue.ts";
 
 const P = (rupees: number) => rupees * 100;
 
@@ -439,3 +441,18 @@ export const DENTAL_CHATS: { phone: string; name: string; text: string; approve?
   { phone: "+919000099001", name: "Neha", text: "Hello, what are your timings on Sunday?" },
   { phone: "+919000010007", name: "Vikram Shetty", text: "How much will the implant cost in total? Is there EMI?" },
 ];
+
+async function approveOpen(env: Env, conversationId: string, by: string): Promise<void> {
+  const q = await env.DB.prepare("SELECT id FROM queue WHERE conversation_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1").bind(conversationId).first<{ id: string }>();
+  if (q) await approveItem(env, q.id, null, by);
+}
+
+/** The sample chats: one booking that went all the way through, then the ones waiting for the front desk. */
+export async function dentalChats(env: Env): Promise<void> {
+  // One booking that went all the way through: asked, offered, picked, booked.
+  const a = await handleInbound(env, { phone: "+919000010008", name: "Ananya Krishnan", kind: "text", text: "Hi, I need a check-up and cleaning next week, any evening after 6 is fine" });
+  await approveOpen(env, a.conversation_id, "u_demo_frontdesk");
+  await handleInbound(env, { phone: "+919000010008", name: "Ananya Krishnan", kind: "text", text: "2" });
+  await approveOpen(env, a.conversation_id, "u_demo_frontdesk");
+  for (const c of DENTAL_CHATS) await handleInbound(env, { phone: c.phone, name: c.name, kind: "text", text: c.text });
+}

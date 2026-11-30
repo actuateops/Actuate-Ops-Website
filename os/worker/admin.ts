@@ -1,21 +1,20 @@
 // Settings, the team, set-up, the audit log and the demo's tools. Admins
-// only (the owner or a partner), except reading the team list.
+// only (the owner or a partner), except reading the team list. Each
+// product adds its own settings (worker/products/<id>/, and the clinic
+// core's "clinic"), checked and returned the same way.
 
 import { Hono } from "hono";
-import { AI_MODES, AI_WORKFLOWS, type AiMode, type Brand, type Business, type UserRow } from "../shared/api.ts";
+import { AI_MODES, workflowsOf, type AiMode, type Brand, type Business, type UserRow } from "../shared/api.ts";
 import { checkGstin } from "../shared/gst.ts";
 import { isValidVpa } from "../shared/upi.ts";
 import { normalisePhone } from "../shared/schema.ts";
-import { TEMPLATES } from "../shared/templates.ts";
-import { DEFAULT_LEDGERS, type TallyLedgers } from "../shared/tally.ts";
-import { WEEKDAYS } from "../shared/dates.ts";
+import { templatesOf } from "../shared/templates.ts";
 import { audit, getSetting, setSetting } from "./db.ts";
 import { isDemo, me, needAdmin, product, type AppEnv } from "./context.ts";
-import { bad, body, HttpError, nowIso, uid } from "./http.ts";
+import { bad, body, HttpError, nowIso, settingText, uid } from "./http.ts";
 import { brandOf, businessOf, defaultBrand, DEFAULT_BUSINESS } from "./settings.ts";
-import { clinicSettings, DEFAULT_CLINIC, type ClinicSettings } from "./dental.ts";
-import { DEFAULT_EVENTS, type EventsSettings } from "./events.ts";
-import { JOBS, runJobs } from "./jobs.ts";
+import { jobsOf, runJobs } from "./jobs.ts";
+import { allSettingKeys, serverOf } from "./products.ts";
 import { resetDemo } from "./seed/index.ts";
 import { aiLive } from "./ai.ts";
 import { waConnected } from "./messaging.ts";
@@ -23,12 +22,7 @@ import { cleanSite, defaultSite, siteOf } from "./site.ts";
 import type { Env } from "./env.ts";
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/;
-const text = (v: unknown, max: number, label: string, required = false): string => {
-  const s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim() : "";
-  if (required && !s) throw bad(`${label} is needed.`);
-  if (s.length > max) throw bad(`${label} is too long (${max} characters at most).`);
-  return s;
-};
+const text = settingText;
 const url = (v: unknown, label: string) => {
   const s = text(v, 300, label);
   if (s && !/^https:\/\/[^\s]+$/.test(s)) throw bad(`${label} must be a full link starting with https://`);
@@ -82,7 +76,7 @@ const VALIDATE: Record<string, (env: Env, v: Record<string, unknown>) => Promise
     return p.modules.filter((m) => m.core || on.includes(m.id)).map((m) => m.id);
   },
   ai: (env, v) => {
-    const flows = AI_WORKFLOWS[product(env).id];
+    const flows = workflowsOf(product(env).id);
     const modes = (v.modes ?? {}) as Record<string, unknown>;
     const out: Record<string, AiMode> = {};
     for (const f of flows) {
@@ -94,7 +88,7 @@ const VALIDATE: Record<string, (env: Env, v: Record<string, unknown>) => Promise
     return { modes: out };
   },
   templates: (env, v) => {
-    const defs = TEMPLATES[product(env).id] ?? [];
+    const defs = templatesOf(product(env).id);
     const out: Record<string, Record<string, string>> = {};
     for (const [key, langs] of Object.entries(v)) {
       const def = defs.find((t) => t.key === key);
@@ -109,49 +103,6 @@ const VALIDATE: Record<string, (env: Env, v: Record<string, unknown>) => Promise
     }
     return out;
   },
-  clinic: async (env, v) => {
-    if (product(env).id !== "dental") throw new HttpError(404, "Not found.");
-    const cur = await clinicSettings(env);
-    const hours = (v.hours ?? cur.hours) as Record<string, unknown>;
-    const clean: ClinicSettings["hours"] = {};
-    for (const d of WEEKDAYS) {
-      const ranges = Array.isArray(hours[d]) ? (hours[d] as unknown[]) : [];
-      clean[d] = ranges.slice(0, 3).map((r) => {
-        const [a, b] = Array.isArray(r) ? r : [];
-        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(a)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(b)) || String(a) >= String(b)) throw bad(`The hours for ${d} aren't valid: each session needs a start before its end.`);
-        return [String(a), String(b)] as [string, string];
-      });
-    }
-    const step = Number(v.step ?? cur.step);
-    if (![5, 10, 15, 20, 30].includes(step)) throw bad("Slots must be 5, 10, 15, 20 or 30 minutes apart.");
-    const flag = (k: keyof ClinicSettings) => (k in v ? v[k] === true : (cur[k] as boolean));
-    return { ...DEFAULT_CLINIC, hours: clean, step, reminders: flag("reminders"), recall: flag("recall"), review: flag("review"), online: Array.isArray(v.online) ? v.online.filter((x): x is string => typeof x === "string").slice(0, 50) : cur.online };
-  },
-  firm: (env, v) => {
-    if (product(env).id !== "ca") throw new HttpError(404, "Not found.");
-    return { signoff: v.signoff !== false };
-  },
-  tally: (env, v) => {
-    if (product(env).id !== "ca") throw new HttpError(404, "Not found.");
-    const out = { ...DEFAULT_LEDGERS };
-    for (const k of Object.keys(DEFAULT_LEDGERS) as (keyof TallyLedgers)[]) if (typeof v[k] === "string" && v[k]) out[k] = text(v[k], 80, "A ledger name");
-    return out;
-  },
-  events: (env, v) => {
-    if (product(env).id !== "events") throw new HttpError(404, "Not found.");
-    const list = Array.isArray(v.milestones) ? v.milestones : [];
-    const milestones = list.slice(0, 6).map((m) => {
-      const o = (m ?? {}) as Record<string, unknown>;
-      const pct = Math.round(Number(o.pct));
-      if (!(pct > 0 && pct <= 100)) throw bad("Each milestone needs a share between 1% and 100%.");
-      const before = o.before === null || o.before === "" || o.before === undefined ? null : Math.round(Number(o.before));
-      if (before !== null && !(before >= 0 && before <= 365)) throw bad("Days before the event must be between 0 and 365.");
-      return { label: text(o.label, 60, "A milestone's name", true), pct, before };
-    });
-    if (milestones.length && milestones.reduce((s, m) => s + m.pct, 0) !== 100) throw bad("The milestones must add up to 100%.");
-    const out: EventsSettings = { milestones: milestones.length ? milestones : DEFAULT_EVENTS.milestones, sac: text(v.sac ?? DEFAULT_EVENTS.sac, 8, "The SAC code") || DEFAULT_EVENTS.sac };
-    return out;
-  },
   /** The public website's content (worker/site.ts says what each field is). */
   site: (env, v) => cleanSite(env, v),
 };
@@ -162,31 +113,29 @@ admin.get("/settings", async (c) => {
   needAdmin(c);
   const env = c.env;
   const p = product(env);
-  const [brand, business, modules, ai, templates, clinic, firm, tally, events, runs, site] = await Promise.all([
+  const mine = serverOf(env).settings;
+  const [brand, business, modules, ai, templates, runs, site, own] = await Promise.all([
     brandOf(env),
     businessOf(env),
     getSetting<string[] | null>(env.DB, "modules", null),
     getSetting<{ modes: Record<string, AiMode> }>(env.DB, "ai", { modes: {} }),
     getSetting<Record<string, Record<string, string>>>(env.DB, "templates", {}),
-    p.id === "dental" ? clinicSettings(env) : null,
-    p.id === "ca" ? getSetting(env.DB, "firm", { signoff: true }) : null,
-    p.id === "ca" ? getSetting<TallyLedgers>(env.DB, "tally", DEFAULT_LEDGERS) : null,
-    p.id === "events" ? getSetting<EventsSettings>(env.DB, "events", DEFAULT_EVENTS) : null,
     env.DB.prepare("SELECT task, provider, COUNT(*) AS n, AVG(ms) AS ms, SUM(ok) AS ok FROM ai_runs WHERE at >= ? GROUP BY task, provider").bind(new Date(Date.now() - 30 * 86_400_000).toISOString()).all<{ task: string; provider: string; n: number; ms: number; ok: number }>(),
     siteOf(env),
+    Promise.all(mine.map(async (d) => [d.key, await d.read(env)] as const)),
   ]);
+  // The product's own settings under their keys; other products' keys are null.
+  const product_settings: Record<string, unknown> = Object.fromEntries(allSettingKeys().map((k) => [k, null]));
+  for (const [k, v] of own) product_settings[k] = v;
   return c.json({
     brand,
     business,
     modules,
-    ai: { modes: ai.modes, workflows: AI_WORKFLOWS[p.id], live: aiLive(env), runs: runs.results },
-    templates: { overrides: templates, defs: TEMPLATES[p.id] ?? [] },
-    clinic,
-    firm,
-    tally,
-    events,
+    ai: { modes: ai.modes, workflows: workflowsOf(p.id), live: aiLive(env), runs: runs.results },
+    templates: { overrides: templates, defs: templatesOf(p.id) },
+    ...product_settings,
     site,
-    jobs: JOBS[p.id] ?? [],
+    jobs: jobsOf(env),
     whatsapp: { connected: waConnected(env), simulated: !waConnected(env) },
     links: !!env.LINK_SECRET && env.LINK_SECRET.length >= 16,
     email: !!env.MAIL && !!env.MAIL_FROM,
@@ -197,8 +146,9 @@ admin.get("/settings", async (c) => {
 admin.put("/settings/:key", async (c) => {
   const u = needAdmin(c);
   const key = c.req.param("key");
-  const validate = VALIDATE[key];
-  if (!validate) throw new HttpError(404, "There's no such setting.");
+  // The shared settings, then the product's own; another product's key is a 404 like any of its routes.
+  const validate = VALIDATE[key] ?? serverOf(c.env).settings.find((d) => d.key === key)?.validate;
+  if (!validate) throw new HttpError(404, allSettingKeys().includes(key) ? "Not found." : "There's no such setting.");
   // The website's content (FAQs, notes, past events) can run longer than the other settings.
   const value = await validate(c.env, await body(c.req.raw, key === "site" ? 200_000 : 100_000));
   await setSetting(c.env.DB, key, value);
@@ -297,7 +247,7 @@ admin.get("/audit", async (c) => {
 admin.post("/jobs/run", async (c) => {
   needAdmin(c);
   const { job } = await body<{ job?: string }>(c.req.raw, 500);
-  if (!JOBS[product(c.env).id]?.some((j) => j.id === job)) throw bad("Choose a job.");
+  if (!jobsOf(c.env).some((j) => j.id === job)) throw bad("Choose a job.");
   return c.json({ result: await runJobs(c.env, [job!]) });
 });
 

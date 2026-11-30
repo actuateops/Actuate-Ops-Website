@@ -8,7 +8,7 @@ import { Link, Outlet } from "react-router";
 import { post, upload } from "../lib/api.ts";
 import { Button, ButtonLink, Note } from "../components/ui.tsx";
 import { Icon } from "../components/Icons.tsx";
-import { BOOT_KEY, useBoot, useIsAdmin, useProduct } from "./boot.tsx";
+import { BOOT_KEY, useBoot, useIsAdmin, useProduct, useUi } from "./boot.tsx";
 import { BrandMark } from "./Layout.tsx";
 
 const COLOURS = ["#0f766e", "#1d4ed8", "#be185d", "#7c3aed", "#c2410c", "#15803d", "#0e7490", "#b91c1c", "#334155", "#a16207"];
@@ -39,6 +39,7 @@ export function SetupFrame() {
 export function Setup() {
   const boot = useBoot();
   const p = useProduct();
+  const ui = useUi();
   const admin = useIsAdmin();
   const qc = useQueryClient();
   const [step, setStepNow] = useState(() => Math.min(3, Math.max(0, Number(sessionStorage.getItem(STEP_KEY)) || 0)));
@@ -81,11 +82,8 @@ export function Setup() {
       setBusy(false);
     }
   };
-  const records: Record<string, { text: string; links: [string, string][] }> = {
-    dental: { text: "Add your dentists, chairs and treatment prices, then import your patients from Excel or a CSV file.", links: [["/settings/clinic", "Dentists, chairs and prices"], ["/import/patient", "Import patients"]] },
-    ca: { text: "Import your clients from Excel or a CSV file with their PAN, GSTINs and services. Due dates for the next three months are added for each one.", links: [["/import/client", "Import clients"]] },
-    events: { text: "Add your price list and your vendors. Both can be imported from Excel or a CSV file.", links: [["/import/package", "Import the price list"], ["/import/vendor", "Import vendors"]] },
-  };
+  // The product's first records (its entry's setup); a product without its own records yet skips to invoices and WhatsApp.
+  const records: { text: string; links: [string, string][] } = ui.setup ?? { text: `Nothing to add here yet: invoices and WhatsApp work straight away, and ${p.name}'s own records arrive with its own pages.`, links: [] };
   const field = (k: keyof typeof biz, label: string, hint?: string, type = "text") => (
     <div className="field">
       <label htmlFor={`b-${k}`} className="field__label">
@@ -191,18 +189,22 @@ export function Setup() {
         {step === 2 && (
           <>
             <h2>Your records</h2>
-            <p>{records[p.id]!.text}</p>
-            <ul className="link-list">
-              {records[p.id]!.links.map(([to, label]) => (
-                <li key={to}>
-                  <Link to={to}>
-                    {label}
-                    <Icon name="arrowRight" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Note>Do it now or after set-up: set-up doesn't wait for it. "Back to set-up" brings you back to this step.</Note>
+            <p>{records.text}</p>
+            {records.links.length > 0 && (
+              <>
+                <ul className="link-list">
+                  {records.links.map(([to, label]) => (
+                    <li key={to}>
+                      <Link to={to}>
+                        {label}
+                        <Icon name="arrowRight" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <Note>Do it now or after set-up: set-up doesn't wait for it. "Back to set-up" brings you back to this step.</Note>
+              </>
+            )}
           </>
         )}
         {step === 3 && (

@@ -9,6 +9,7 @@ import { useBoot } from "../../app/boot.tsx";
 import { BarList, LineChart } from "../../components/Charts.tsx";
 import { Badge, Card, ErrorNote, KeyValues, Loading, PageHead, Segmented, Stat, StatGrid, Table } from "../../components/ui.tsx";
 import { labelOf } from "./kit.tsx";
+import "../clinic/clinic.css";
 import "./dental.css";
 
 interface ReportData {

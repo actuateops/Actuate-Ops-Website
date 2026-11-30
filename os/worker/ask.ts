@@ -24,19 +24,13 @@ import { nowOf, product, todayOf } from "./context.ts";
 import type { Env } from "./env.ts";
 import { aiLive, dentalTask, docTask, enquiryTask, noticeTask, runTask, siteReplyTask, type SiteReplyInput } from "./ai.ts";
 import { brandOf, businessOf } from "./settings.ts";
-import { clinicSettings, resources, slotsOver, type ClinicSettings, type Treatment } from "./dental.ts";
+import { clinicSettings, hoursText, resources, slotsOver, type ClinicSettings, type Treatment } from "./clinic.ts";
 import { eventWord } from "./events.ts";
+import { serverOf, type SiteDraft } from "./products.ts";
 import { andList, bookable, bookedDates, budgetCard, budgetFor, contactActions, contactOf, dayCounts, dueDate, estimateCard, eventTypeLabel, functionsFor, genericDates, hoursDays, ideasCard, inHouse, openState, packageGroups, packagesOf, portfolioItems, priceItem, serviceItems, siteOf, slotOption, specialtyLabel, visitFor, visitingDays, visitTreatment, type DentalRes } from "./site.ts";
-import { hoursText } from "./assistant.ts";
-
 type Lang = "en" | "hi";
 
-interface Draft extends SiteAnswer {
-  context: AskContext;
-  /** False when the rules couldn't answer and handed it to a person. */
-  answered: boolean;
-  lang: Lang;
-}
+type Draft = SiteDraft;
 
 const PROFILE_KEYS = ["entity", "turnover", "gst", "tds"] as const;
 
@@ -314,7 +308,7 @@ function priceCard(w: DentalWorld, items: Rec<Treatment>[], title: string, alter
   };
 }
 
-async function askDental(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
+export async function askDental(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
   const today = todayOf(env);
   const [res, clinic, business, brand] = await Promise.all([resources(env), clinicSettings(env), businessOf(env), brandOf(env)]);
   const read = readDental(text, today);
@@ -618,7 +612,7 @@ function profileSentence(p: CaProfile): string {
   return `${entity === "llp" ? "an LLP" : entity === "huf" ? "an HUF" : `${a(entity)} ${entity}`} ${bits.join(", ")}`;
 }
 
-async function askCa(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
+export async function askCa(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
   const today = todayOf(env);
   const [business, brand] = await Promise.all([businessOf(env), brandOf(env)]);
   const contact = contactOf(business, site);
@@ -785,7 +779,7 @@ export function billCard(x: { kind: string | null; party: string | null; gstin: 
 
 const PER_PLATE = /(?:₹|rs\.?|inr)?\s*([\d,]{3,6})\s*(?:per|a|\/)\s*(?:plate|head|person|guest)/i;
 
-async function askEvents(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
+export async function askEvents(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
   const today = todayOf(env);
   const [business, brand] = await Promise.all([businessOf(env), brandOf(env)]);
   const contact = contactOf(business, site);
@@ -939,19 +933,32 @@ async function askEvents(env: Env, site: SiteContent, text: string, ctx: AskCont
 // ---------- The wording (AI on) ----------
 
 async function factsFor(env: Env, site: SiteContent): Promise<string> {
-  const p = product(env).id;
   const lines = site.faqs.map((f) => `Q: ${f.q} A: ${f.a}`);
-  if (p === "dental") {
-    const [res, clinic, business] = await Promise.all([resources(env), clinicSettings(env), businessOf(env)]);
-    lines.push(`Hours: ${hoursText(clinic.hours)}. Address: ${business.address}.`);
-    for (const t of res.treatments.filter((x) => x.data.price > 0)) lines.push(`Price: ${t.data.name} ${money(t.data.price)}${t.data.tax ? ` plus ${t.data.tax}% GST` : ""}.`);
-    for (const x of site.aftercare) lines.push(`Aftercare (${CATEGORY_LABEL[x.category] ?? x.category}): ${x.text}`);
-  } else if (p === "ca") {
-    for (const s of serviceItems(site)) lines.push(`Service: ${s.name}. ${s.about} ${s.from_label}.`);
-  } else {
-    for (const g of packageGroups(await packagesOf(env))) for (const i of g.items) lines.push(`Price: ${i.name} ${i.price_label}.`);
-  }
+  const own = serverOf(env).web.facts;
+  if (own) lines.push(...(await own(env, site)));
   return lines.join("\n");
+}
+
+/** Dental OS: hours, the address, prices and aftercare notes. */
+export async function dentalFacts(env: Env, site: SiteContent): Promise<string[]> {
+  const lines: string[] = [];
+  const [res, clinic, business] = await Promise.all([resources(env), clinicSettings(env), businessOf(env)]);
+  lines.push(`Hours: ${hoursText(clinic.hours)}. Address: ${business.address}.`);
+  for (const t of res.treatments.filter((x) => x.data.price > 0)) lines.push(`Price: ${t.data.name} ${money(t.data.price)}${t.data.tax ? ` plus ${t.data.tax}% GST` : ""}.`);
+  for (const x of site.aftercare) lines.push(`Aftercare (${CATEGORY_LABEL[x.category] ?? x.category}): ${x.text}`);
+  return lines;
+}
+
+/** CA OS: the services and their fees. */
+export async function caFacts(_env: Env, site: SiteContent): Promise<string[]> {
+  return serviceItems(site).map((s) => `Service: ${s.name}. ${s.about} ${s.from_label}.`);
+}
+
+/** Event OS: the price list. */
+export async function eventsFacts(env: Env): Promise<string[]> {
+  const lines: string[] = [];
+  for (const g of packageGroups(await packagesOf(env))) for (const i of g.items) lines.push(`Price: ${i.name} ${i.price_label}.`);
+  return lines;
 }
 
 /** Answers whose exact words matter (urgent care, which dentist, aftercare, notices, due dates) keep the rules' wording. */
@@ -960,7 +967,7 @@ const KEEP_WORDING = ["urgent", "visit", "aftercare", "notice", "dates", "compli
 async function polish(env: Env, site: SiteContent, question: string, d: Draft): Promise<Draft> {
   if (!aiLive(env) || KEEP_WORDING.includes(String(d.context.topic))) return d;
   const brand = await brandOf(env);
-  const input: SiteReplyInput = { question, draft: d.reply, answered: d.answered, lang: d.lang, business: brand.name, product: product(env).id, facts: await factsFor(env, site) };
+  const input: SiteReplyInput = { question, draft: d.reply, answered: d.answered, lang: d.lang, business: brand.name, product: product(env).id, guard: serverOf(env).web.guard, facts: await factsFor(env, site) };
   const r = await runTask(env, siteReplyTask(input), input);
   if (r.provider !== "model") return d;
   return { ...d, reply: r.out.reply.trim(), answered: r.out.answered };
@@ -968,11 +975,21 @@ async function polish(env: Env, site: SiteContent, question: string, d: Draft): 
 
 /** One turn of the website's assistant. */
 export async function askSite(env: Env, site: SiteContent, message: string, context: AskContext): Promise<AskResponse> {
-  const p = product(env).id;
   const text = message.slice(0, SITE_LIMITS.message);
-  const draft = p === "dental" ? await askDental(env, site, text, context) : p === "ca" ? await askCa(env, site, text, context) : await askEvents(env, site, text, context);
+  const ask = serverOf(env).web.ask ?? askNobody;
+  const draft = await ask(env, site, text, context);
   const d = await polish(env, site, text, draft);
   return { reply: d.reply, cards: d.cards, suggestions: d.suggestions.slice(0, 6), context: d.context, lang: d.lang };
+}
+
+/** A product without its own assistant: every question goes to a person. */
+async function askNobody(env: Env, site: SiteContent, text: string): Promise<Draft> {
+  const [brand, business] = await Promise.all([brandOf(env), businessOf(env)]);
+  const lang: Lang = siteLang(text);
+  const contact = contactOf(business, site);
+  const faqs = matchFaqs(text, site.faqs);
+  if (faqs.length) return { reply: faqs[0]!.a, cards: [faqCard(faqs)], suggestions: [], context: { topic: "faq" }, answered: true, lang };
+  return { reply: handoffReply(contact, lang, brand.name), cards: [handoff(contact, lang, brand.name)], suggestions: [], context: { topic: "other" }, answered: false, lang };
 }
 
 // ---------- The customer area: questions about their own records ----------
@@ -997,67 +1014,78 @@ export async function askOwn(env: Env, page: MePage, message: string): Promise<S
   const text = message.slice(0, 1000);
   const site = await siteOf(env);
   const lang: Lang = siteLang(text);
+  const off = (): SiteAnswer => ({ reply: handoffReply(page.contact, lang, page.brand.name), cards: [handoff(page.contact, lang, page.brand.name)], suggestions: page.suggestions });
+  const own = serverOf(env).web.own;
+  return (own ? await own(env, page, text, site) : null) ?? off();
+}
+
+/** Dental OS: a patient's visits, bills, plans, prescriptions and aftercare. */
+export async function dentalOwn(env: Env, page: MePage, text: string, site: SiteContent): Promise<SiteAnswer | null> {
+  const lang: Lang = siteLang(text);
   const hi = lang === "hi";
   const contact = page.contact;
   const who = page.brand.name;
-  const off = (): SiteAnswer => ({ reply: handoffReply(contact, lang, who), cards: [handoff(contact, lang, who)], suggestions: page.suggestions });
-  if (page.product === "dental") {
-    const d = page as MeDental & MePage;
-    const urgent = urgentReasons(text);
-    if (urgent.length) {
-      const r = await askDental(env, site, text, {});
-      return { reply: r.reply, cards: r.cards.filter((c) => c.type === "urgent" || c.type === "aftercare"), suggestions: [] };
-    }
-    const visits = (title: string, cancel: boolean): Card => ({ type: "visits", title, items: d.upcoming, actions: cancel ? d.upcoming.filter((v) => v.can_cancel).map((v) => ({ kind: "cancel" as const, label: `Cancel ${/^(Today|Tomorrow)/.test(v.label) ? lowerFirst(v.label) : v.label}`, appointment_id: v.id })) : [] });
-    if (OWN.cancel.test(text)) {
-      if (!d.upcoming.length) return { reply: hi ? "आपकी कोई विज़िट बुक नहीं है।" : "You don't have a visit booked, so there's nothing to cancel.", cards: [], suggestions: page.suggestions };
-      return { reply: hi ? "जिस विज़िट पर नहीं आ सकते, उस पर रद्द करें दबाएँ। क्लिनिक को तुरंत पता चल जाएगा।" : "Tap Cancel on the visit you can't make. The front desk is told straight away, and the time goes to someone else.", cards: [visits("Your visits", true)], suggestions: ["When is my next visit?"] };
-    }
-    if (OWN.move.test(text)) return { reply: "To change a visit, cancel it here and book a new time on the website, or message us on WhatsApp and the front desk will move it.", cards: [visits("Your visits", true), handoff(contact, lang, who)], suggestions: ["Book a new time"] };
-    if (OWN.rx.test(text)) {
-      if (!d.prescriptions.length) return { reply: hi ? "आपके पेज पर कोई पर्चा नहीं है।" : "There are no prescriptions on your page. Call the clinic if you were expecting one.", cards: [handoff(contact, lang, who)], suggestions: page.suggestions };
-      return { reply: hi ? "आपके पर्चे नीचे हैं। दवा के बारे में सवाल हों तो क्लिनिक को फ़ोन करें।" : "Your prescriptions are below. For any question about your medicines, call the clinic.", cards: [{ type: "prescriptions", items: d.prescriptions, note: "Take medicines only as your dentist prescribed. Call the clinic with any question." }], suggestions: page.suggestions };
-    }
-    if (OWN.aftercare.test(text) && !OWN.next.test(text)) {
-      const items = d.aftercare.length ? d.aftercare : [];
-      if (!items.length) return { reply: hi ? "आपकी हाल की विज़िट के लिए कोई ख़ास सलाह नहीं है। कुछ ठीक न लगे तो क्लिनिक को फ़ोन करें।" : "Your recent visits don't have aftercare notes. If anything feels wrong, call the clinic.", cards: [handoff(contact, lang, who)], suggestions: page.suggestions };
-      const card: AftercareCard = { type: "aftercare", items, contact_note: "Call the clinic straight away if bleeding doesn't stop, if pain or swelling gets worse instead of better, or if you get a fever.", contact, actions: contactActions(contact, lang) };
-      return { reply: `Here's the clinic's advice after your recent treatment. ${card.contact_note}`, cards: [card], suggestions: page.suggestions };
-    }
-    if (OWN.money.test(text)) {
-      const n = d.invoices.filter((i) => i.due.amount > 0);
-      return { reply: d.balance.amount > 0 ? `You have ${d.balance.label} left to pay${n.length > 1 ? ` across ${n.length} bills` : ""}. Each bill opens with a UPI link to pay it.` : "Nothing is due. Thank you.", cards: [{ type: "money", title: "Your bills", items: d.invoices, balance: d.balance, actions: [] }], suggestions: page.suggestions };
-    }
-    if (OWN.plan.test(text) && d.plans.length) {
-      const p = d.plans.find((x) => x.status === "in_progress" || x.status === "accepted") ?? d.plans[0]!;
-      const next = p.items.find((i) => !i.done);
-      return { reply: `Your plan "${p.title}" has ${p.done} of ${p.total} treatments done${next ? `. Next is ${lowerFirst(next.desc)}${next.tooth ? ` (tooth ${next.tooth})` : ""}.` : "."}`, cards: [{ type: "plans", items: d.plans }], suggestions: page.suggestions };
-    }
-    if (OWN.next.test(text) || OWN.schedule.test(text)) {
-      const v = d.upcoming[0];
-      return { reply: v ? (hi ? `आपकी अगली विज़िट ${v.label} है, ${v.dentist} के साथ।` : `Your next visit is ${/^(Today|Tomorrow)/.test(v.label) ? lowerFirst(v.label) : `on ${v.label}`} with ${v.dentist}, for ${withArticle(v.treatment)}.`) : hi ? "आपकी कोई विज़िट बुक नहीं है।" : "You don't have a visit booked. Book one on the website or message us on WhatsApp.", cards: [visits("Your visits", true)], suggestions: page.suggestions };
-    }
-    return off();
+  const d = page as MeDental & MePage;
+  const urgent = urgentReasons(text);
+  if (urgent.length) {
+    const r = await askDental(env, site, text, {});
+    return { reply: r.reply, cards: r.cards.filter((c) => c.type === "urgent" || c.type === "aftercare"), suggestions: [] };
   }
-  if (page.product === "events") {
-    const e = page as MeEvents & MePage;
-    const ev = e.events.find((x) => (x.end || x.start) >= todayOf(env)) ?? e.events[e.events.length - 1];
-    if (!ev) return off();
-    if (OWN.money.test(text)) {
-      const next = ev.payments.find((p) => p.status !== "upcoming" && p.due.amount > 0) ?? ev.payments.find((p) => p.status === "upcoming");
-      const reply = !next ? "Everything is paid. Thank you." : next.status === "upcoming" ? `The next payment, ${next.due.label} for ${lowerFirst(next.label)}, is due on ${next.due_date_label}. We'll send the invoice before then.` : `Your next payment is ${next.due.label} for ${lowerFirst(next.label)}, due on ${next.due_date_label}. The invoice has a UPI link to pay it.`;
-      return { reply, cards: [{ type: "money", title: `Payments for ${ev.name}`, items: ev.payments, balance: ev.due, actions: [] }], suggestions: page.suggestions };
-    }
-    if (OWN.rsvp.test(text)) {
-      const r = ev.rsvp;
-      return { reply: `${r.yes} ${r.yes === 1 ? "person has" : "people have"} said yes, ${r.maybe} maybe and ${r.no} no. ${r.waiting === 0 ? "Everyone has replied." : `${r.waiting} ${r.waiting === 1 ? "person hasn't" : "haven't"} replied yet.`}`, cards: [{ type: "rsvp", event: ev.name, counts: r, text: "Counts are people, including the family members each guest is bringing." }], suggestions: page.suggestions };
-    }
-    if (OWN.proposal.test(text) && ev.proposal) return { reply: `Your proposal ${ev.proposal.number} is ${ev.proposal.status_label.toLowerCase()}.`, cards: [{ type: "event", event: ev }], suggestions: page.suggestions };
-    if (OWN.schedule.test(text) || OWN.next.test(text)) {
-      return { reply: `${ev.name} is on ${ev.dates_label}${ev.venue ? ` at ${ev.venue}` : ""}${ev.functions.length ? `, with ${ev.functions.length} ${ev.functions.length === 1 ? "function" : "functions"}: ${andList(ev.functions.map((f) => f.name))}` : ""}.`, cards: [{ type: "event", event: ev }], suggestions: page.suggestions };
-    }
-    return off();
+  const visits = (title: string, cancel: boolean): Card => ({ type: "visits", title, items: d.upcoming, actions: cancel ? d.upcoming.filter((v) => v.can_cancel).map((v) => ({ kind: "cancel" as const, label: `Cancel ${/^(Today|Tomorrow)/.test(v.label) ? lowerFirst(v.label) : v.label}`, appointment_id: v.id })) : [] });
+  if (OWN.cancel.test(text)) {
+    if (!d.upcoming.length) return { reply: hi ? "आपकी कोई विज़िट बुक नहीं है।" : "You don't have a visit booked, so there's nothing to cancel.", cards: [], suggestions: page.suggestions };
+    return { reply: hi ? "जिस विज़िट पर नहीं आ सकते, उस पर रद्द करें दबाएँ। क्लिनिक को तुरंत पता चल जाएगा।" : "Tap Cancel on the visit you can't make. The front desk is told straight away, and the time goes to someone else.", cards: [visits("Your visits", true)], suggestions: ["When is my next visit?"] };
   }
+  if (OWN.move.test(text)) return { reply: "To change a visit, cancel it here and book a new time on the website, or message us on WhatsApp and the front desk will move it.", cards: [visits("Your visits", true), handoff(contact, lang, who)], suggestions: ["Book a new time"] };
+  if (OWN.rx.test(text)) {
+    if (!d.prescriptions.length) return { reply: hi ? "आपके पेज पर कोई पर्चा नहीं है।" : "There are no prescriptions on your page. Call the clinic if you were expecting one.", cards: [handoff(contact, lang, who)], suggestions: page.suggestions };
+    return { reply: hi ? "आपके पर्चे नीचे हैं। दवा के बारे में सवाल हों तो क्लिनिक को फ़ोन करें।" : "Your prescriptions are below. For any question about your medicines, call the clinic.", cards: [{ type: "prescriptions", items: d.prescriptions, note: "Take medicines only as your dentist prescribed. Call the clinic with any question." }], suggestions: page.suggestions };
+  }
+  if (OWN.aftercare.test(text) && !OWN.next.test(text)) {
+    const items = d.aftercare.length ? d.aftercare : [];
+    if (!items.length) return { reply: hi ? "आपकी हाल की विज़िट के लिए कोई ख़ास सलाह नहीं है। कुछ ठीक न लगे तो क्लिनिक को फ़ोन करें।" : "Your recent visits don't have aftercare notes. If anything feels wrong, call the clinic.", cards: [handoff(contact, lang, who)], suggestions: page.suggestions };
+    const card: AftercareCard = { type: "aftercare", items, contact_note: "Call the clinic straight away if bleeding doesn't stop, if pain or swelling gets worse instead of better, or if you get a fever.", contact, actions: contactActions(contact, lang) };
+    return { reply: `Here's the clinic's advice after your recent treatment. ${card.contact_note}`, cards: [card], suggestions: page.suggestions };
+  }
+  if (OWN.money.test(text)) {
+    const n = d.invoices.filter((i) => i.due.amount > 0);
+    return { reply: d.balance.amount > 0 ? `You have ${d.balance.label} left to pay${n.length > 1 ? ` across ${n.length} bills` : ""}. Each bill opens with a UPI link to pay it.` : "Nothing is due. Thank you.", cards: [{ type: "money", title: "Your bills", items: d.invoices, balance: d.balance, actions: [] }], suggestions: page.suggestions };
+  }
+  if (OWN.plan.test(text) && d.plans.length) {
+    const p = d.plans.find((x) => x.status === "in_progress" || x.status === "accepted") ?? d.plans[0]!;
+    const next = p.items.find((i) => !i.done);
+    return { reply: `Your plan "${p.title}" has ${p.done} of ${p.total} treatments done${next ? `. Next is ${lowerFirst(next.desc)}${next.tooth ? ` (tooth ${next.tooth})` : ""}.` : "."}`, cards: [{ type: "plans", items: d.plans }], suggestions: page.suggestions };
+  }
+  if (OWN.next.test(text) || OWN.schedule.test(text)) {
+    const v = d.upcoming[0];
+    return { reply: v ? (hi ? `आपकी अगली विज़िट ${v.label} है, ${v.dentist} के साथ।` : `Your next visit is ${/^(Today|Tomorrow)/.test(v.label) ? lowerFirst(v.label) : `on ${v.label}`} with ${v.dentist}, for ${withArticle(v.treatment)}.`) : hi ? "आपकी कोई विज़िट बुक नहीं है।" : "You don't have a visit booked. Book one on the website or message us on WhatsApp.", cards: [visits("Your visits", true)], suggestions: page.suggestions };
+  }
+  return null;
+}
+
+/** Event OS: a customer's payments, RSVPs, proposal and schedule. */
+export async function eventsOwn(env: Env, page: MePage, text: string): Promise<SiteAnswer | null> {
+  const e = page as MeEvents & MePage;
+  const ev = e.events.find((x) => (x.end || x.start) >= todayOf(env)) ?? e.events[e.events.length - 1];
+  if (!ev) return null;
+  if (OWN.money.test(text)) {
+    const next = ev.payments.find((p) => p.status !== "upcoming" && p.due.amount > 0) ?? ev.payments.find((p) => p.status === "upcoming");
+    const reply = !next ? "Everything is paid. Thank you." : next.status === "upcoming" ? `The next payment, ${next.due.label} for ${lowerFirst(next.label)}, is due on ${next.due_date_label}. We'll send the invoice before then.` : `Your next payment is ${next.due.label} for ${lowerFirst(next.label)}, due on ${next.due_date_label}. The invoice has a UPI link to pay it.`;
+    return { reply, cards: [{ type: "money", title: `Payments for ${ev.name}`, items: ev.payments, balance: ev.due, actions: [] }], suggestions: page.suggestions };
+  }
+  if (OWN.rsvp.test(text)) {
+    const r = ev.rsvp;
+    return { reply: `${r.yes} ${r.yes === 1 ? "person has" : "people have"} said yes, ${r.maybe} maybe and ${r.no} no. ${r.waiting === 0 ? "Everyone has replied." : `${r.waiting} ${r.waiting === 1 ? "person hasn't" : "haven't"} replied yet.`}`, cards: [{ type: "rsvp", event: ev.name, counts: r, text: "Counts are people, including the family members each guest is bringing." }], suggestions: page.suggestions };
+  }
+  if (OWN.proposal.test(text) && ev.proposal) return { reply: `Your proposal ${ev.proposal.number} is ${ev.proposal.status_label.toLowerCase()}.`, cards: [{ type: "event", event: ev }], suggestions: page.suggestions };
+  if (OWN.schedule.test(text) || OWN.next.test(text)) {
+    return { reply: `${ev.name} is on ${ev.dates_label}${ev.venue ? ` at ${ev.venue}` : ""}${ev.functions.length ? `, with ${ev.functions.length} ${ev.functions.length === 1 ? "function" : "functions"}: ${andList(ev.functions.map((f) => f.name))}` : ""}.`, cards: [{ type: "event", event: ev }], suggestions: page.suggestions };
+  }
+  return null;
+}
+
+/** CA OS: a client's fees, what's still needed and their due dates. */
+export async function caOwn(_env: Env, page: MePage, text: string): Promise<SiteAnswer | null> {
   const c = page as MeCa & MePage;
   // "What's due" is about filings; fees are fees, invoices, paying or owing.
   if (/\b(fees?|invoices?|owe|pay\w*|bills?|outstanding|balance|amount)\b/i.test(text) && !OWN.needed.test(text)) {
@@ -1072,6 +1100,5 @@ export async function askOwn(env: Env, page: MePage, message: string): Promise<S
     const next = c.due[0];
     return { reply: next ? `Next is ${next.form} for ${next.period}, due on ${next.due_label} (${(next.status_label ?? "").toLowerCase()}).` : "Nothing falls due in the next two months.", cards: [{ type: "compliance", title: "Your due dates", profile: null, items: c.due, notes: ["Dates can move when the government extends them. We'll tell you."], actions: [] }], suggestions: page.suggestions };
   }
-  return off();
+  return null;
 }
-

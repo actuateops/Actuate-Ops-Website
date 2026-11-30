@@ -6,8 +6,10 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Boot } from "../../shared/api.ts";
+import { setActiveProduct } from "../../shared/entities.ts";
 import { accessTo, isAdmin, productOf, type Access, type ProductDef } from "../../shared/products.ts";
 import { api } from "../lib/api.ts";
+import { setUiProduct, uiOf, type UiInstalled } from "./registry.ts";
 
 const Ctx = createContext<Boot | null>(null);
 
@@ -18,6 +20,10 @@ export function useBootQuery() {
 }
 
 export function BootProvider({ boot, children }: { boot: Boot; children: ReactNode }) {
+  // From here on, entity() and linkTo() answer for this install's product.
+  // Set while rendering, so the pages below see it on their first render.
+  setActiveProduct(boot.product);
+  setUiProduct(boot.product);
   useTheme(boot.brand.colour);
   useEffect(() => {
     document.title = boot.brand.name;
@@ -32,6 +38,9 @@ export function useBoot(): Boot {
 }
 
 export const useProduct = (): ProductDef => productOf(useBoot().product);
+
+/** The install's entry in the app's registry: its pages, settings tabs, help, simulator examples and the rest. */
+export const useUi = (): UiInstalled => uiOf(useBoot().product);
 
 export function useCan() {
   const boot = useBoot();

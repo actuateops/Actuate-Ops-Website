@@ -1,52 +1,26 @@
 // Settings, for the owner (or a partner): the brand everyone sees, business
 // details, the team, which modules are on, how much the assistant does on
 // its own, message wording, the product's own settings, scheduled messages,
-// backups and, on demos, rebranding and reset.
+// backups and, on demos, rebranding and reset. A product's own tabs, data
+// lists, review link, team link and AI task names come from its entry
+// (src/pages/<id>/product.tsx); the form pieces are in settings-kit.tsx.
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { AiMode, AiWorkflow, Brand, Business, UserRow } from "../../../shared/api.ts";
+import type { AiMode, Brand, Business, UserRow } from "../../../shared/api.ts";
 import { AI_MODES } from "../../../shared/api.ts";
-import type { Template } from "../../../shared/templates.ts";
-import type { TallyLedgers } from "../../../shared/tally.ts";
-import type { Hours } from "../../../shared/slots.ts";
-import { WEEKDAYS, formatDate } from "../../../shared/dates.ts";
-import { post, put, upload, patch } from "../../lib/api.ts";
+import { formatDate } from "../../../shared/dates.ts";
+import { post, upload, patch } from "../../lib/api.ts";
 import { useAction, useApi, useList, useTeam } from "../../lib/data.ts";
-import { BOOT_KEY, useBoot, useIsAdmin, useProduct } from "../../app/boot.tsx";
+import { useBoot, useIsAdmin, useProduct, useUi } from "../../app/boot.tsx";
 import { Badge, Button, Card, CopyButton, Empty, ErrorNote, Explained, Loading, Note, PageHead, Segmented, Table } from "../../components/ui.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
 import { Dialog, ConfirmDialog } from "../../components/Dialog.tsx";
-import { EntityList } from "../../components/EntityList.tsx";
-import { RecordDialog } from "../../components/RecordDialog.tsx";
 import { Select } from "../../components/fields.tsx";
 import { useToast } from "../../components/Toast.tsx";
 import { Icon } from "../../components/Icons.tsx";
-
-interface SettingsData {
-  brand: Brand;
-  business: Business;
-  modules: string[] | null;
-  ai: { modes: Record<string, AiMode>; workflows: AiWorkflow[]; live: boolean; runs: { task: string; provider: string; n: number; ms: number; ok: number }[] };
-  templates: { overrides: Record<string, Record<string, string>>; defs: Template[] };
-  clinic: { hours: Hours; step: number; reminders: boolean; recall: boolean; review: boolean; online: string[] } | null;
-  firm: { signoff: boolean } | null;
-  tally: TallyLedgers | null;
-  events: { milestones: { label: string; pct: number; before: number | null }[]; sac: string } | null;
-  jobs: { id: string; label: string; when: string }[];
-  whatsapp: { connected: boolean };
-  links: boolean;
-  email: boolean;
-}
-
-const TASKS: Record<string, string> = {
-  "dental.intent": "Reading patients' WhatsApp messages",
-  "ca.document": "Reading documents",
-  "ca.notice": "Summarising notices",
-  "events.enquiry": "Reading enquiries",
-  "events.rsvp": "Reading RSVPs",
-};
+import { Section, Text, Toggle, useSaveSetting, type SettingsData } from "./settings-kit.tsx";
 
 const COLOURS = ["#0f766e", "#1d4ed8", "#be185d", "#7c3aed", "#c2410c", "#15803d", "#0e7490", "#b91c1c", "#334155", "#a16207"];
 
@@ -54,6 +28,7 @@ export function Settings() {
   const admin = useIsAdmin();
   const boot = useBoot();
   const p = useProduct();
+  const ui = useUi();
   const { tab = "brand" } = useParams();
   const nav = useNavigate();
   const s = useApi<SettingsData>(admin ? "/admin/settings" : null);
@@ -71,9 +46,8 @@ export function Settings() {
     { id: "brand", label: "Brand", panel: <BrandTab d={d} /> },
     { id: "business", label: "Business", panel: <BusinessTab d={d} /> },
     { id: "team", label: "Team", panel: <TeamTab /> },
-    ...(p.id === "dental" ? [{ id: "clinic", label: "Clinic", panel: <ClinicTab d={d} /> }] : []),
-    ...(p.id === "ca" ? [{ id: "firm", label: "Firm", panel: <FirmTab d={d} /> }] : []),
-    ...(p.id === "events" ? [{ id: "company", label: "Company", panel: <CompanyTab d={d} /> }] : []),
+    // The product's own tabs (Clinic, Firm, Company...).
+    ...ui.settingsTabs.map((t) => ({ id: t.id, label: t.label, panel: t.panel(d) })),
     { id: "modules", label: "Modules", panel: <ModulesTab d={d} /> },
     { id: "assistant", label: "AI and WhatsApp", panel: <AssistantTab d={d} /> },
     { id: "messages", label: "Messages", panel: <MessagesTab d={d} /> },
@@ -87,65 +61,6 @@ export function Settings() {
       <PageHead title="Settings" sub={`How ${boot.brand.name} looks and works. Changes apply to everyone on the team straight away.`} />
       <Tabs label="Settings" value={tabs.some((t) => t.id === tab) ? tab : "brand"} onChange={(t) => nav(`/settings/${t}`, { replace: true })} tabs={tabs} />
     </>
-  );
-}
-
-/** Saves one setting, then refreshes the app (the brand and modules live in boot). */
-function useSaveSetting(key: string) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const m = useAction((value: unknown) => put(`/admin/settings/${key}`, value));
-  return {
-    pending: m.isPending,
-    save: async (value: unknown, ok = "Saved") => {
-      try {
-        await m.mutateAsync(value);
-        await qc.invalidateQueries({ queryKey: BOOT_KEY });
-        toast(ok);
-        return true;
-      } catch (err) {
-        toast(err instanceof Error ? err.message : "Couldn't save.", "error");
-        return false;
-      }
-    },
-  };
-}
-
-function Section({ title, sub, children, actions }: { title: string; sub?: ReactNode; children: ReactNode; actions?: ReactNode }) {
-  return (
-    <Card title={title} sub={sub} actions={actions}>
-      {children}
-    </Card>
-  );
-}
-
-function Text({ label, value, onChange, hint, type = "text", wide, placeholder }: { label: string; value: string; onChange: (v: string) => void; hint?: string; type?: string; wide?: boolean; placeholder?: string }) {
-  const id = useId();
-  return (
-    <div className="field" data-wide={wide || undefined}>
-      <label htmlFor={id} className="field__label">
-        {label}
-      </label>
-      {type === "textarea" ? <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} /> : <input id={id} type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />}
-      {hint && <p className="field__hint">{hint}</p>}
-    </div>
-  );
-}
-
-function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label className="check" htmlFor={id}>
-        <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby={hint ? `${id}-h` : undefined} />
-        <span>{label}</span>
-      </label>
-      {hint && (
-        <p className="field__hint" id={`${id}-h`}>
-          {hint}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -239,7 +154,7 @@ function BrandTab({ d }: { d: SettingsData }) {
 }
 
 function BusinessTab({ d }: { d: SettingsData }) {
-  const p = useProduct();
+  const ui = useUi();
   const [b, setB] = useState(d.business);
   const s = useSaveSetting("business");
   const set = (k: keyof Business) => (v: string) => setB({ ...b, [k]: v });
@@ -254,7 +169,7 @@ function BusinessTab({ d }: { d: SettingsData }) {
         <Text label="GSTIN" value={b.gstin} onChange={set("gstin")} hint="Leave blank if you're not registered. With it, invoices become tax invoices." />
         <Text label="UPI ID" value={b.upi} onChange={set("upi")} placeholder="name@bank" hint="Payment links and QR codes on invoices pay this UPI ID directly, with no gateway fees." />
         <Text label="Website" value={b.website} onChange={set("website")} placeholder="https://" />
-        {p.id === "dental" && <Text label="Review link" value={b.review_link} onChange={set("review_link")} placeholder="https://" hint="Your Google review link. Happy patients are asked for a review an hour after their visit." />}
+        {ui.reviewLink && <Text label="Review link" value={b.review_link} onChange={set("review_link")} placeholder="https://" hint={ui.reviewLink} />}
       </div>
       <div className="form-actions">
         <Button variant="primary" busy={s.pending} onClick={() => void s.save(b, "Business details saved")}>
@@ -323,9 +238,10 @@ function TeamTab() {
 
 function PersonDialog({ person, me, onClose, onDone }: { person: UserRow | null; me: string; onClose: () => void; onDone: (msg: string) => void }) {
   const p = useProduct();
+  const link = useUi().teamLink;
   const [v, setV] = useState({ email: person?.email ?? "", name: person?.name ?? "", role: person?.role ?? p.roles[1]?.id ?? p.roles[0]!.id, phone: person?.phone ?? "", link_id: person?.link_id ?? "", status: person?.status ?? "invited" });
   const [error, setError] = useState<string | null>(null);
-  const dentists = useList("provider", { limit: 50 }, p.id === "dental");
+  const linkable = useList(link?.entity ?? "", { limit: 50 }, !!link);
   const save = useAction(() => (person ? patch(`/admin/team/${person.id}`, { name: v.name, role: v.role, phone: v.phone, link_id: v.link_id || null, status: v.status }) : post("/admin/team", v)));
   const role = p.roles.find((r) => r.id === v.role);
   return (
@@ -352,13 +268,13 @@ function PersonDialog({ person, me, onClose, onDone }: { person: UserRow | null;
           {role && <p className="field__hint">{role.about}</p>}
         </div>
         <Text label="Mobile (optional)" type="tel" value={v.phone} onChange={(x) => setV({ ...v, phone: x })} />
-        {p.id === "dental" && (
+        {link && (
           <div className="field">
-            <label htmlFor="pd-dentist" className="field__label">
-              They are this dentist (optional)
+            <label htmlFor="pd-link" className="field__label">
+              {link.label}
             </label>
-            <Select id="pd-dentist" value={v.link_id} options={(dentists.data?.items ?? []).map((d) => ({ value: d.id, label: d.title }))} onChange={(x) => setV({ ...v, link_id: x })} placeholder="Not a dentist" />
-            <p className="field__hint">So their calendar and prescriptions start with them.</p>
+            <Select id="pd-link" value={v.link_id} options={(linkable.data?.items ?? []).map((d) => ({ value: d.id, label: d.title }))} onChange={(x) => setV({ ...v, link_id: x })} placeholder={link.placeholder} />
+            <p className="field__hint">{link.hint}</p>
           </div>
         )}
         {person && person.id !== me && (
@@ -380,211 +296,7 @@ function PersonDialog({ person, me, onClose, onDone }: { person: UserRow | null;
   );
 }
 
-// ---------- Product settings ----------
-
-const DAY_NAMES: Record<string, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
-
-function ClinicTab({ d }: { d: SettingsData }) {
-  const nav = useNavigate();
-  const [c, setC] = useState(d.clinic!);
-  const s = useSaveSetting("clinic");
-  const treatments = useList<{ name: string; category: string }>("treatment", { limit: 200 });
-  const [dialog, setDialog] = useState<string | null>(null);
-  const order = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
-  const setDay = (day: string, ranges: [string, string][]) => setC({ ...c, hours: { ...c.hours, [day]: ranges } });
-  const bookingLink = `${location.origin}/book`;
-  return (
-    <>
-      <Section title="Opening hours" sub="Free times offered on WhatsApp and the booking page come from these hours, each dentist's own hours and what's already booked.">
-        <div className="hours">
-          {order.map((day) => {
-            const ranges = (c.hours[day as keyof Hours] ?? []) as [string, string][];
-            return (
-              <div key={day} className="hours__row">
-                <span className="hours__day">{DAY_NAMES[day]}</span>
-                {ranges.length === 0 ? (
-                  <span className="muted">Closed</span>
-                ) : (
-                  ranges.map((r, i) => (
-                    <span key={i} className="hours__range">
-                      <input type="time" aria-label={`${DAY_NAMES[day]} session ${i + 1} opens`} value={r[0]} onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} />
-                      <span aria-hidden="true">to</span>
-                      <input type="time" aria-label={`${DAY_NAMES[day]} session ${i + 1} closes`} value={r[1]} onChange={(e) => setDay(day, ranges.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} />
-                      <button type="button" className="icon-btn" aria-label={`Remove ${DAY_NAMES[day]} session ${i + 1}`} onClick={() => setDay(day, ranges.filter((_, j) => j !== i))}>
-                        <Icon name="close" />
-                      </button>
-                    </span>
-                  ))
-                )}
-                {ranges.length < 3 && (
-                  <Button size="small" variant="quiet" icon="plus" onClick={() => setDay(day, [...ranges, ranges.length ? ["17:00", "21:00"] : ["10:00", "14:00"]])}>
-                    {ranges.length ? "Add a session" : "Open this day"}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        <div className="form-grid" style={{ marginBlockStart: 14 }}>
-          <div className="field">
-            <label htmlFor="step" className="field__label">
-              Appointments start every
-            </label>
-            <Select id="step" required value={String(c.step)} options={[5, 10, 15, 20, 30].map((n) => ({ value: String(n), label: `${n} minutes` }))} onChange={(v) => setC({ ...c, step: Number(v) })} />
-          </div>
-        </div>
-      </Section>
-      <Section title="Messages to patients" sub="Each one follows the mode set for reminders in AI and WhatsApp.">
-        <Toggle label="Day-before reminders (sent at 6 pm)" checked={c.reminders} onChange={(v) => setC({ ...c, reminders: v })} hint="Patients reply YES to confirm or MOVE to change the time." />
-        <Toggle label="Six-monthly recalls (sent at 11 am when a check-up is due)" checked={c.recall} onChange={(v) => setC({ ...c, recall: v })} />
-        <Toggle label="Review requests (an hour after a visit, at most once in six months)" checked={c.review} onChange={(v) => setC({ ...c, review: v })} hint="Needs your review link in Business." />
-      </Section>
-      <Section title="Online booking" sub="Patients can book these treatments themselves on your booking page. Leave all off to offer consultations and check-ups.">
-        <div className="chips">
-          {(treatments.data?.items ?? []).map((t) => {
-            const on = c.online.includes(t.id);
-            return (
-              <button key={t.id} type="button" className="chip" aria-pressed={on} onClick={() => setC({ ...c, online: on ? c.online.filter((x) => x !== t.id) : [...c.online, t.id] })}>
-                {on && <Icon name="check" />}
-                {t.title}
-              </button>
-            );
-          })}
-        </div>
-        <Explained why="Put this link on your website, Google profile and Instagram. Bookings go straight into the calendar and the patient gets a WhatsApp confirmation.">
-          {(db) => (
-            <p className="link-line" aria-describedby={db}>
-              <a href="/book" target="_blank" rel="noopener">
-                {bookingLink}
-              </a>
-              <CopyButton value={bookingLink} label="Copy the booking page link" />
-            </p>
-          )}
-        </Explained>
-      </Section>
-      <div className="form-actions">
-        <Button variant="primary" busy={s.pending} onClick={() => void s.save(c, "Clinic settings saved")}>
-          Save clinic settings
-        </Button>
-      </div>
-      <Section
-        title="Dentists"
-        sub="Everyone who sees patients. Visiting consultants' share of fees shows in Reports."
-        actions={
-          <Button icon="plus" onClick={() => setDialog("provider")}>
-            Add a dentist
-          </Button>
-        }
-      >
-        <EntityList entity="provider" searchable={false} statusFilter={false} onOpen={(r) => setDialog(`provider:${r.id}`)} />
-      </Section>
-      <Section
-        title="Chairs"
-        actions={
-          <Button icon="plus" onClick={() => setDialog("chair")}>
-            Add a chair
-          </Button>
-        }
-      >
-        <EntityList entity="chair" searchable={false} statusFilter={false} onOpen={(r) => setDialog(`chair:${r.id}`)} />
-      </Section>
-      <Section
-        title="Treatments and prices"
-        sub="Chair time sets how long appointments are; prices fill treatment plans and bills."
-        actions={
-          <>
-            <Button icon="upload" onClick={() => nav("/import/treatment")}>
-              Import a price list
-            </Button>
-            <Button icon="plus" onClick={() => setDialog("treatment")}>
-              Add a treatment
-            </Button>
-          </>
-        }
-      >
-        <EntityList entity="treatment" statusFilter={false} onOpen={(r) => setDialog(`treatment:${r.id}`)} />
-      </Section>
-      {dialog && <RecordDialog entity={dialog.split(":")[0]!} id={dialog.split(":")[1] ?? null} open onClose={() => setDialog(null)} />}
-    </>
-  );
-}
-
-function FirmTab({ d }: { d: SettingsData }) {
-  const [firm, setFirm] = useState(d.firm!);
-  const [ledgers, setLedgers] = useState(d.tally!);
-  const sf = useSaveSetting("firm");
-  const st = useSaveSetting("tally");
-  const LABELS: Record<keyof TallyLedgers, string> = { purchase: "Purchases", sales: "Sales", inputCgst: "Input CGST", inputSgst: "Input SGST", inputIgst: "Input IGST", outputCgst: "Output CGST", outputSgst: "Output SGST", outputIgst: "Output IGST", cess: "Cess" };
-  return (
-    <>
-      <Section title="Partner sign-off" sub="How returns move to Filed.">
-        <Toggle label="A partner signs off each return before it's marked filed" checked={firm.signoff} onChange={(v) => setFirm({ signoff: v })} hint="Staff move a return to For partner review; a partner signs it off; then anyone can mark it filed with the ARN." />
-        <div className="form-actions">
-          <Button variant="primary" busy={sf.pending} onClick={() => void sf.save(firm)}>
-            Save
-          </Button>
-        </div>
-      </Section>
-      <Section title="Tally ledger names" sub="The Tally export uses these ledger names. They must match the ledgers in the client's Tally company; party ledgers are created if they're missing.">
-        <div className="form-grid">
-          {(Object.keys(LABELS) as (keyof TallyLedgers)[]).map((k) => (
-            <Text key={k} label={LABELS[k]} value={ledgers[k]} onChange={(v) => setLedgers({ ...ledgers, [k]: v })} />
-          ))}
-        </div>
-        <div className="form-actions">
-          <Button variant="primary" busy={st.pending} onClick={() => void st.save(ledgers, "Ledger names saved")}>
-            Save ledger names
-          </Button>
-        </div>
-      </Section>
-    </>
-  );
-}
-
-function CompanyTab({ d }: { d: SettingsData }) {
-  const [e, setE] = useState(d.events!);
-  const s = useSaveSetting("events");
-  const total = e.milestones.reduce((x, m) => x + (Number(m.pct) || 0), 0);
-  const formLink = `${location.origin}/enquire`;
-  return (
-    <>
-      <Section title="Payment milestones" sub="When a customer accepts a proposal, a draft invoice is made for each milestone. They must add up to 100%.">
-        <div className="milestones">
-          {e.milestones.map((m, i) => (
-            <div key={i} className="milestones__row">
-              <Text label="Name" value={m.label} onChange={(v) => setE({ ...e, milestones: e.milestones.map((x, j) => (j === i ? { ...x, label: v } : x)) })} />
-              <Text label="Share (%)" type="number" value={String(m.pct)} onChange={(v) => setE({ ...e, milestones: e.milestones.map((x, j) => (j === i ? { ...x, pct: Number(v) } : x)) })} />
-              <Text label="Days before the event" type="number" value={m.before === null ? "" : String(m.before)} placeholder="On booking" onChange={(v) => setE({ ...e, milestones: e.milestones.map((x, j) => (j === i ? { ...x, before: v === "" ? null : Number(v) } : x)) })} />
-              <button type="button" className="icon-btn" aria-label={`Remove ${m.label || "this milestone"}`} onClick={() => setE({ ...e, milestones: e.milestones.filter((_, j) => j !== i) })}>
-                <Icon name="close" />
-              </button>
-            </div>
-          ))}
-        </div>
-        <p className={total === 100 ? "muted small" : "form-error"}>They add up to {total}%.</p>
-        <Button size="small" variant="quiet" icon="plus" onClick={() => setE({ ...e, milestones: [...e.milestones, { label: "Another payment", pct: 0, before: 7 }] })}>
-          Add a milestone
-        </Button>
-        <div className="form-grid" style={{ marginBlockStart: 12 }}>
-          <Text label="SAC code on invoices" value={e.sac} onChange={(v) => setE({ ...e, sac: v })} hint="998596 is event management services." />
-        </div>
-        <div className="form-actions">
-          <Button variant="primary" busy={s.pending} disabled={total !== 100} onClick={() => void s.save(e)}>
-            Save milestones
-          </Button>
-        </div>
-      </Section>
-      <Section title="Enquiry form" sub="A form for your website or Instagram bio. Enquiries land in Enquiries with a follow-up for today.">
-        <p className="link-line">
-          <a href="/enquire" target="_blank" rel="noopener">
-            {formLink}
-          </a>
-          <CopyButton value={formLink} label="Copy the enquiry form link" />
-        </p>
-      </Section>
-    </>
-  );
-}
+// ---------- Modules, the assistant, messages, jobs and data ----------
 
 function ModulesTab({ d }: { d: SettingsData }) {
   const p = useProduct();
@@ -616,6 +328,7 @@ function ModulesTab({ d }: { d: SettingsData }) {
 }
 
 function AssistantTab({ d }: { d: SettingsData }) {
+  const tasks = useUi().aiTasks;
   const [modes, setModes] = useState<Record<string, AiMode>>(d.ai.modes);
   const s = useSaveSetting("ai");
   const webhook = `${location.origin}/api/whatsapp/webhook`;
@@ -648,7 +361,7 @@ function AssistantTab({ d }: { d: SettingsData }) {
           <Table
             rows={d.ai.runs.map((r) => ({ ...r, id: `${r.task}-${r.provider}` }))}
             columns={[
-              { key: "task", label: "Task", render: (r) => TASKS[r.task] ?? r.task },
+              { key: "task", label: "Task", render: (r) => tasks[r.task] ?? r.task },
               { key: "by", label: "Read by", render: (r) => (r.provider === "model" ? "AI model" : "Rules") },
               { key: "n", label: "Last 30 days", align: "end", render: (r) => r.n },
               { key: "ms", label: "Average time", align: "end", render: (r) => `${Math.round(r.ms)} ms` },
@@ -762,17 +475,7 @@ function JobsTab({ d }: { d: SettingsData }) {
 }
 
 function DataTab() {
-  const p = useProduct();
-  const MAIN: Record<string, [string, string][]> = {
-    dental: [["patient", "Patients"], ["appointment", "Appointments"], ["invoice", "Invoices"], ["payment", "Payments"], ["treatment", "Treatments and prices"], ["stock_item", "Stock"]],
-    ca: [["client", "Clients"], ["compliance", "Compliance calendar"], ["doc", "Documents"], ["invoice", "Invoices"], ["payment", "Payments"], ["timesheet", "Timesheets"]],
-    events: [["enquiry", "Enquiries"], ["event", "Events"], ["guest", "Guests"], ["vendor", "Vendors"], ["invoice", "Invoices"], ["package", "Price list"]],
-  };
-  const IMPORTS: Record<string, [string, string][]> = {
-    dental: [["patient", "Patients"], ["treatment", "Treatments and prices"], ["stock_item", "Stock"]],
-    ca: [["client", "Clients"], ["dsc", "DSC register"]],
-    events: [["package", "Price list"], ["vendor", "Vendors"], ["customer", "Customers"]],
-  };
+  const ui = useUi();
   return (
     <>
       <Section title="Backup" sub="Everything in this install as one file.">
@@ -789,7 +492,7 @@ function DataTab() {
       </Section>
       <Section title="Spreadsheets" sub="One kind of record as a CSV file that opens in Excel. Amounts are in rupees.">
         <ul className="link-list link-list--grid">
-          {MAIN[p.id]!.map(([e, label]) => (
+          {ui.exports.map(([e, label]) => (
             <li key={e}>
               <a href={`/api/export/${e}`} download>
                 {label}
@@ -801,7 +504,7 @@ function DataTab() {
       </Section>
       <Section title="Import" sub="Bring an existing list from Excel or a CSV file. You'll match its columns and see any problems before anything is saved.">
         <ul className="link-list link-list--grid">
-          {IMPORTS[p.id]!.map(([e, label]) => (
+          {ui.imports.map(([e, label]) => (
             <li key={e}>
               <Link to={`/import/${e}`}>
                 {label}

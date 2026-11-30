@@ -5,7 +5,6 @@
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
-import { APPOINTMENT_STATUSES } from "../../../shared/entities.ts";
 import { formatDate, formatTime } from "../../../shared/dates.ts";
 import { duration as fmtDuration, phone as fmtPhone } from "../../../shared/format.ts";
 import { post } from "../../lib/api.ts";
@@ -16,8 +15,8 @@ import { useToast } from "../../components/Toast.tsx";
 import { Button, KeyValues, Note, Segmented, Status } from "../../components/ui.tsx";
 import { Icon } from "../../components/Icons.tsx";
 import { SlotFinder } from "./BookDialog.tsx";
-import { DentistDot, canNoShow, labelOf, minutesBetween, nextStep, timeRange, useApptStatus, useNow, type Appt, type Chair, type Patient, type Provider, type Slot } from "./kit.tsx";
-import "./dental.css";
+import { DentistDot, canNoShow, labelOf, minutesBetween, nextStep, timeRange, useApptStatus, useClinic, useNow, type Appt, type Chair, type Patient, type Provider, type Slot } from "./kit.tsx";
+import "./clinic.css";
 
 export function ApptDialog({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<Appt> | null; providers: Rec<Provider>[]; chairs: Rec<Chair>[]; onClose: () => void; onMoved?: (a: Rec<Appt>) => void }) {
   return (
@@ -33,6 +32,7 @@ function ApptBody({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<App
   const now = useNow();
   const toast = useToast();
   const status = useApptStatus();
+  const { w, W, statuses } = useClinic();
   const patient = useRec<Patient>("patient", appt.data.patient_id);
   const [mode, setMode] = useState<"view" | "move" | "cancel">("view");
   const a = appt.data;
@@ -41,7 +41,7 @@ function ApptBody({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<App
   const dentist = providers.find((p) => p.id === a.provider_id);
   const chair = chairs.find((c) => c.id === a.chair_id);
   const edit = can("calendar", "edit");
-  const step = nextStep(a, boot.today);
+  const step = nextStep(a, boot.today, w);
   const noShow = day === boot.today && canNoShow(a, now.at);
   const gone = a.status === "cancelled" || a.status === "no_show";
   const movable = a.status !== "done" && (gone || day >= boot.today || ["booked", "confirmed"].includes(a.status));
@@ -99,7 +99,7 @@ function ApptBody({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<App
             </a>
           )}
         </div>
-        <Status options={APPOINTMENT_STATUSES} value={a.status} />
+        <Status options={statuses} value={a.status} />
       </div>
       {(p?.alert || !!p?.allergies?.length) && (
         <Note tone="bad" icon="alert">
@@ -118,9 +118,9 @@ function ApptBody({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<App
       <KeyValues
         items={[
           ["When", `${formatDate(day, { weekday: true, noYear: day.slice(0, 4) === boot.today.slice(0, 4) })}, ${timeRange(a.start, a.end)} (${fmtDuration(mins)})`],
-          ["Treatment", a.treatment_name || "Consultation"],
+          [W.service, a.treatment_name || "Consultation"],
           [
-            "Dentist",
+            W.provider,
             dentist ? (
               <span className="dn-inline">
                 <DentistDot colour={dentist.data.colour} />
@@ -130,7 +130,7 @@ function ApptBody({ appt, providers, chairs, onClose, onMoved }: { appt: Rec<App
               "Not on the list any more"
             ),
           ],
-          ["Chair", chair?.data.name ?? "None chosen"],
+          [W.room, chair?.data.name ?? "None chosen"],
           ["Booked by", labelOf("appointment", "source", a.source)],
           ["Reminder", a.reminded_at ? "Sent on WhatsApp" : null],
           ["Notes", a.notes],
@@ -172,9 +172,10 @@ function MovePanel({ appt, providers, again, onBack, onMoved }: { appt: Rec<Appt
   const [who, setWho] = useState<"same" | "any">("same");
   const [chosen, setChosen] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const move = useAction((s: Slot) => post<Rec<Appt>>(`/dental/appointments/${appt.id}/move`, { start: s.start, end: s.end, provider_id: s.provider_id, chair_id: s.chair_id ?? "" }));
+  const { w, W } = useClinic();
+  const move = useAction((s: Slot) => post<Rec<Appt>>(`/clinic/appointments/${appt.id}/move`, { start: s.start, end: s.end, provider_id: s.provider_id, chair_id: s.chair_id ?? "" }));
   const mins = minutesBetween(a.start, a.end);
-  const dentistOf = (id: string) => providers.find((p) => p.id === id)?.data.name ?? "the dentist";
+  const dentistOf = (id: string) => providers.find((p) => p.id === id)?.data.name ?? `the ${w.provider}`;
   const sameName = dentistOf(a.provider_id);
 
   return (
@@ -200,9 +201,9 @@ function MovePanel({ appt, providers, again, onBack, onMoved }: { appt: Rec<Appt
           />
         </div>
         <div className="field">
-          <span className="field__label">Dentist</span>
+          <span className="field__label">{W.provider}</span>
           <Segmented
-            label="Dentist"
+            label={W.provider}
             value={who}
             onChange={(v) => {
               setWho(v);
@@ -210,7 +211,7 @@ function MovePanel({ appt, providers, again, onBack, onMoved }: { appt: Rec<Appt
             }}
             options={[
               { value: "same", label: sameName },
-              { value: "any", label: "Any dentist" },
+              { value: "any", label: `Any ${w.provider}` },
             ]}
           />
         </div>

@@ -182,9 +182,14 @@ export interface SiteReplyInput {
   lang: "en" | "hi";
   business: string;
   product: string;
+  /** What it must never do, from the product's website parts (worker/products/<id>/). */
+  guard?: string;
   /** All the model may use: the site's FAQs, the price list, aftercare notes, hours, services. */
   facts: string;
 }
+
+/** For a product that doesn't say. */
+const GUARD = "Never give advice or promise a price or a date; point them to a person at the business.";
 
 export interface SiteReplyOut {
   reply: string;
@@ -202,12 +207,7 @@ const numbersIn = (s: string) => (s.match(/\d[\d,.:]*/g) ?? []).map((n) => n.rep
 export function siteReplyTask(input: SiteReplyInput): TaskDef<SiteReplyInput, SiteReplyOut> {
   // Numbers may come from the draft and the site's facts, never from the visitor's own message ("is a crown ₹500?").
   const allowed = new Set(numbersIn(`${input.draft} ${input.facts}`));
-  const guard =
-    input.product === "dental"
-      ? "Never diagnose or say what someone has; point them to the right visit or to the clinic."
-      : input.product === "ca"
-        ? "Never give tax advice or say what someone should claim or pay; point them to the right service or to the firm."
-        : "Never promise a price or a date; point them to a planner for a proposal.";
+  const guard = input.guard || GUARD;
   return {
     name: "site.reply",
     system: `You write replies for the website assistant of ${input.business}, an Indian business. Use only the facts given and the draft. Keep every name, time, date and price in the draft exactly as it is. ${guard} If the facts don't answer the visitor, set answered to false and say plainly that a person will help on WhatsApp or by phone. Write in ${input.lang === "hi" ? "simple Hindi" : "British English"}: plain words, sentence case, at most three short sentences, no exclamation marks, no em dashes. ${COMMON}`,

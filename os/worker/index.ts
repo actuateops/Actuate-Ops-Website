@@ -1,11 +1,14 @@
 // One Worker per client install. It serves the API under /api (the app's
 // pages come from static assets) and runs the hourly jobs. The product
 // (PRODUCT), the brand and every record live in this install's own D1
-// database and R2 bucket, so clients never share data.
+// database and R2 bucket, so clients never share data. Every product's
+// routes come from the registry (worker/products/index.ts), each answering
+// only on its own installs.
 
 import { Hono } from "hono";
 import type { Boot } from "../shared/api.ts";
-import { autoMigrate, getSetting, setSetting } from "./db.ts";
+import { hasCapability } from "../shared/products.ts";
+import { autoMigrate, bindProduct, getSetting, setSetting } from "./db.ts";
 import { isDemo, me, need, needAdmin, nowOf, product, tzOf, type AppEnv, type Ctx } from "./context.ts";
 import type { Env } from "./env.ts";
 import { HttpError } from "./http.ts";
@@ -17,14 +20,15 @@ import { records, imports, exportsApi, search, entityFor, canRead, canWrite } fr
 import { admin } from "./admin.ts";
 import { inbox, webhook } from "./inbox.ts";
 import { billing } from "./billing.ts";
-import { dental } from "./dental.ts";
-import { ca } from "./ca.ts";
-import { events } from "./events.ts";
 import { pub } from "./public.ts";
 import { customerArea, website } from "./website.ts";
 import { fileResponse, fileRow, saveFile } from "./files.ts";
 import { runJobs } from "./jobs.ts";
 import { ensureDemo } from "./seed/index.ts";
+import { mountGuarded, registerProducts, registeredCores, registeredProducts, type ServerCore, type ServerProduct } from "./products.ts";
+import { SERVER_CORES, SERVER_PRODUCTS } from "./products/index.ts";
+
+registerProducts(SERVER_PRODUCTS, SERVER_CORES);
 
 const app = new Hono<AppEnv>();
 
@@ -42,6 +46,7 @@ app.use("/api/*", async (c, next) => {
     const origin = c.req.header("origin");
     if (origin && origin !== new URL(c.req.url).origin) throw new HttpError(403, "That request came from another site.");
   }
+  bindProduct(c.env.DB, c.env.PRODUCT);
   if (c.env.AUTO_MIGRATE === "1") await autoMigrate(c.env.DB);
   c.set("product", product(c.env));
   c.set("enabled", await modulesOf(c.env));
@@ -143,22 +148,36 @@ app.route("/api/admin", admin);
 app.route("/api", inbox);
 app.route("/api/whatsapp/webhook", webhook);
 app.route("/api/billing", billing);
-// The client's website and customer area (worker/website.ts), then the other public pages.
-app.route("/api/public/site", website);
-app.route("/api/public/me", customerArea);
-app.route("/api/public", pub);
 
-/** Product routes answer only on installs of that product. */
-const only = (id: string) => async (c: Ctx, next: () => Promise<void>) => {
-  if (product(c.env).id !== id) throw new HttpError(404, "Not found.");
+// ---------- Each product's routes, answering only on its installs ----------
+
+const isProduct = (p: ServerProduct) => (env: Env) => product(env).id === p.id;
+const hasCore = (k: ServerCore) => (env: Env) => hasCapability(product(env), k.capability);
+const parts = [...registeredCores().map((k) => ({ allow: hasCore(k), part: k })), ...registeredProducts().map((p) => ({ allow: isProduct(p), part: p }))];
+
+// The client's website and customer area (worker/website.ts), then the other public pages, each with the products' own.
+app.route("/api/public/site", website);
+for (const { allow, part } of parts) if (part.web?.siteRoutes) mountGuarded(app, "/api/public/site", part.web.siteRoutes, allow);
+app.route("/api/public/me", customerArea);
+for (const { allow, part } of parts) if (part.web?.meRoutes) mountGuarded(app, "/api/public/me", part.web.meRoutes, allow);
+app.route("/api/public", pub);
+for (const { allow, part } of parts) if (part.publicRoutes) mountGuarded(app, "/api/public", part.publicRoutes, allow);
+
+/** A product's API, at /api/<id>/, answers only on installs of that product; a core's, at /api/<capability>/, on products with it. */
+const only = (allow: (env: Env) => boolean) => async (c: Ctx, next: () => Promise<void>) => {
+  if (!allow(c.env)) throw new HttpError(404, "Not found.");
   await next();
 };
-app.use("/api/dental/*", only("dental"));
-app.use("/api/ca/*", only("ca"));
-app.use("/api/events/*", only("events"));
-app.route("/api/dental", dental);
-app.route("/api/ca", ca);
-app.route("/api/events", events);
+for (const p of registeredProducts()) {
+  if (!p.router) continue;
+  app.use(`/api/${p.id}/*`, only(isProduct(p)));
+  app.route(`/api/${p.id}`, p.router);
+}
+for (const k of registeredCores()) {
+  if (!k.router) continue;
+  app.use(`/api/${k.capability}/*`, only(hasCore(k)));
+  app.route(`/api/${k.capability}`, k.router);
+}
 
 // ---------- Files ----------
 
@@ -213,6 +232,7 @@ export default {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       (async () => {
+        bindProduct(env.DB, env.PRODUCT);
         if (env.AUTO_MIGRATE === "1") await autoMigrate(env.DB);
         if (isDemo(env)) await ensureDemo(env);
         await runJobs(env);

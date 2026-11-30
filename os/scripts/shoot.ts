@@ -19,12 +19,17 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SHOOT } from "./shoot/index.ts";
 
 const args = process.argv.slice(2);
 const product = args[0] ?? "dental";
-const ports: Record<string, number> = { dental: 5181, ca: 5182, events: 5183 };
-const base = args.find((a) => a.startsWith("http")) ?? `http://localhost:${ports[product] ?? 5181}`;
-const role = args.find((a) => a.startsWith("--role="))?.slice(7) ?? (product === "ca" ? "partner" : "owner");
+const known = SHOOT[product];
+if (!known && product !== "install") {
+  console.error(`Unknown product "${product}". Try one of: ${Object.keys(SHOOT).join(", ")}, or install.`);
+  process.exit(1);
+}
+const base = args.find((a) => a.startsWith("http")) ?? `http://localhost:${known?.port ?? 5181}`;
+const role = args.find((a) => a.startsWith("--role="))?.slice(7) ?? known?.role ?? "owner";
 const email = args.find((a) => a.startsWith("--email="))?.slice(8);
 const only = args.find((a) => a.startsWith("--only="))?.slice(7).split(",");
 const full = args.includes("--full");
@@ -33,115 +38,12 @@ const sizes = [
   ...(args.includes("--phone") || args.includes("--phone-only") ? [{ name: "phone", width: 390, height: 844, mobile: true, dpr: 2 }] : []),
 ];
 
-/** Pages to visit; {name} is filled from the records found below. */
-const PAGES: Record<string, [string, string][]> = {
-  dental: [
-    ["today", "/"],
-    ["calendar", "/calendar?day={nextDay}"],
-    ["patients", "/patients"],
-    ["patient", "/patients/{patient}"],
-    ["chart", "/patients/{patient}?tab=chart"],
-    ["plans", "/patients/{patient}?tab=plans"],
-    ["lab", "/lab"],
-    ["stock", "/stock"],
-    ["reports", "/reports"],
-    ["queue", "/queue"],
-    ["inbox", "/messages/{conversation}"],
-    ["billing", "/billing"],
-    ["invoice", "/billing/{invoice}"],
-    ["settings", "/settings/clinic"],
-    ["assistant", "/settings/assistant"],
-    ["import", "/import/patient"],
-    ["public-invoice", "/p/invoice/{invoiceToken}"],
-    ["public-rx", "/p/rx/{rxToken}"],
-    ["book", "/book"],
-  ],
-  ca: [
-    ["today", "/"],
-    ["clients", "/clients"],
-    ["client", "/clients/{client}"],
-    ["compliance", "/compliance"],
-    ["work", "/work"],
-    ["documents", "/documents"],
-    ["document", "/documents/{doc}"],
-    ["gst", "/gst?client={client}&period={lastMonth}"],
-    ["notices", "/notices"],
-    ["notice", "/notices/{notice}"],
-    ["dsc", "/dsc"],
-    ["reports", "/reports"],
-    ["queue", "/queue"],
-    ["inbox", "/messages/{conversation}"],
-    ["billing", "/billing"],
-    ["settings", "/settings/firm"],
-    ["public-portal", "/p/portal/{portalToken}"],
-  ],
-  events: [
-    ["today", "/"],
-    ["enquiries", "/enquiries"],
-    ["enquiry", "/enquiries/{enquiry}"],
-    ["proposals", "/proposals"],
-    ["proposal", "/proposals/{proposal}"],
-    ["events", "/events"],
-    ["event", "/events/{wedding}"],
-    ["guests", "/events/{wedding}?tab=guests"],
-    ["money", "/events/{wedding}?tab=money"],
-    ["vendors", "/vendors"],
-    ["checkin", "/checkin/{engagement}"],
-    ["reports", "/reports"],
-    ["queue", "/queue"],
-    ["inbox", "/messages/{conversation}"],
-    ["billing", "/billing"],
-    ["public-proposal", "/p/proposal/{proposalToken}"],
-    ["public-pass", "/p/pass/{passToken}"],
-    ["enquire", "/enquire"],
-  ],
-  // A new install, before set-up: the wizard, and the two pages its steps open.
-  install: [
-    ["setup", "/"],
-    ["setup-import", "/import/{importEntity}"],
-    ["setup-team", "/settings/team"],
-  ],
-};
-
-/** Finds records to open, from inside the signed-in page. */
-const FIND: Record<string, string> = {
-  dental: `(async () => {
-    const j = (p) => fetch('/api' + p).then(r => r.json());
-    const boot = await j('/boot');
-    const d = new Date(boot.today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + (d.getUTCDay() === 6 ? 2 : 1));
-    const patient = (await j('/r/patient?q=priya')).items[0].id;
-    const invoice = (await j('/r/invoice?status=part_paid&limit=1')).items[0]?.id ?? (await j('/r/invoice?limit=1')).items[0].id;
-    const view = await j('/billing/invoices/' + invoice);
-    const rx = (await j('/r/prescription?limit=1')).items[0].id;
-    const rxLink = await j('/dental/prescriptions/' + rx + '/link');
-    const conversation = (await j('/conversations')).items.find(c => c.drafts > 0)?.id ?? (await j('/conversations')).items[0].id;
-    return { patient, invoice, invoiceToken: view.link.split('/p/invoice/')[1], rxToken: rxLink.link.split('/p/rx/')[1], conversation, nextDay: d.toISOString().slice(0, 10) };
-  })()`,
-  ca: `(async () => {
-    const j = (p, o) => fetch('/api' + p, o).then(r => r.json());
-    const boot = await j('/boot');
-    const d = new Date(boot.today.slice(0, 7) + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1);
-    const client = (await j('/r/client?q=shreeji')).items[0].id;
-    const doc = (await j('/r/doc?status=needs_review&parent=' + client)).items[0].id;
-    const notice = (await j('/r/notice?q=asmt')).items[0].id;
-    const portal = await j('/ca/clients/' + client + '/portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    const conversation = (await j('/conversations')).items[0].id;
-    return { client, doc, notice, lastMonth: d.toISOString().slice(0, 7), portalToken: portal.link.split('/p/portal/')[1], conversation };
-  })()`,
-  events: `(async () => {
-    const j = (p) => fetch('/api' + p).then(r => r.json());
-    const enquiry = (await j('/r/enquiry?status=proposal&limit=1')).items[0].id;
-    const proposal = (await j('/r/proposal?status=accepted&q=ishita')).items[0].id;
-    const sent = (await j('/r/proposal?status=sent&limit=1')).items[0].id;
-    const pv = await j('/events/proposals/' + sent);
-    const wedding = (await j('/r/event?q=ishita')).items[0].id;
-    const engagement = (await j('/r/event?q=engagement')).items[0].id;
-    const guest = (await j('/r/guest?parent=' + wedding + '&status=yes&limit=1')).items[0].id;
-    const pass = await j('/events/guests/' + guest + '/pass');
-    const conversation = (await j('/conversations')).items[0].id;
-    return { enquiry, proposal, proposalToken: pv.link.split('/p/proposal/')[1], wedding, engagement, passToken: pass.link.split('/p/pass/')[1], conversation };
-  })()`,
-};
+// A new install, before set-up: the wizard, and the two pages its steps open.
+const INSTALL_PAGES: [string, string][] = [
+  ["setup", "/"],
+  ["setup-import", "/import/{importEntity}"],
+  ["setup-team", "/settings/team"],
+];
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PORT = 9334;
@@ -223,7 +125,7 @@ try {
   await settle(cdp);
   if (!only || only.includes("signin")) await cdp.shot(`${product}-signin-desktop.png`);
   let ids: Record<string, string> = {};
-  let pages = PAGES[product] ?? [];
+  let pages = known?.pages ?? [];
   if (email) {
     const who = JSON.stringify(email);
     const ok = await cdp.eval<boolean>(`(async () => {
@@ -233,15 +135,15 @@ try {
     })()`);
     if (!ok) throw new Error(`couldn't sign in as ${email}: is DEV_SHOW_CODES=1 in the install's .dev.vars?`);
     const boot = await cdp.eval<{ product: string; setupDone: boolean }>(`fetch('/api/boot').then(r => r.json())`);
-    ids = { importEntity: ({ dental: "patient", ca: "client", events: "vendor" } as Record<string, string>)[boot.product] ?? "patient" };
+    ids = { importEntity: SHOOT[boot.product]?.importEntity ?? "patient" };
     // Before set-up: the wizard. After: the product's pages that need no
     // records, as a new client sees them on day one.
-    pages = boot.setupDone ? (PAGES[boot.product] ?? []).filter(([, path]) => !path.includes("{")) : PAGES.install!;
+    pages = boot.setupDone ? (SHOOT[boot.product]?.pages ?? []).filter(([, path]) => !path.includes("{")) : INSTALL_PAGES;
     report.push(`signed in as ${email} (${boot.product}, ${boot.setupDone ? "set up" : "not set up yet"})`);
   } else {
     const signed = await cdp.eval<number>(`fetch('/api/auth/demo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ role: ${JSON.stringify(role)} }) }).then(r => r.status)`);
     if (signed !== 200) throw new Error(`demo sign-in as ${role} answered ${signed}`);
-    ids = await cdp.eval<Record<string, string>>(FIND[product]!);
+    ids = known?.find ? await cdp.eval<Record<string, string>>(known.find) : {};
     report.push(`signed in as ${role}; records: ${JSON.stringify(ids)}`);
   }
 
