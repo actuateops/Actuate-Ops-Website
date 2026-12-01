@@ -140,3 +140,89 @@
 .site.is-phone .tt { min-width: 540px; }
 .site.is-phone .finder--wide { align-items: flex-start; flex-direction: column; }
 .site.is-phone .match__art { min-height: 180px; }
+
+/* Lists with a tick: what to wear, notes, how fees work */
+.site .dance-list { display: grid; gap: 7px; }
+.site .dance-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; line-height: 1.42; color: var(--ink-2); }
+.site .dance-list .i { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--w-ink, var(--accent-ink)); }
+/* Classes as rows: when, what, and a tag or a button */
+.site .dance-sessions { display: grid; gap: 6px; margin-top: 8px; }
+.site .dance-sessions li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-inner); background: var(--surface); box-shadow: var(--hairline); }
+.site[data-theme="mono"] .dance-sessions li { background: var(--surface-2); box-shadow: none; }
+.site .dance-sessions li.is-off { opacity: .7; }
+.site .dance-sessions__when { flex: none; min-width: 112px; font-size: 11.5px; color: var(--ink-2); }
+.site .dance-sessions__what { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 1.3; }
+.site .dance-sessions__what small { font-size: 11.5px; color: var(--ink-2); }
+.site .dance-sessions .btn, .site .dance-sessions .tag { flex: none; }
+.site .dance-day + .dance-day { margin-top: 8px; }
+.site .dance-day__k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 13px; }
+.site .tt__x { display: inline-grid; place-items: center; color: var(--ink-3); }
+.site .week-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* The free trial form */
+.site .trial-picks { display: grid; gap: 6px; margin: 6px 0 4px; padding: 0; border: 0; }
+.site .trial-pick { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); font-size: 13.5px; font-weight: 560; cursor: pointer; }
+.site .trial-pick:has(input:checked) { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.site .trial-pick input { accent-color: var(--accent); }
+.site .trial-when { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+.site .trial-when .i { width: 17px; height: 17px; color: var(--accent-ink); }
+/* The fee calculator */
+.site .kids { display: grid; gap: 6px; margin-bottom: 8px; }
+.site .kid { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 10px; }
+.site .kid__n { min-width: 64px; color: var(--ink-2); font-size: 11.5px; }
+.site #calc .budget-out, .site #sangeet-plan .budget-out { margin-top: 10px; }
+.site #calc .kv, .site #sangeet-plan .kv { margin-top: 10px; }
+.site .steppers--wrap { flex-wrap: wrap; margin-top: 10px; }
+.site .stepper__b:disabled { opacity: .4; cursor: default; }
+/* A student's page */
+.site .me-next { margin-top: 0; margin-bottom: 4px; }
+.site .credit { display: grid; gap: 8px; padding: 10px 12px; }
+.site .credit + .credit { margin-top: 6px; }
+.site .credit__k { display: grid; font-size: 13px; }
+.site .credit__k small { font-size: 11.5px; color: var(--ink-2); }
+.site .dance-notes { display: grid; gap: 6px; }
+.site .dance-notes li { padding: 9px 12px; font-size: 13px; line-height: 1.42; }
+.site .dance-notes .mono { font-size: 11px; color: var(--ink-2); margin-bottom: 2px; }
+.site.is-phone .dance-sessions li { flex-wrap: wrap; }
+.site.is-phone .dance-sessions__when { min-width: 0; width: 100%; }
+/* Fees as name, a dotted leader and the amount */
+.site .fees .menu__item { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; }
+.site .fees .menu__item > span:first-child { display: grid; min-width: 0; }
+.site .fees .menu__item small { color: var(--ink-2); }
+.site .fees .lead { flex: 1; min-width: 12px; border-bottom: 1px dotted color-mix(in oklab, var(--w-ink, var(--ink)) 30%, transparent); }
+.site .fees .menu__amt { flex: none; font-weight: 620; }
+/* Find a class: rows as tall as their content, so the free trial never hides */
+.site .grid--find { grid-template-rows: auto auto auto; }
+.site .match__art { flex: none; height: 150px; min-height: 0; }
+.site.is-phone .match__art { height: 170px; }
+/* A student's page: the class column lines up; extras fold under "More details" */
+.site .dance-sessions__when { min-width: 150px; }
+.site .me-k { margin-top: 14px; margin-bottom: 4px; font-size: 11.5px; color: var(--ink-2); }
+.site details.more { margin-top: 10px; }
+.site details.more > summary { cursor: pointer; font-size: 12.5px; font-weight: 560; color: var(--ink-2); border-radius: 6px; }
+.site details.more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.site #credits .stats { margin-top: 4px; }
+/* A label with a quieter line under it, in label-and-value rows */
+.site .kv__row dt:has(.dance-sub) > span { display: grid; }
+.site .dance-sub { display: block; font-size: 11.5px; font-weight: 400; line-height: 1.35; color: var(--ink-2); }
+/* A total under a list: "Each month ₹5,700" */
+.site .dance-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-2); font-size: 13px; }
+.site .dance-total b { font-size: 16px; font-weight: 640; }
+/* The calculator's and the estimate's answer */
+.site .dance-out { display: grid; gap: 2px; margin-top: 10px; padding: 12px 14px; }
+.site .dance-out__k { font-size: 12px; color: var(--ink-2); }
+.site .dance-out__v { font-size: 26px; line-height: 1.1; font-weight: 320; font-stretch: 118%; letter-spacing: -0.03em; }
+.site .dance-out .w__fine { margin-top: 2px; }
+.site .fee-how { margin-top: 14px; }
+.site .fee-how__k { margin-bottom: 6px; font-size: 11.5px; color: var(--ink-2); }
+/* Phones: Find a class is one column, in the order it reads */
+.site.is-phone .grid--find #asked,
+.site.is-phone .grid--find #match,
+.site.is-phone .grid--find #also,
+.site.is-phone .grid--find .find-side { grid-column: 1 / -1; grid-row: auto; }
+.site.is-phone .grid--find { grid-template-rows: none; }
+.site.is-phone .find-side > .w { flex: none; }
+/* Phones: the week fits more days before it scrolls (the ages are in each class's label) */
+.site.is-phone .tt { min-width: 470px; }
+.site.is-phone .tt__name small { display: none; }
+/* Find a class grows with its content (the page scrolls), so no card is ever cut short */
+.site .grid--find { flex: none; min-height: auto; grid-auto-rows: auto; }

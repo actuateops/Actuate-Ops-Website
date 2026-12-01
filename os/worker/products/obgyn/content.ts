@@ -9,27 +9,8 @@ import type { SiteContent } from "../../../shared/site.ts";
 import type { ObgynExplain } from "../../../shared/products/obgyn/site.ts";
 import type { ServiceWord } from "../../../shared/products/obgyn/read.ts";
 
-/** What each note is about (its key), and its name in the editor. */
-export const EXPLAIN_KEYS: Record<string, string> = {
-  visit: "Antenatal visits",
-  dating: "Dating scan",
-  nt: "NT scan",
-  anomaly: "Anomaly scan",
-  growth: "Growth scan with Doppler",
-  pelvic: "Pelvic ultrasound",
-  follicle: "Follicle monitoring",
-  blood: "Pregnancy blood tests",
-  gtt: "Glucose tolerance test",
-  pap: "Pap smear",
-  hpv: "HPV test",
-  tdap: "Tdap vaccine",
-  hpv_vaccine: "HPV vaccine",
-  postnatal: "Postnatal check",
-  package: "Pregnancy care package",
-  delivery: "Delivery",
-  caesarean: "Caesarean",
-  laparoscopy: "Diagnostic laparoscopy",
-};
+/** What each note is about (its key), and its name in the editor (shared with the editor). */
+export { EXPLAIN_KEYS } from "../../../shared/products/obgyn/explain.ts";
 
 /** The note a service word asks about. */
 export const EXPLAIN_OF: Partial<Record<ServiceWord, string>> = {

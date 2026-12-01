@@ -56,12 +56,15 @@ import { personFromToken, type Person } from "../../customer.ts";
 import { cancelOwn } from "../../clinic-site.ts";
 import type { MeBody, SiteDraft, WebParts } from "../../products.ts";
 import { dueOf, type Inv } from "../../billing.ts";
+import { say } from "../../messaging.ts";
 import { readMessage } from "./ai.ts";
 import { EXPLAIN_KEYS, EXPLAIN_OF, LAW_LINE, LAW_LINE_HI, OBGYN_EXPLAIN, PREGNANCY_SCAN_KEYS, obgynDefaults } from "./content.ts";
 import { doctorFor, evidenceOf, focusOf, isDoctor, isRadiologist, labLabel, obgynSettings, providersFor, scanLabel, serviceFor, specialtyLabel, vaccineLabel, visitService, worldOf, type Lab, type ObgynSettings, type PatientFull, type Preg, type Scan, type Vax } from "./data.ts";
 
 type Lang = "en" | "hi";
-const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
+/** Days and months keep their capital ("Next: the glucose test, Sun 27 Dec to Sun 24 Jan"). */
+const PROPER = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/;
+const lowerFirst = (s: string) => (/^(A\s|[A-Z][a-z])/.test(s) && !PROPER.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s);
 const cap = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
 const andList = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const atLabel = (o: SlotOption) => (/^(Today|Tomorrow)/.test(o.label) ? lowerFirst(o.label) : `on ${o.label}`);
@@ -70,6 +73,8 @@ const longDate = (d: string) => formatDate(d, { weekday: true, long: true });
 const shortDate = (d: string, today: string) => formatDate(d, { weekday: true, noYear: d.slice(0, 4) === today.slice(0, 4) });
 const LABOUR_ROOM = "The labour room is open 24 hours, every day.";
 const LABOUR_ROOM_HI = "लेबर रूम हर दिन 24 घंटे खुला है।";
+/** "Bleeding needs a doctor straight away", "Bleeding and severe pain need…", or "This needs…" when no sign was named. */
+const needsDoctor = (reasons: string[]) => `${reasons.length ? cap(andList(reasons)) : "This"} ${reasons.length > 1 ? "need" : "needs"} a doctor straight away, not a chat.`;
 const CATEGORY_LABEL: Record<string, string> = { consultation: "Consultations", antenatal_care: "Pregnancy care", scan: "Scans", lab_tests: "Tests", gynaecology: "Gynaecology", fertility: "Fertility", procedure: "Procedures", delivery: "Deliveries", postnatal_care: "After the birth", vaccination: "Vaccines", counselling: "Counselling" };
 const CATEGORY_ORDER = OBGYN_CATEGORIES.map((o) => o.value);
 
@@ -77,11 +82,25 @@ const CATEGORY_ORDER = OBGYN_CATEGORIES.map((o) => o.value);
 
 const isPackage = (t: Rec<Treatment>) => t.data.category === "delivery" || /package/i.test(t.data.name);
 
+/** The plain-words note a service has (its schedule step's record, else by its name), or "". */
+function explainKeyOf(t: Rec<Treatment>, step: ScheduleStep | undefined): string {
+  if (step?.record && EXPLAIN_KEYS[step.record]) return step.record;
+  if (step?.after_birth) return "postnatal";
+  const n = t.data.name;
+  if (/pap/i.test(n)) return "pap";
+  if (/hpv/i.test(n)) return t.data.category === "vaccination" ? "hpv_vaccine" : "hpv";
+  if (/pregnancy blood/i.test(n)) return "blood";
+  if (/pelvic/i.test(n)) return "pelvic";
+  if (/follicle/i.test(n)) return "follicle";
+  if (/laparoscop/i.test(n)) return "laparoscopy";
+  return "";
+}
+
 function priceItem(t: Rec<Treatment>, s: ObgynSettings): ObgynPriceItem {
   // Its place in the schedule: scans, tests, vaccines and the check after the birth (visits happen all through).
   const step = s.schedule.find((x) => x.service_id === t.id && (x.kind !== "visit" || x.after_birth));
   const label = step ? weeksLabel(step) : /pap|hpv/i.test(t.data.name) ? "Cervical screening" : /pregnancy blood/i.test(t.data.name) ? "At the first visit" : "";
-  return { id: t.id, name: t.data.name, category: t.data.category, price: t.data.price, price_label: money(t.data.price), duration: t.data.duration, duration_label: durationLabel(t.data.duration), weeks_label: label };
+  return { id: t.id, name: t.data.name, category: t.data.category, price: t.data.price, price_label: money(t.data.price), duration: t.data.duration, duration_label: durationLabel(t.data.duration), weeks_label: label, key: explainKeyOf(t, step) };
 }
 
 function priceGroups(res: ClinicResources, s: ObgynSettings): ObgynPricesCard["groups"] {
@@ -360,6 +379,7 @@ export async function obgynLive(env: Env, site: SiteContent): Promise<SiteObgyn>
     schedule: scheduleView(s, res),
     rule: "Counted as 280 days from the first day of the last period.",
     insurance: insuranceLine(site),
+    law: LAW_LINE,
   };
 }
 
@@ -408,7 +428,7 @@ export async function askObgyn(env: Env, site: SiteContent, text: string, ctx: A
       const reasons = danger.map((d) => DANGER_LABEL[d][lang]);
       const reply = hi
         ? `कृपया अभी${contact.phone ? ` ${contact.phone_label} पर` : ""} फ़ोन करें। ${cap(andList(reasons))} के लिए तुरंत डॉक्टर ज़रूरी है। ${LABOUR_ROOM_HI} फ़ोन न लगे तो सीधे आ जाइए, या एम्बुलेंस के लिए 108 पर फ़ोन करें।`
-        : `Please call us now${contact.phone ? ` on ${contact.phone_label}` : ""}. ${cap(andList(reasons))} needs a doctor straight away, not a chat. ${LABOUR_ROOM} If you can't get through, come straight in, or call 108 for an ambulance.`;
+        : `Please call us now${contact.phone ? ` on ${contact.phone_label}` : ""}. ${needsDoctor(reasons)} ${LABOUR_ROOM} If you can't get through, come straight in, or call 108 for an ambulance.`;
       return done(reply, [dangerCard(contact, reasons, lang, text)], [], { topic: "urgent" });
     }
 
@@ -422,6 +442,8 @@ export async function askObgyn(env: Env, site: SiteContent, text: string, ctx: A
 
     case "due":
     case "weeks": {
+      // A date in her message is her last period, never a day to book: free times start from today.
+      when.day = null;
       // From her last period (typed now, or carried from the last turn), or from the weeks she says.
       let lmp = read.lmp ?? (topic === "weeks" && (ctx.topic === "due" || ctx.topic === "weeks") && ctx.day && ctx.day <= today ? ctx.day : null);
       let by: "lmp" | "weeks" = "lmp";
@@ -458,7 +480,7 @@ export async function askObgyn(env: Env, site: SiteContent, text: string, ctx: A
         by === "weeks"
           ? hi
             ? `${card.week} हफ़्तों पर, ${brand.name} के शेड्यूल में आगे: ${coming.map((x) => x.name).join(", ")}।${slotLine}`
-            : `At ${card.week} weeks, this is what comes next in ${brand.name}'s schedule: ${andList(coming.map((x) => `${lowerFirst(x.name)} (${x.weeks_label})`))}.${slotLine} Tell me the first day of your last period and I'll put exact dates on every step.`
+            : `At ${card.week} weeks, this is what comes next in ${brand.name}'s schedule: ${andList(coming.map((x) => `${lowerFirst(x.name)} (${lowerFirst(x.weeks_label)})`))}.${slotLine} Tell me the first day of your last period and I'll put exact dates on every step.`
           : hi
             ? `आज आप ${card.week} हफ़्ते ${card.day} दिन की हैं, और डिलीवरी की तारीख़ ${dayIn("hi", card.edd)} ${card.edd.slice(0, 4)} है।${nextLine}${slotLine}`
             : `From ${formatDate(lmp, { long: true })}: ${weeksText(card.week * 7 + card.day)} today, due on ${card.edd_label}.${nextLine}${slotLine}`;
@@ -636,8 +658,26 @@ function lockedPage(person: Person, dob: string): MeBody {
     vaccines: [],
     invoices: [],
     balance: m(0),
+    // Nothing that hints at what the page is about until it's open.
+    reminder: null,
+    reminder_rule: "",
+    law: "",
   };
   return page;
+}
+
+/** What every reminder keeps to, on her page. */
+const REMINDER_RULE = "Private by design. Reminders say when and where, never a test or a condition.";
+
+/** The day-before reminder for her next visit, in the clinic's own words (the same template the reminder job sends). */
+async function reminderFor(env: Env, person: Person, next: Rec<Appt> | undefined, doctor: string): Promise<MeObgyn["reminder"]> {
+  if (!next) return null;
+  const day = next.data.start.slice(0, 10);
+  if (day <= todayOf(env)) return null;
+  const [brand, pt] = await Promise.all([brandOf(env), getRec<PatientFull>(env.DB, person.id, "patient")]);
+  const lang = pt?.data.language || "en";
+  const text = await say(env, "obgyn", "reminder", lang, { name: person.first, doctor: doctor || brand.name, day: formatDate(day, { weekday: true, noYear: true }), time: formatTime(next.data.start), clinic: brand.name });
+  return { when_label: `${formatDate(addDays(day, -1), { weekday: true, noYear: true })}, the day before`, text };
 }
 
 async function docLink(env: Env, purpose: "invoice" | "rx", id: string, expires: string): Promise<string | null> {
@@ -732,6 +772,8 @@ async function fullPage(env: Env, person: Person, expires: string): Promise<MeOb
   for (const inv of invoices.filter((i) => i.data.status !== "cancelled" && i.data.status !== "draft")) items.push(invoiceItem(inv, await docLink(env, "invoice", inv.id, expires)));
   const prescriptions = [];
   for (const rx of rxs) prescriptions.push({ date: rx.data.date, date_label: formatDate(rx.data.date), dentist: who(rx.data.provider_id), medicines: rx.data.items?.length ?? 0, link: await docLink(env, "rx", rx.id, expires) });
+  const coming = upcomingOf(appts, now.at);
+  const nextAppt = coming.find((a) => a.data.status !== "cancelled");
   return {
     product: "obgyn",
     first_name: person.first,
@@ -739,7 +781,10 @@ async function fullPage(env: Env, person: Person, expires: string): Promise<MeOb
     check: null,
     pregnancy,
     postnatal,
-    upcoming: upcomingOf(appts, now.at).map((a) => visitItem(env, a, who(a.data.provider_id), now)),
+    reminder: await reminderFor(env, person, nextAppt, nextAppt ? who(nextAppt.data.provider_id) : ""),
+    reminder_rule: REMINDER_RULE,
+    law: LAW_LINE,
+    upcoming: coming.map((a) => visitItem(env, a, who(a.data.provider_id), now)),
     recent: appts.filter((a) => a.data.status === "done").slice(0, 5).map((a) => visitItem(env, a, who(a.data.provider_id), now)),
     reports,
     prescriptions,
@@ -854,7 +899,7 @@ export async function ownAnswer(env: Env, page: MePage, text: string, site: Site
   const read = readSite(text, todayOf(env));
   if (read.danger.length) {
     const reasons = read.danger.map((d) => DANGER_LABEL[d][lang]);
-    return { reply: hi ? `कृपया अभी ${p.contact.phone_label} पर फ़ोन करें। ${LABOUR_ROOM_HI}` : `Please call us now on ${p.contact.phone_label}. ${cap(andList(reasons))} needs a doctor straight away, not a chat. ${LABOUR_ROOM}`, cards: [dangerCard(p.contact, reasons, lang, text)], suggestions: [] };
+    return { reply: hi ? `कृपया अभी ${p.contact.phone_label} पर फ़ोन करें। ${LABOUR_ROOM_HI}` : `Please call us now on ${p.contact.phone_label}. ${needsDoctor(reasons)} ${LABOUR_ROOM}`, cards: [dangerCard(p.contact, reasons, lang, text)], suggestions: [] };
   }
   if (asksSex(text)) {
     const card = lawCard(lang, p.brand.name);

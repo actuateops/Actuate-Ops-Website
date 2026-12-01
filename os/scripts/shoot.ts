@@ -161,10 +161,12 @@ try {
       const file = `${product}-${name}-${size.name}.png`;
       await cdp.shot(file);
       if (full) {
-        const height = await cdp.eval<number>("document.documentElement.scrollHeight");
+        // The page itself scrolls in the back office; the website scrolls its main column (.main, or .p-main on phones).
+        const scroller = `(() => { const d = document.scrollingElement; return d.scrollHeight > d.clientHeight + 1 ? d : [...document.querySelectorAll('.main, .p-main')].find((e) => e.scrollHeight > e.clientHeight + 1) ?? d; })()`;
+        const { height, view } = await cdp.eval<{ height: number; view: number }>(`(() => { const s = ${scroller}; return { height: s.scrollHeight, view: s.clientHeight }; })()`);
         let n = 1;
-        for (let y = size.height; y < height && n < 12; y += size.height - 80, n++) {
-          await cdp.eval(`window.scrollTo({ top: ${y}, behavior: "instant" })`);
+        for (let y = view; y < height && n < 12; y += view - 80, n++) {
+          await cdp.eval(`${scroller}.scrollTo({ top: ${y}, behavior: "instant" })`);
           await sleep(500);
           await cdp.shot(file.replace(".png", `-${String(n).padStart(2, "0")}.png`));
         }

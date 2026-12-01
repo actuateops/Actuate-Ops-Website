@@ -149,6 +149,8 @@ export interface ObgynPriceItem {
   duration_label: string;
   /** From the schedule, when it has a place in it: "11 to 14 weeks". */
   weeks_label: string;
+  /** Its plain-words note (SiteContent.obgyn_explain's key: "nt", "gtt", "pap"), or "" without one. */
+  key: string;
 }
 
 export interface ObgynPricesCard {
@@ -269,6 +271,8 @@ export interface SiteObgyn {
   /** "Counted as 280 days from the first day of the last period." */
   rule: string;
   insurance: string;
+  /** The line about the baby's sex and the law, shown wherever scans are offered. */
+  law: string;
 }
 
 // ---------- GET /api/public/me/:token: a patient's page ----------
@@ -310,6 +314,12 @@ export interface MeObgyn {
   vaccines: VaccineItem[];
   invoices: InvoiceItem[];
   balance: Money;
+  /** The WhatsApp reminder for her next visit, as it will be sent (when and where only), or null without one. */
+  reminder: { when_label: string; text: string } | null;
+  /** That reminders never name a test, a scan or a condition. */
+  reminder_rule: string;
+  /** The line about the baby's sex and the law, for the scans in her schedule ("" while locked). */
+  law: string;
 }
 
 /** POST /api/public/me/:token/obgyn/open. */

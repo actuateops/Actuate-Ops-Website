@@ -10,6 +10,7 @@ import { initials } from "../../../shared/format.ts";
 import { CATEGORIES, ORDER_KINDS, ORDER_STATUSES, PLAN_STATUSES, REPAIR_STATUSES, REPAIR_WORK, APPROVALS } from "../../../shared/products/jewellery/entities.ts";
 import { gramsShort, metalName, PURITIES, purityOf, roundHundred, stonesText, type Breakdown, type PurityKey } from "../../../shared/products/jewellery/pricing.ts";
 import type { Money } from "../../../shared/site.ts";
+import { DEFAULT_TZ, formatTime, localNow } from "../../../shared/dates.ts";
 import type { DesignView, GstView, OrderView, PieceItem, PlanView, PriceItCard, PriceLineView, RateItem, RatesCard, RepairView, StageStep, TeamMember } from "../../../shared/products/jewellery/site.ts";
 import { getRec, listAll } from "../../db.ts";
 import { todayOf } from "../../context.ts";
@@ -23,14 +24,23 @@ export const m = (amount: number): Money => ({ amount, label: money(amount) });
 
 // ---------- Rates ----------
 
-export function ratesCard(cur: Current, s: JewellerySettings, today: string): RatesCard {
+/** When the rates were entered, in the install's time zone: "Set at 10:40 am on Tue 1 Dec". */
+function setLabel(cur: Current, today: string, tz: string): string {
+  const at = cur.rec?.data.set_at;
+  const t = at ? Date.parse(at) : NaN;
+  if (!cur.date || !Number.isFinite(t)) return "";
+  const local = localNow(tz, new Date(t));
+  return `Set at ${formatTime(local.time)} on ${day(local.date, today)}`;
+}
+
+export function ratesCard(cur: Current, s: JewellerySettings, today: string, tz = DEFAULT_TZ): RatesCard {
   const items: RateItem[] = PURITIES.filter((p) => s.purities.includes(p.key) && cur.rates[p.key] > 0).map((p) => {
     const was = cur.before?.[p.key] ?? 0;
     const change = was ? cur.rates[p.key] - was : null;
     return { purity: p.key, label: metalName(p.key), about: p.about, per_gram: m(cur.rates[p.key]), change, change_label: change === null ? "" : change === 0 ? "Same as the day before" : `${money(Math.abs(change))} ${change > 0 ? "up" : "down"}` };
   });
   const note = !cur.date ? "The studio hasn't set its rates yet." : cur.today ? "Set by the studio this morning, a gram" : `The last rates the studio set, on ${day(cur.date, today)}. Today's will be up shortly.`;
-  return { type: "metal_rates", date: cur.date, date_label: cur.date ? day(cur.date, today) : "", today: cur.today, items, note };
+  return { type: "metal_rates", date: cur.date, date_label: cur.date ? day(cur.date, today) : "", today: cur.today, items, note, set_label: setLabel(cur, today, tz) };
 }
 
 // ---------- Prices ----------

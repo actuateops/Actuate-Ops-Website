@@ -40,7 +40,21 @@ export const jewellery: ShootProduct = {
     ["inbox", "/messages/{conversation}"],
     ["settings", "/settings/studio"],
     ["public-approval", "/p/approval/{approvalToken}"],
-    ...sitePages("about"),
+    ...sitePages("rates"),
+    // The website's other screens, and the assistant's answers (?ask= asks on load).
+    ["site-home-lower", "/site?clean#your-order"],
+    ["site-catalogue", "/site/catalogue?clean"],
+    ["site-design", "/site/design?clean"],
+    ["site-old-gold", "/site/old-gold?clean"],
+    ["site-sizes", "/site/sizes?clean"],
+    ["site-ask-price", "/site?clean&ask=Price%20a%2010%20g%2022K%20chain"],
+    ["site-ask-pendant", "/site?clean&ask=A%20light%20diamond%20pendant%20under%20%E2%82%B950%2C000"],
+    ["site-ask-ring", "/site?clean&ask=Ring%20size%20help"],
+    ["site-ask-consult", "/site?clean&ask=Book%20a%20design%20consultation"],
+    ["site-ask-oldgold", "/site?clean&ask=Remake%20my%20old%20gold"],
+    ["site-ask-hallmark", "/site?clean&ask=Is%20my%20gold%20hallmarked%3F"],
+    ["site-ask-rates", "/site?clean&ask=What%20is%20the%20gold%20rate%20today%3F"],
+    ["site-ask-pan", "/site?clean&ask=Do%20you%20need%20my%20PAN%3F"],
   ],
   find: `(async () => {
     ${ME_TOKEN}
@@ -61,7 +75,8 @@ export const jewellery: ShootProduct = {
     out.bill = first(await j('/r/invoice?status=issued,part_paid,paid&sort=-amount&limit=1'));
     const convs = await j('/conversations');
     out.conversation = convs?.items?.find((c) => c.drafts > 0)?.id ?? convs?.items?.[0]?.id;
-    out.meToken = await meToken('+919000070002');
+    // Sneha Reddy: her bridal set's design is waiting for her approval.
+    out.meToken = await meToken('+919000070001');
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v));
   })()`,
 };

@@ -40,7 +40,7 @@
 .site .brief__text { font-size: 12.5px; line-height: 1.42; color: var(--ink); }
 .site .brief .kv { margin-top: 2px; font-size: 12px; }
 /* The catalogue: search on the left, what fits on the right */
-.site .cat { flex-direction: row !important; gap: 14px; }
+.site .cat { display: flex; flex-direction: row !important; gap: 14px; }
 .site .cat__search { display: flex; flex-direction: column; width: 172px; flex: none; padding: 9px 10px 8px 12px; border-radius: var(--r-inner); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .site .cat__search:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
 .site .cat__q { flex: 1; resize: none; border: 0; padding: 0; background: transparent; font-size: 13px; line-height: 1.4; font-weight: 560; color: var(--ink); }
@@ -127,3 +127,136 @@
 .site.is-phone .cat { flex-direction: column !important; }
 .site.is-phone .cat__search { width: auto; }
 .site.is-phone .cat__grid .art { aspect-ratio: 4 / 3; height: auto; }
+
+/* ---------- The built website: parts the mocks' styles don't cover ---------- */
+/* When the rates were set, beside "Set by the studio this morning" */
+.site .rates__at { display: inline-block; margin-left: 8px; font-size: 11px; color: inherit; opacity: .8; white-space: nowrap; }
+.site .head__kicker .rates__at { margin-left: 10px; }
+.site .rate__chg { margin-left: auto; margin-right: 12px; font-size: 10.5px; color: var(--on-board-2); white-space: nowrap; }
+.site .rates__none { font-size: 13px; color: var(--on-board-2); }
+/* The price slip while the next answer comes, and before the first */
+.site .price-it, .site .old-gold { display: flex; flex-direction: column; min-width: 0; }
+.site .calc { transition: opacity .15s ease; }
+.site .calc.is-stale { opacity: .55; }
+.site .calc--wait { min-height: 118px; }
+.site .calc--wait.calc--short { min-height: 92px; }
+.site .calc__basis { display: block; font-size: 10.5px; color: var(--ink-3, var(--ink-2)); white-space: normal; line-height: 1.3; }
+.site .calc__line > span { min-width: 0; white-space: normal; }
+.site .kv__sub { display: block; font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
+/* Design with us */
+.site .drop { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px dashed color-mix(in oklab, var(--w-ink) 40%, transparent); background: color-mix(in oklab, var(--surface) 70%, transparent); font-size: 12px; color: var(--ink-2); line-height: 1.3; cursor: pointer; }
+.site .drop .i { width: 20px; height: 20px; color: var(--w-ink); flex: none; }
+.site .drop b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.site .drop:focus-within { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site[data-theme="mono"] .drop { border-color: #b8b8b8; }
+.site .found { display: grid; gap: 6px; padding: 12px; margin-top: 10px; }
+.site .found__k { display: flex; justify-content: space-between; align-items: center; color: var(--ink-2); }
+.site .brief__steps { display: grid; gap: 4px; padding-left: 17px; list-style: decimal; font-size: 12.5px; line-height: 1.4; color: var(--ink); }
+.site .brief__steps li::marker { color: var(--ink-2); font-family: var(--f-mono); font-size: 11px; }
+.site .brief-form { display: grid; gap: 10px; }
+.site .brief-form textarea.input, .site .approve-form textarea.input { min-height: 72px; padding: 8px 10px; resize: vertical; line-height: 1.4; }
+/* Consultation times */
+.site .consult { display: grid; gap: 10px; }
+.site .consult .seg { justify-self: start; }
+.site .consult .seg .i { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
+.site .consult__times { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.site .slot-btn { width: 100%; min-height: 38px; padding: 0 10px; border-radius: 12px; border: 0; background: var(--surface); box-shadow: var(--hairline); font: inherit; font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.site .slot-btn:hover { box-shadow: inset 0 0 0 1.5px var(--w-ink); }
+.site .slot-btn:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site[data-theme="mono"] .slot-btn { background: var(--surface-2); box-shadow: none; }
+.site .consult-chosen { display: grid; gap: 8px; justify-items: start; }
+.site .consult-chosen > .answer-card { width: 100%; }
+/* Codes with a copy button */
+.site .code { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.site .code__v { font-family: var(--f-mono); font-weight: 600; }
+.site .code__copy { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
+.site .code__copy .i { width: 14px; height: 14px; }
+.site .code__copy:hover { background: color-mix(in oklab, currentColor 10%, transparent); }
+.site .code__copy:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 1px; }
+/* The catalogue */
+.site .cat__none { display: grid; gap: 10px; align-content: center; justify-items: start; flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); }
+.site .cat__search--full { width: auto; margin-bottom: 4px; }
+.site .cat__search--full .cat__q { min-height: 44px; }
+.site .cat__grid--full { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); flex: none; }
+.site .cat__grid--full .piece .art { aspect-ratio: 4 / 3; height: auto; }
+.site .cat__grid--full .piece__meta { white-space: normal; }
+.site .filters__k { margin-top: 6px; font-size: 11px; color: var(--ink-2); }
+.site .chip__n { margin-left: 4px; font-family: var(--f-mono); font-size: 10.5px; opacity: .7; }
+.site #filters .w__body { gap: 10px; }
+.site #filters .chips { flex-wrap: wrap; }
+/* Her order: the stages and the design */
+.site .track-card__meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.site .track__next { margin-top: 12px; font-size: 12.5px; color: var(--ink-2); }
+.site .grid--jme { grid-auto-flow: row dense; }
+.site .grid--jme .order-side { grid-column: span 5; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.site .grid--jme .order-side > .w { flex: none; }
+.site .grid--jme .order-side > #team { flex: 1; }
+.site .grid--jme .order-side--half { grid-column: span 6; }
+.site .cad--files { flex: none !important; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; min-height: 240px; }
+.site .cad--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site .cad__view { display: grid; place-items: center; min-height: 0; border-radius: 12px; background: var(--surface); box-shadow: var(--hairline); overflow: hidden; }
+.site .cad__view img { display: block; width: 100%; height: 100%; max-height: 340px; object-fit: contain; }
+.site .cad__view:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site .cad__note, .site .cad__none { font-size: 12.5px; line-height: 1.42; color: var(--ink-2); }
+.site .cad__acts.is-approved { display: flex; gap: 8px; align-items: center; }
+.site .cad__acts.is-approved .i { width: 18px; height: 18px; stroke-width: 2.4; }
+.site .approve-form { flex-basis: 100%; display: grid; gap: 10px; padding: 12px; border-radius: var(--r-inner); background: var(--surface-2); }
+.site .approve-form__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+/* "More details": the full estimate */
+.site .more { margin-top: 12px; border-top: 1px dashed var(--line-2); padding-top: 8px; }
+.site .more > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; color: var(--ink); border-radius: 8px; }
+.site .more > summary::-webkit-details-marker { display: none; }
+.site .more > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 1.6px solid var(--ink-2); border-bottom: 1.6px solid var(--ink-2); transform: rotate(45deg) translateY(-2px); transition: transform .15s ease; }
+.site .more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.site .more > summary:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site .more__k { margin-left: auto; font-family: var(--f-mono); font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+/* Repairs and savings plans */
+.site .j-list { display: grid; gap: 8px; }
+.site .j-item { display: grid; gap: 6px; padding: 10px 12px; }
+.site .j-item__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.site .j-item__name { font-size: 14px; font-weight: 620; line-height: 1.25; }
+.site .j-item__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; color: var(--ink-2); }
+/* Lists in answers and on screens */
+.site .steps-list { display: grid; gap: 4px; padding-left: 18px; list-style: decimal; font-size: 13px; line-height: 1.42; }
+.site .care-list { display: grid; gap: 10px; }
+.site .care-list__t { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 620; }
+.site .care-list__t .i { width: 15px; height: 15px; color: var(--w-ink); }
+/* Ring sizes */
+.site .ring-chart { max-height: 260px; overflow: auto; border-radius: 12px; background: var(--surface); box-shadow: var(--hairline); }
+.site .ring-chart:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site .ring-chart table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.site .ring-chart th, .site .ring-chart td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.site .ring-chart thead th { position: sticky; top: 0; background: var(--surface); font-family: var(--f-mono); font-size: 10.5px; font-weight: 600; color: var(--ink-2); }
+.site .ring-chart tbody th { font-family: var(--f-mono); font-weight: 600; }
+.site .ring-chart tr.is-match { background: color-mix(in oklab, var(--accent) 14%, var(--surface)); }
+.site[data-theme="mono"] .ring-chart { background: var(--surface-2); box-shadow: none; }
+.site[data-theme="mono"] .ring-chart thead th { background: var(--surface-2); }
+
+.site.is-phone .grid--jme .order-side, .site.is-phone .grid--jme .order-side--half { grid-column: 1 / -1; }
+.site.is-phone .cad--two { grid-template-columns: minmax(0, 1fr); }
+.site.is-phone .rates__at { display: block; margin: 2px 0 0; }
+/* The home catalogue's row is as tall as its content: the pictures get a set height (home rows share one height, so a taller row would stretch them all). */
+.site .cat__grid .piece { grid-template-rows: auto auto auto; }
+.site .cat__grid:not(.cat__grid--full) .piece .art { height: 96px; min-height: 0; }
+/* On the home screen the catalogue spans two rows: its pictures fill that height, never shorter than 96 px. */
+.site .grid--home #catalogue .cat { flex: 1; }
+.site .grid--home #catalogue .cat__grid .piece { grid-template-rows: minmax(96px, 1fr) auto auto; }
+.site .grid--home #catalogue .cat__grid .piece .art { height: auto; }
+.site .cat__grid--full .piece .art { aspect-ratio: 4 / 3; height: auto; }
+.site .w__body > .msg__note, .site .w__body > .rule:first-child { margin-top: 10px; }
+.site .filters__k { display: block; width: 100%; max-width: none; white-space: nowrap; }
+.site .consult .seg button { display: inline-flex; align-items: center; gap: 5px; }
+.site .consult .seg .i { margin-right: 0; }
+.site .brief-form--bare { padding: 0; background: none; box-shadow: none; }
+.site #sizes .ring-chart { max-height: 440px; }
+/* Columns from the count of stages and specs (the phone layout sets its own). */
+.site .track { grid-template-columns: repeat(var(--n, 9), minmax(0, 1fr)); }
+.site .cad__specs { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.site.is-phone .track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.site.is-phone .cad__specs { grid-template-columns: 1fr 1fr; }
+.site.is-phone #filters .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.site.is-phone #filters .chip { flex: none; }
+/* Today's rates show every row on the home board, as in the mock (the core keeps boards to three rows on shorter screens); the home's rows are never shorter than what's in them, so the board has the room. */
+@media (max-height: 960px) {
+  .site:not(.is-phone) .grid--home .rates .board__row:nth-child(n + 4) { display: flex; }
+}

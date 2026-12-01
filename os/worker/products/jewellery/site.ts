@@ -22,7 +22,7 @@ import { CATEGORIES, CATEGORY_PLURAL, CONSULT_MODES } from "../../../shared/prod
 import { PHOTO_TYPES, SITE_LIMITS, type Card, type HandoffCard, type HoursCard, type MePage, type SiteAction, type SiteAnswer, type SiteContent } from "../../../shared/site.ts";
 import type { BillRulesCard, BriefCard, CareCard, CatalogueCard, ConsultBookedCard, ConsultCard, ConsultSlot, HallmarkCard, MeJewellery, OldGoldCard, PieceItem, RingSizeCard, SiteJewellery } from "../../../shared/products/jewellery/site.ts";
 import { createRec, getRec, listAll } from "../../db.ts";
-import { nowOf, todayOf, type AppEnv } from "../../context.ts";
+import { nowOf, todayOf, tzOf, type AppEnv } from "../../context.ts";
 import type { Env } from "../../env.ts";
 import { bad, body, formBody, HttpError } from "../../http.ts";
 import { clientIp, expiringToken, rateLimit } from "../../guards.ts";
@@ -74,11 +74,11 @@ export async function jewelleryLive(env: Env, site: SiteContent): Promise<SiteJe
   const next = (await consultSlots(env, { from: today, days: 7, limit: 6 })).map((x) => slotView(x, "studio", host, today));
   const modes = CONSULT_MODES.filter((x) => x.value === "studio" || s.consult.video).map((x) => ({ value: x.value as "studio" | "video", label: x.label }));
   return {
-    rates: ratesCard(cur, s, today),
+    rates: ratesCard(cur, s, today, tzOf(env)),
     highlights,
     categories,
     making: (["plain", "studio", "polki"] as const).map((k) => ({ style: k, label: k === "plain" ? "Plain gold" : k === "studio" ? "Our own designs" : "Polki and temple work", low: s.styles[k][0], high: s.styles[k][1], text: `${s.styles[k][0]} to ${s.styles[k][1]}%` })),
-    hallmark: { charge: m(s.hallmark), text: `Every gold piece carries a BIS hallmark with a six-character HUID. Hallmarking is ${money(s.hallmark)} a piece.` },
+    hallmark: { charge: m(s.hallmark), text: `Every gold piece carries a BIS hallmark with a six-character HUID. Hallmarking is ${money(s.hallmark)} a piece.`, check: "Check it yourself in the BIS CARE app: choose Verify HUID and type the code." },
     old_gold: { deduction_pct: s.old_gold_deduction, per_gram: perGramGold(s, cur), text: `Tested free, in front of you, then valued at today's rate for the purity it tests at, less ${s.old_gold_deduction}% for melting.` },
     gst: s.gst,
     rules: { pan_limit: m(s.pan_limit), cash_limit: m(s.cash_limit), text: rulesText(s) },
@@ -140,7 +140,7 @@ export async function askJewellery(env: Env, site: SiteContent, text: string, ct
 
   switch (r.intent) {
     case "rate": {
-      const card = ratesCard(cur, s, today);
+      const card = ratesCard(cur, s, today, tzOf(env));
       if (!card.items.length) return handoff();
       const list = card.items.map((x) => `${hi ? (PURITIES.find((p) => p.key === x.purity)?.hi ?? x.label) : x.purity === "silver" || x.purity === "platinum" ? x.label.toLowerCase() : x.label.replace(" gold", "")} ${x.per_gram.label}`);
       const listText = list.length > 1 ? `${list.slice(0, -1).join(", ")}${hi ? " और " : " and "}${list[list.length - 1]}` : list[0]!;

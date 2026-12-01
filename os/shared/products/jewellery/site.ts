@@ -83,6 +83,8 @@ export interface RatesCard {
   items: RateItem[];
   /** "Set by the studio this morning, a gram" or why they're older. */
   note: string;
+  /** When the studio entered them, in the install's time: "Set at 10:40 am on Tue 1 Dec" ("" when unknown). */
+  set_label?: string;
 }
 
 export interface PriceLineView {
@@ -467,7 +469,8 @@ export interface SiteJewellery {
   highlights: PieceItem[];
   categories: { value: string; label: string; count: number; from: Money | null }[];
   making: { style: string; label: string; low: number; high: number; text: string }[];
-  hallmark: { charge: Money; text: string };
+  /** `check`: how to check a HUID yourself (the BIS CARE app). */
+  hallmark: { charge: Money; text: string; check?: string };
   old_gold: { deduction_pct: number; per_gram: PerGram[]; text: string };
   gst: { jewellery: number; job_work: number };
   rules: { pan_limit: Money; cash_limit: Money; text: string };

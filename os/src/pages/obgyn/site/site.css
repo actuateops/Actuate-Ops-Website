@@ -93,3 +93,75 @@
 .site[data-theme="mono"] .preg-facts > div { background: var(--surface-2); box-shadow: none; }
 
 .site.is-phone .docs3, .site.is-phone .tests--3 { grid-template-columns: 1fr; }
+
+/* The law on the baby's sex, wherever scans are offered */
+.site .ob-law { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: color-mix(in oklab, var(--accent) 8%, var(--surface)); font-size: 12.5px; line-height: 1.42; color: var(--ink); }
+.site .ob-law .i { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--accent-ink); }
+.site .ob-law--fine { padding: 6px 0 0; background: none; font-size: 11.5px; color: var(--ink-2); }
+.site[data-theme="mono"] .ob-law { background: var(--surface-2); }
+.site[data-theme="mono"] .ob-law--fine { background: none; }
+.site[data-theme="mono"] .ob-law .i { color: var(--ink); }
+
+/* Rows of names with a price or a status: prices, packages, reports, vaccines, the next steps */
+.site .ob-rows { display: grid; margin-top: 6px; }
+.site .ob-rows li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--line); }
+.site .ob-rows li:first-child { border-top: 0; }
+.site .ob-rows__name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.site .ob-rows__name small { display: block; margin-top: 1px; font-family: var(--f-mono); font-size: 10.5px; font-weight: 450; color: var(--ink-2); }
+.site .ob-rows__amt { font-size: 13px; font-weight: 620; white-space: nowrap; }
+.site .ob-rows__ask { width: 30px; height: 30px; }
+.site .ob-group + .ob-group { margin-top: 8px; }
+.site .ob-group__k { margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.site .ob-visit { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 12.5px; line-height: 1.42; color: var(--ink-2); }
+.site .ob-visit .i { flex: none; width: 15px; height: 15px; margin-top: 1px; color: var(--w-ink, var(--accent-ink)); }
+.site .ob-visit b { color: var(--ink); font-weight: 620; }
+.site .ob-doc { display: flex; gap: 12px; align-items: flex-start; }
+.site .ob-doc__role { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.site .ob-doc .ob-visit { margin-top: 6px; }
+.site .ob-hi { margin-top: 8px; font-size: 14px; line-height: 1.6; }
+.site .ob-lawcard .answer-card__k .i { width: 13px; height: 13px; vertical-align: -2px; }
+.site .ob-danger .btn--alert { min-height: 48px; font-size: 16px; }
+.site .ob-due .ob-rows { margin-top: 10px; }
+
+/* Scans and tests, each opening to its note */
+.site .ob-tests { margin-top: 8px; }
+.site .ob-tests summary { display: flex; align-items: center; gap: 10px; }
+.site .ob-tests summary .i { flex: none; }
+.site .ob-tests .qa__a .msg__acts { margin-top: 10px; }
+
+/* The schedule's due date row */
+.site .sched__step--due .sched__mark { background: var(--tone-a); color: var(--hue-a); box-shadow: none; }
+
+/* Pregnancy for visitors: the schedule beside the dates */
+.site .grid--ppreg { grid-auto-flow: row dense; }
+.site .grid--ppreg #schedule { grid-row: span 3; }
+
+/* Her page: the schedule left, her dates, what's next and the reminder right; the rest below */
+.site .grid--preg { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap, 14px); align-items: start; }
+.site .grid--preg > .w { min-height: 0; }
+.site .ob-me-more { margin-top: var(--gap, 14px); }
+.site.is-phone .grid--preg { grid-template-columns: 1fr; }
+.site.is-phone .grid--preg > .w { grid-column: 1 / -1 !important; grid-row: auto !important; }
+.site.is-phone .sched__step { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.site.is-phone .sched__wk { grid-column: 2; grid-row: 1; }
+.site.is-phone .sched__what { grid-column: 2; }
+.site.is-phone .sched__act { grid-column: 3; grid-row: 1 / span 2; }
+.site.is-phone .sched__mark { grid-row: 1 / span 2; }
+
+/* The due date's input and its button on one line, the label above */
+.site div.lmp--row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.site .lmp .field__label { margin-bottom: 2px; }
+/* Long week labels ("6 weeks after the birth") wrap instead of running into the name */
+.site .sched__wk { white-space: normal; line-height: 1.3; }
+/* Her page scrolls: the pregnancy grid keeps its own height, and the widgets below sit at the top of their rows */
+.site .grid--preg { flex: 0 0 auto; }
+.site .ob-me-more > .w { align-self: start; }
+/* On phones her dates and what's next come first, then the schedule */
+.site.is-phone .grid--preg #your-dates { order: -2; }
+.site.is-phone .grid--preg #next-step { order: -1; }
+/* The trimester bar in the assistant's cards, outside any widget */
+.site .answer-card .tri { --w-ink: var(--accent); --w-bg: var(--surface); }
+.site[data-theme="mono"] .answer-card .tri { --w-ink: #0b0b0b; }
+/* Scans and tests: one per line, each opening to its note */
+.site .qa.ob-tests { grid-template-columns: 1fr; gap: 6px; }
+.site #packages, .site .grid--ppreg #your-dates, .site .grid--ppreg #next-step { align-self: start; }

@@ -42,7 +42,21 @@ export const obgyn: ShootProduct = {
     ["settings", "/settings/clinic"],
     ["import", "/import/patient"],
     ["book", "/book"],
-    ...sitePages("visit"),
+    ...sitePages("pregnancy"),
+    // The website's other screens, a visitor's dates worked out (?lmp=), and the assistant's cards (?ask=).
+    ["site-pregnancy-dates", "/site/pregnancy?lmp={lmp}&clean"],
+    ["site-scans", "/site/scans?clean"],
+    ["site-doctors", "/site/doctors?clean"],
+    ["site-book", "/site/book?clean"],
+    ["site-home-dates", "/site?lmp={lmp}&clean"],
+    ["site-ask-due", "/site?clean&ask=" + encodeURIComponent("My last period started on 12 July")],
+    ["site-ask-danger", "/site?clean&ask=" + encodeURIComponent("I'm bleeding and have bad pain")],
+    ["site-ask-sex", "/site?clean&ask=" + encodeURIComponent("Can the scan tell if it's a boy or a girl?")],
+    ["site-ask-doctor", "/site?clean&ask=" + encodeURIComponent("My periods are irregular")],
+    ["site-ask-packages", "/site?clean&ask=" + encodeURIComponent("What does a delivery cost?")],
+    ["site-ask-explain", "/site?clean&ask=" + encodeURIComponent("What happens at the anomaly scan?")],
+    // Her page opened: a demo passes her date of birth from the records (?dob=), checked by the server as if typed.
+    ["site-me-open", "/p/me/{meToken}?clean&dob={meDob}"],
   ],
   find: `(async () => {
     ${ME_TOKEN}
@@ -63,7 +77,10 @@ export const obgyn: ShootProduct = {
     const convs = (await j('/conversations'))?.items ?? [];
     const conversation = convs.find(c => c.drafts > 0)?.id ?? convs[0]?.id ?? '';
     const patient = show?.patient_id ?? 'none';
-    const phone = (await j('/r/patient?q=' + encodeURIComponent(show?.patient_name ?? 'Sneha Patil')))?.items?.[0]?.data.phone ?? '';
-    return { meToken: phone ? await meToken(phone) : 'none', pregnancy: show?.id ?? 'none', patient, admission, formF, abnormalPatient: abnormal ?? patient, notesPatient: notes ?? patient, screeningPatient: screen ?? patient, conversation, nextDay: d.toISOString().slice(0, 10) };
+    const rec = (await j('/r/patient?q=' + encodeURIComponent(show?.patient_name ?? 'Sneha Patil')))?.items?.[0]?.data ?? {};
+    const phone = rec.phone ?? '';
+    // A last period about 20 weeks ago, for the visitor's due-date screens.
+    const l = new Date(boot.today + 'T00:00:00Z'); l.setUTCDate(l.getUTCDate() - 143);
+    return { meToken: phone ? await meToken(phone) : 'none', meDob: rec.dob ?? '', lmp: l.toISOString().slice(0, 10), pregnancy: show?.id ?? 'none', patient, admission, formF, abnormalPatient: abnormal ?? patient, notesPatient: notes ?? patient, screeningPatient: screen ?? patient, conversation, nextDay: d.toISOString().slice(0, 10) };
   })()`,
 };

@@ -65,6 +65,8 @@ describe("OB/GYN OS website", () => {
     const a = await ask("I'm bleeding a little since an hour, 20 weeks");
     expect(a.reply).toMatch(/^Please call us now on \+91 90000 00400\. Bleeding needs a doctor straight away/);
     expect(a.reply).toMatch(/labour room is open 24 hours/);
+    // Two signs: "need", not "needs".
+    expect((await ask("I'm bleeding and have bad pain")).reply).toMatch(/\. Bleeding and severe pain need a doctor straight away/);
   });
 
   it("never discusses the baby's sex, and offers everything else", async () => {

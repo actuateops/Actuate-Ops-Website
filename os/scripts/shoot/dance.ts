@@ -39,7 +39,16 @@ export const dance: ShootProduct = {
     ["billing", "/billing"],
     ["settings", "/settings/studio"],
     ["import", "/import/student"],
-    ...sitePages("visit"),
+    ...sitePages("find"),
+    // The website's own screens, and the assistant answering (?ask=).
+    ["site-timetable", "/site/timetable?clean"],
+    ["site-fees", "/site/fees?clean"],
+    ["site-sangeet", "/site/sangeet?clean"],
+    ["site-ask-find", "/site/find?clean&ask=Bollywood%20for%20my%207-year-old%20on%20weekdays%20after%20school"],
+    ["site-ask-trial", "/site?clean&ask=Book%20a%20free%20trial%20of%20Bollywood%20kids"],
+    ["site-ask-fees", "/site?clean&ask=What%20does%20it%20cost%20for%20my%20two%20kids%2C%207%20and%2011%3F"],
+    ["site-ask-sangeet", "/site?clean&ask=Sangeet%20for%208%20people%20in%203%20weeks"],
+    ["site-ask-week", "/site/timetable?clean&ask=What%27s%20on%20this%20week%3F"],
   ],
   find: `(async () => {
     ${ME_TOKEN}
