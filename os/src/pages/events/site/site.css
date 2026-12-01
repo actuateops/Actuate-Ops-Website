@@ -90,3 +90,70 @@
 .site .count span { font-size: 13px; color: rgb(255 255 255 / .9); }
 .site .ev-facts { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: rgb(255 255 255 / .92); }
 .site .ev-facts b { color: #fff; font-weight: 620; }
+
+/* ---------- Built on the mock: calendar paging, fuller screens, cards, her page ---------- */
+.site .month-nav { display: inline-flex; align-items: center; gap: 6px; }
+.site .month-nav .icon-btn { width: 30px; height: 30px; background: var(--surface); box-shadow: var(--hairline); }
+.site .month-nav .icon-btn .i { width: 15px; height: 15px; }
+.site .month-nav .icon-btn:disabled { opacity: .4; cursor: default; }
+.site .month-nav b { min-width: 7.5em; text-align: center; }
+.site .month__d.is-past { background: transparent; color: var(--ink-3); cursor: default; }
+.site .month__d.is-past:hover { box-shadow: none; }
+.site .months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.site .month-k--sub { margin: 0 0 6px; font-size: 13px; font-weight: 620; }
+.site .date-status .w__fine { font-weight: 400; }
+.site .fns { list-style: none; padding: 0; }
+.site .plan-fns { display: grid; gap: 4px; margin-top: 10px; font-size: 12.5px; line-height: 1.35; }
+.site .plan-fns > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 8px; }
+.site .plan-fns dt { font-weight: 620; }
+.site .plan-fns dd { color: var(--ink-2); }
+.site .plan-note { margin-top: 12px; }
+.site .budget-out .w__fine { margin-top: 2px; }
+.site .budget-lines { display: grid; gap: 6px; margin-top: 12px; }
+.site .budget-lines li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 12px; font-size: 13px; }
+.site .budget-lines b { display: block; font-weight: 620; }
+.site .budget-lines small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+.site .budget-lines__v { font-weight: 600; white-space: nowrap; text-align: right; }
+.site .mood__name { font-size: 13px; font-weight: 620; }
+.site .answer-card .mood__lines li::before { background: var(--accent); }
+.site .answer-card.mood .palette span { height: 28px; }
+.site .ask__box--sm { margin-top: 4px; padding: 4px 4px 4px 14px; }
+.site .ask__box--sm input { height: 38px; font-size: 14px; }
+.site .folio--full { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+.site .folio--full .folio__item { grid-template-rows: auto auto 1fr; }
+.site .folio--full .art { aspect-ratio: 4 / 3; height: auto; }
+.site .folio--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.site .grid--flow .folio { align-content: start; }
+.site .grid--flow .folio .art { aspect-ratio: 4 / 3; height: auto; }
+.site .folio__about { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.site .folio-list { display: grid; gap: 10px; }
+.site .folio-list__k { font-size: 11px; color: var(--ink-2); }
+.site .price-groups { display: grid; gap: 12px; }
+.site .price-group { display: grid; gap: 6px; }
+.site .price-group__k { font-size: 11px; color: var(--ink-2); text-transform: none; }
+.site .price-group .kv dd { white-space: nowrap; }
+.site .kv__sub { display: block; font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
+.site .rsvp-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.site .rsvp-row > div { display: grid; gap: 2px; }
+.site .rsvp-row dt { font-size: 11.5px; color: var(--ink-2); }
+.site .rsvp-row dd { order: -1; font-size: 20px; font-weight: 380; font-stretch: 110%; letter-spacing: -0.02em; }
+.site .rsvp-k { margin-bottom: 8px; font-size: 13px; color: var(--ink-2); }
+.site .rsvp-k b { font-size: 28px; font-weight: 340; font-stretch: 120%; letter-spacing: -0.03em; color: var(--ink); }
+.site .fn-list { display: grid; gap: 6px; }
+.site .fn-list li { display: grid; grid-template-columns: 11em 1fr; gap: 10px; align-items: start; padding: 9px 12px; }
+.site .ev-next { margin-top: 12px; font-size: 12.5px; line-height: 1.4; color: rgb(255 255 255 / .92); }
+.site .ev-next b { color: #fff; font-weight: 640; }
+.site .ev-next + .ev-next { margin-top: 6px; }
+.site .fn-list__when { font-size: 11.5px; line-height: 1.35; }
+.site .fn-list__when small, .site .fn-list__what small { display: flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 11.5px; }
+.site .fn-list__what { display: grid; gap: 2px; font-size: 13.5px; min-width: 0; }
+.site .fn-list__what b { font-weight: 620; }
+.site .fn-list__what .i { width: 12px; height: 12px; flex: none; }
+.site .enquiry__known { display: flex; gap: 8px; align-items: flex-start; }
+.site .enquiry__known .i { width: 14px; height: 14px; flex: none; margin-top: .2em; }
+.site .enquiry__note { min-height: 64px; resize: vertical; padding-top: 10px; }
+.site .w--vivid .ev-stats { margin-top: 6px; }
+.site.is-phone .months { grid-template-columns: minmax(0, 1fr); }
+.site.is-phone .fn-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.site.is-phone .plan-fns > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.site { --bar-x1: repeating-linear-gradient(135deg, var(--bar-1) 0 2px, var(--bar-6) 2px 4px); --bar-x2: repeating-linear-gradient(135deg, var(--bar-2) 0 2px, var(--bar-6) 2px 4px); --bar-x3: repeating-linear-gradient(135deg, var(--bar-3) 0 2px, var(--bar-6) 2px 4px); }

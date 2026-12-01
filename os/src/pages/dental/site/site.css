@@ -107,3 +107,53 @@
 .site.is-phone .arch-card { height: 620px; }
 .site.is-phone .menu { columns: 1; }
 .site.is-phone .visit-top .art { display: none; }
+
+/* ---------- Cards in answers ---------- */
+.site .slip--answer { margin-top: 12px; }
+.site .slip .crowns { border: 0; margin: 0; padding: 0 0 10px; min-width: 0; }
+.site .slip .crowns legend { float: left; width: 100%; }
+.site .explain__text { display: grid; gap: 6px; color: var(--ink); }
+.site .explain__hi { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; line-height: 1.55; color: var(--ink); }
+.site[data-theme="mono"] .explain__hi { background: var(--surface-3); }
+.site .dentist-card { display: flex; align-items: center; gap: 12px; }
+.site .dentist-card__visit { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.site .dentist-card__visit .i { width: 16px; height: 16px; margin-top: 2px; color: var(--accent-ink); flex: none; }
+.site .dentist-card__visit b { color: var(--ink); font-weight: 620; }
+.site .urgent__why { display: flex; flex-wrap: wrap; gap: 6px; }
+.site .urgent .urgent__note { font-size: 12.5px; color: var(--ink-2); }
+.site .input--file { padding: 9px 10px; height: auto; font-size: 13px; }
+.site .input--area { height: auto; min-height: 64px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+.site .care { display: grid; gap: 12px; }
+.site .care__k { margin-bottom: 6px; font-size: 13px; font-weight: 620; color: var(--ink); }
+.site .note { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; }
+.site .note .i { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--w-ink, var(--accent-ink)); }
+.site .plan-box { display: grid; gap: 6px; }
+.site .plan-box + .plan-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* ---------- Prices and estimates (React) ---------- */
+.site .prices .p-pick { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 10px; margin: -7px 0; padding: 7px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.site .prices .p-pick:hover .p-name { text-decoration: underline; text-underline-offset: 3px; }
+.site .prices li.is-used::before { background: var(--accent); box-shadow: none; }
+.site .tooth-tip { margin-top: 8px; }
+.site .est-more { display: grid; gap: 6px; padding: 0 4px; }
+.site .plan__notes { margin-top: 10px; }
+.site .arch-card .w__body { flex: 1; min-height: 280px; }
+.site.is-phone .arch-card { height: auto; }
+.site.is-phone .arch-card .w__body { min-height: 0; }
+.site.is-phone .arch-card svg.arch--full { position: static; height: auto; }
+
+/* ---------- Book (React): the rows as tall as their content, the choice kept in view ---------- */
+.site .grid--dbook .doc .btn { align-self: flex-start; }
+.site:not(.is-phone) .grid--dbook > .summary { position: sticky; bottom: 16px; z-index: 3; box-shadow: var(--shadow-lift), var(--hairline); }
+.site.is-phone .grid--dbook .days { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+.site.is-phone .grid--dbook .dayt { flex: 0 0 76px; scroll-snap-align: start; }
+.site.is-phone .grid--dbook .docs { grid-template-columns: minmax(0, 1fr); }
+.site.is-phone .grid--dbook .filters__row { flex-direction: column; align-items: flex-start; gap: 8px; }
+.site.is-phone .grid--dbook .summary { flex-direction: column; align-items: stretch; }
+.site .p-sec-k .meta-link { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 560; color: var(--accent-ink); }
+.site .p-sec-k .meta-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.site.is-phone .grid--dbook .days { padding: 2px 2px 14px; margin: -2px -2px -10px; }
+.site.is-phone .arch-card svg.arch--full { max-height: 60vh; }
+.site #next-visit .w__foot, .site #bills .w__foot { flex-wrap: wrap; }
+.site.is-phone .where__arch { display: block; height: 220px; flex: none; }
+.site .where__arch:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }

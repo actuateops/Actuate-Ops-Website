@@ -114,5 +114,69 @@
 .site .nexts li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .site .nexts li::before { counter-increment: nx; content: counter(nx); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--w-tone); color: var(--w-ink); font-size: 11px; font-weight: 700; flex: none; }
 
-.site.is-phone .grid--notice { display: flex; flex-direction: column; }
+.site.is-phone .grid--notice { display: flex; flex-direction: column; flex: none; min-height: auto; }
+.site.is-phone .grid--notice > .w { flex: none; height: auto; min-height: 0; max-height: none; }
+.site.is-phone .grid--notice .w__body { overflow: visible; flex: none; }
+.site.is-phone .notice-card .paper { padding: 18px 16px; font-size: 11px; }
+.site.is-phone .paper--text { max-height: 340px; }
+.site .paper--text:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; }
 .site.is-phone .services--3 { grid-template-columns: 1fr; }
+
+/* ---------- Live parts (beyond the mock) ---------- */
+/* The profile's chips are selects: one tap opens the choices. */
+.site .profile .chip--select { padding: 2px 17px 2px 8px; gap: 0; }
+.site .chip--select { position: relative; padding-right: 20px; background: var(--surface); border-color: color-mix(in oklab, var(--accent-ink) 35%, transparent); color: var(--ink); cursor: pointer; }
+.site .chip--select select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; outline: none; max-width: 100%; }
+.site .chip--select .i { position: absolute; right: 5px; top: 50%; width: 10px !important; height: 10px !important; margin-top: -5px; transform: rotate(90deg); pointer-events: none; color: var(--ink-2); }
+.site .chip--select:focus-within { outline: 2.5px solid var(--focus); outline-offset: 2px; }
+.site .chip--select.is-missing { border-style: dashed; border-color: var(--warn-ink); background: var(--warn-bg); }
+.site[data-theme="mono"] .chip--select { border-color: #8a8a8a; }
+.site .dues__none { margin-top: 10px; }
+.site .link-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 2px 0; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 12.5px; font-weight: 560; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.site .link-btn .i { width: 15px; height: 15px; }
+.site .paste { display: grid; gap: 8px; margin-top: 10px; justify-items: start; }
+.site .paste__text { width: 100%; min-height: 0; resize: vertical; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; font-family: var(--f-mono); }
+.site .drop.is-over { border-style: solid; background: var(--surface); }
+.site .drop--big { padding: 18px 16px; font-size: 13px; }
+.site .drop--big b { font-size: 14px; }
+.site .found--link { color: inherit; text-decoration: none; }
+.site .found--link:hover .found__title { text-decoration: underline; text-underline-offset: 3px; }
+.site .found--link > span { display: block; }
+.site .found--link > .found__k { display: flex; }
+.site .notice-in { display: grid; gap: 4px; align-content: start; }
+.site .notice-in .found { margin-top: 10px; }
+.site .paper--text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+.site .paper--text .hl { white-space: normal; }
+.site .explain--empty .explain__v { color: var(--ink-2); font-weight: 500; font-size: 13px; }
+.site .explain--empty .explain__n { background: var(--surface-2); color: var(--ink-2); }
+.site #what-it-says .msg__note { margin-top: 12px; }
+.site .gst-result--hint .gst-result__head { font-size: 13px; }
+.site .receipt--blank .receipt__row i { display: block; width: 56px; height: 9px; margin-top: 4px; border-radius: 5px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.site .receipt--blank .receipt__from { color: var(--ink-2); font-weight: 600; }
+.site .bill-out .found { margin-top: 0; }
+.site .bill-out .msg__acts { margin-top: 4px; }
+.site .services--about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.site .services--about li { display: grid; gap: 2px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--surface-2); font-size: 13px; line-height: 1.35; }
+.site .services--about li:nth-child(-n+2) { border: 0; }
+.site .services--about .s-name { font-weight: 620; }
+.site .services--about .s-about { color: var(--ink-2); font-size: 12.5px; }
+.site .services--about .s-fee { margin-top: 2px; white-space: normal; }
+.site .services--list { grid-template-columns: 1fr; }
+.site .services--list li:nth-child(2) { border-top: 1px solid var(--line); }
+.site .needed { display: grid; gap: 8px; }
+.site .needed__m { display: grid; gap: 4px; padding: 10px 12px; }
+.site .needed__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.site .needed__list { display: grid; gap: 2px; padding-left: 18px; list-style: disc; font-size: 12.5px; color: var(--ink-2); }
+.site .needed__ok { font-size: 12.5px; color: var(--ink-2); }
+.site .profile--form { gap: 8px; }
+.site .profile--form .chip { min-height: 36px; font-size: 13px; padding: 4px 26px 4px 12px; }
+.site .profile--form .chip--select .i { right: 10px; }
+.site .cal-ask { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); box-shadow: var(--hairline); font-size: 13px; line-height: 1.4; }
+.site .cal-ask .i { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--accent-ink); }
+.site .grid--dates #everyone .dues { max-height: none; }
+/* Cards in the conversation: no widget colour around them, so the date tiles take the brand's. */
+.site .answer-card .dues { --w-tone: color-mix(in oklab, var(--accent) 14%, var(--surface)); --w-ink: var(--accent-ink); margin-top: 8px; }
+.site .answer-card .services--list li { font-size: 12.5px; }
+.site .answer-card .needed__m { background: var(--surface); }
+.site.is-phone .services--about { grid-template-columns: 1fr; }
+.site.is-phone .profile .chip--select select { max-width: 9.5em; text-overflow: ellipsis; }

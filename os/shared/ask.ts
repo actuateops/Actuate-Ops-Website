@@ -220,7 +220,7 @@ export function visitRoute(text: string): VisitRoute | null {
   return null;
 }
 
-export type DentalTopic = "urgent" | "aftercare" | "price" | "payment" | "explain" | "nervous" | "visit" | "book" | "hours" | "other";
+export type DentalTopic = "urgent" | "aftercare" | "price" | "payment" | "explain" | "nervous" | "visit" | "book" | "hours" | "language" | "other";
 
 export interface DentalRead {
   topic: DentalTopic;
@@ -247,6 +247,10 @@ const NERVOUS = /\b(nervous|scared|afraid|anxious|anxiety|fear\w*|phobia|frighte
 const OFFER = /\b(do you (do|offer|have|provide|treat|fit|place)|is there|can you (do|fix|treat|fit))\b|करते हैं|होता है क्या/;
 const BOOK = /\b(book\w*|appoint\w*|slots?|availab\w*|free (time|slot)s?|come in|come by|schedule|reserve|earliest|next free|soonest)\b|अपॉइंटमेंट|अपोइंटमेंट|बुक|समय (चाहिए|मिलेगा|है)|टाइम/;
 const HOURS = /\b(timings?|hours|open\w*|clos(e|ed|ing)|when are you|sundays?|holidays?|address|where|locat\w*|directions?|maps?|parking|park|reach|how (do|can) i get|landmark|near)\b|कब खुल|कब बंद|खुला|पता|कहाँ|कहां/;
+/** Asking for a time without saying "book": "Find me a time after 6 pm", "Any evening times this week?". */
+const TIME_ASK = /\b(a time|any times?|free times?|times|a slot|slots?)\b|समय|टाइम/;
+/** Asking to carry on in Hindi: "हिंदी में बात करें", "Talk in Hindi", "Explain in Hindi". */
+const HINDI_ASK = /(हिंदी|हिन्दी) में (बात|बोल|समझा|बता|लिख|जवाब)|\b(talk|speak|chat|reply|answer|explain|say|tell me|continue)\b[^.?!]{0,30}\bin hindi\b|\bhindi (me|mein|main) (baat|bolo|bol|samjha\w*|batao)\b|^\s*(hindi|हिंदी|हिन्दी)\s*(please|pls|plz)?\s*[.?!]?\s*$/;
 
 export function readDental(text: string, today: string): DentalRead {
   const t = low(text);
@@ -258,6 +262,7 @@ export function readDental(text: string, today: string): DentalRead {
   const urgent = urgentReasons(t);
   if (urgent.length) return { ...base, topic: "urgent", urgent, route: visitRoute(t) };
   if (AFTER.test(t)) return { ...base, topic: "aftercare" };
+  if (!word && !when && HINDI_ASK.test(t)) return { ...base, topic: "language" };
   const money = MONEY.test(t);
   if (base.payment && !(money && word)) return { ...base, topic: "payment" };
   if (money) return { ...base, topic: "price" };
@@ -265,7 +270,7 @@ export function readDental(text: string, today: string): DentalRead {
   if (NERVOUS.test(t)) return { ...base, topic: "nervous" };
   if (word && OFFER.test(t)) return { ...base, topic: "price", offer: true };
   const route = visitRoute(t);
-  const booking = BOOK.test(t) || (!!word && when);
+  const booking = BOOK.test(t) || (!!word && when) || (when && TIME_ASK.test(t) && !/\b(open\w*|clos\w*|timings?|hours)\b|खुल|बंद/.test(t));
   if (route && !(booking && !SYMPTOM.test(t))) return { ...base, topic: "visit", route };
   if (booking) return { ...base, topic: "book", route };
   if (HOURS.test(t)) return { ...base, topic: "hours" };
@@ -467,7 +472,7 @@ export type EventsTopic = "plan" | "availability" | "budget" | "ideas" | "packag
 const AVAIL = /\b(free|available|availability|vacant|booked|taken|any dates?|is the date|that date|this date)\b|खाली|उपलब्ध/;
 const BUDGET = /\b(budget|cost\w*|how much|price\w*|spend|estimate|expens\w*|per head|kitna)\b|कितना|बजट|ख़र्च|खर्च/;
 const IDEAS = /\b(themes?|d[eé]cor\w*|decorat\w*|colou?rs?|palettes?|ideas?|looks?|vibes?|styles?|mood|flowers?|floral|mandap|backdrops?|aesthetic)\b|थीम|सजावट/;
-const PACKAGES = /\b(price list|prices|packages?|rates?|per plate|menu|rate card|charges)\b/;
+const PACKAGES = /\b(price list|prices|packages?|rates?|per plate|menu|rate card|charges?|charging|fees?|tariffs?)\b/;
 const PORTFOLIO = /\b(portfolio|past (events|weddings|work)|your work|previous (events|weddings)|photos|pictures|gallery|examples?|done before|recent (events|weddings))\b/;
 
 /**

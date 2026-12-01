@@ -92,7 +92,7 @@ export function BookingForm({ slot, onTaken }: { slot: PickedSlot; onTaken?: () 
 }
 
 /** An .ics file for the visit, so it goes into the visitor's own calendar. */
-function icsHref(c: BookedCard["calendar"], tz: string): string {
+export function icsHref(c: BookedCard["calendar"], tz: string): string {
   const stamp = (local: string) => {
     const [d = "", t = "00:00"] = local.split("T");
     const [y, m, day] = d.split("-").map(Number) as [number, number, number];

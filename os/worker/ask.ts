@@ -524,6 +524,35 @@ export async function askDental(env: Env, site: SiteContent, text: string, ctx: 
       return done(reply, cards, hi ? ["कल शाम को समय चाहिए"] : ["Book a check-up", "Is there parking?"], { topic: "hours" });
     }
 
+    case "language": {
+      // "Explain in Hindi" after a treatment: the clinic's own Hindi line for it.
+      const category = ctxTreatment?.data.category ?? null;
+      const note = category ? site.explain.find((x) => x.category === category && x.hi) : undefined;
+      const hiDraft = (d: Draft): Draft => ({ ...d, lang: "hi", context: { ...d.context, lang: "hi" } });
+      if (note) {
+        const items = priced.filter((t) => t.data.category === note.category);
+        const card: Card = {
+          type: "explain",
+          category: note.category,
+          category_label: CATEGORY_LABEL[note.category] ?? note.category,
+          title: `${ctxTreatment!.data.name}, आसान शब्दों में`,
+          text: note.text,
+          hi: note.hi,
+          treatments: items.map((t) => ({ id: t.id, name: t.data.name, price_label: money(t.data.price) })),
+          actions: items.length ? [{ kind: "estimate", label: "ख़र्च का अंदाज़ा", treatment_ids: [items[0]!.id] }] : [],
+        };
+        return hiDraft(done(`${note.hi} यह सामान्य जानकारी है, निदान नहीं: डॉक्टर देखकर ही बताएँगे कि क्या ज़रूरी है।`, [card], ["कल शाम को समय चाहिए", "दाँत में दर्द है"], { topic: "explain", treatment_id: ctxTreatment!.id }));
+      }
+      return hiDraft(
+        done(
+          `ज़रूर, हिंदी में बात करते हैं। अपनी बात अपने शब्दों में लिखें: दाँत में दर्द, किसी इलाज का ख़र्च, या खाली समय। मैं डॉक्टर नहीं हूँ, इसलिए निदान नहीं करूँगा; ज़रूरी लगे तो ${brand.name} की टीम से बात करवा दूँगा।`,
+          [],
+          ["दाँत में दर्द है", "रूट कैनाल क्या होता है?", "कल शाम को समय चाहिए"],
+          { topic: "language" },
+        ),
+      );
+    }
+
     default: {
       if (/\b(photo|photos|picture|pic|image|selfie)\b|फ़ोटो|फोटो|तस्वीर/i.test(text))
         return done(hi ? "फ़ोटो भेजें, डॉक्टर देखकर WhatsApp पर जवाब देंगे। यह निदान नहीं है।" : "Send a photo and a dentist will look and reply on WhatsApp. It isn't a diagnosis: if it needs a closer look, they'll suggest a visit.", [photoCard(lang)], hi ? [] : ["Book a consultation"], { topic: "photo" });
@@ -779,7 +808,41 @@ export function billCard(x: { kind: string | null; party: string | null; gstin: 
 
 const PER_PLATE = /(?:₹|rs\.?|inr)?\s*([\d,]{3,6})\s*(?:per|a|\/)\s*(?:plate|head|person|guest)/i;
 
-export async function askEvents(env: Env, site: SiteContent, text: string, ctx: AskContext): Promise<Draft> {
+/** Event OS: the Hindi words people plan with, in English, so the same rules read "जयपुर में शादी, 300 मेहमान" (answers stay in English for now). */
+const EVENTS_HI: [RegExp, string][] = [
+  [/शादी|विवाह/g, "wedding"],
+  [/सगाई/g, "engagement"],
+  [/रिसेप्शन/g, "reception"],
+  [/जन्मदिन/g, "birthday"],
+  [/संगीत/g, "sangeet"],
+  [/मेहं?दी|मेहन्दी/g, "mehendi"],
+  [/हल्दी/g, "haldi"],
+  [/मेहमानों|मेहमान|गेस्ट|लोगों|लोग/g, "guests"],
+  [/लाख/g, "lakh"],
+  [/प्लानर से बात|किसी से बात/g, "talk to a planner"],
+  [/प्रपोज़ल|प्रपोजल|कोटेशन/g, "proposal"],
+  [/तारीख़|तारीख/g, "date"],
+  [/आइडिया|आईडिया/g, "ideas"],
+  [/जनवरी/g, "January"],
+  [/फ़रवरी|फरवरी/g, "February"],
+  [/मार्च/g, "March"],
+  [/अप्रैल/g, "April"],
+  [/जुलाई/g, "July"],
+  [/अगस्त/g, "August"],
+  [/सितंबर|सितम्बर/g, "September"],
+  [/अक्टूबर/g, "October"],
+  [/नवंबर|नवम्बर/g, "November"],
+  [/दिसंबर|दिसम्बर/g, "December"],
+  [/जयपुर/g, "Jaipur"],
+  [/उदयपुर/g, "Udaipur"],
+  [/जोधपुर/g, "Jodhpur"],
+  [/पुष्कर/g, "Pushkar"],
+  [/जैसलमेर/g, "Jaisalmer"],
+  [/ में /g, " in "],
+];
+
+export async function askEvents(env: Env, site: SiteContent, said: string, ctx: AskContext): Promise<Draft> {
+  const text = /[\u0900-\u097f]/.test(said) ? EVENTS_HI.reduce((t, [re, en]) => t.replace(re, en), said) : said;
   const today = todayOf(env);
   const [business, brand] = await Promise.all([businessOf(env), brandOf(env)]);
   const contact = contactOf(business, site);
@@ -802,6 +865,8 @@ export async function askEvents(env: Env, site: SiteContent, text: string, ctx: 
   if (/\b(proposal|quote|quotation|go ahead|get started|book (you|your team))\b/i.test(text) && !f.date && !f.guests) topic = "proposal";
   if (topic === "other" && /\b(date|dates|free|available|availability)\b/i.test(text)) topic = "availability";
   if (themeHit) topic = "ideas";
+  // "Talk to a planner": a planner calls them back (the enquiry form), or they call or message now.
+  if (/\b(talk|speak|chat)\b.{0,20}\b(planner|person|someone|somebody|human|team|agent|manager)\b|\bcall (me|us) back\b|\bcall ?back\b/i.test(text) && !f.date && !f.guests) topic = "person";
   const items = await packagesOf(env);
   const ctxOut = (t: string): AskContext => ({ topic: t, facts });
   // A question the site's FAQs answer word for word ("Do you plan destination weddings?") beats a plan.
@@ -907,6 +972,12 @@ export async function askEvents(env: Env, site: SiteContent, text: string, ctx: 
       if (!groups.length) return handOff();
       const label = groups.length === 1 ? groups[0]!.label.toLowerCase() : "";
       return done(`Here's our price list${label ? ` for ${label}` : ""}. A proposal puts the exact figures together for your event.`, [{ type: "packages", groups, note: "Prices before GST. A proposal sets out exactly what's included.", actions: [{ kind: "enquiry", label: "Get a proposal", facts: prefill(text) }] }], ["What's the budget for 300 guests?", "Show me decor ideas"], ctxOut("packages"));
+    }
+
+    case "person": {
+      const text2 = "Leave your name and number, and a planner will call you today.";
+      const card: LeadCard = { type: "lead", lead: "enquiry", state: "ask", title: "Talk to a planner", text: text2, actions: [{ kind: "enquiry", label: "Ask a planner to call", facts: prefill(text) }] };
+      return done(`${text2}${contact.phone_label ? ` Or call or WhatsApp us on ${contact.phone_label}.` : ""}`, [card], ["Show me decor ideas", "Are you free on 14 February?"], ctxOut("person"));
     }
 
     case "proposal": {

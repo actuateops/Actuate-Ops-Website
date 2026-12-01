@@ -23,7 +23,11 @@ export const ca: ShootProduct = {
     ["billing", "/billing"],
     ["settings", "/settings/firm"],
     ["public-portal", "/p/portal/{portalToken}"],
-    ...sitePages("questions"),
+    ...sitePages("notices"),
+    ["site-notice-example", "/site/notices?clean#example"],
+    ["site-due-dates", "/site/due-dates?clean"],
+    ["site-services", "/site/services?clean"],
+    ["site-send", "/site/send?clean"],
   ],
   find: `(async () => {
     ${ME_TOKEN}

@@ -1,0 +1,12 @@
+/* Event OS's fields in Settings → Website (back office): past events' photos, theme colours and cities. */
+.ev-folio-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ev-folio-photo img { width: 120px; height: 90px; object-fit: cover; border-radius: 8px; }
+.ev-folio-photo__none { font-size: 13px; color: var(--ink-2, #555); }
+.ev-palette { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ev-palette__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.ev-swatch { display: inline-flex; align-items: center; gap: 2px; }
+.ev-swatch input[type="color"] { width: 44px; height: 36px; padding: 2px; border: 1px solid var(--line, #ccc); border-radius: 8px; background: none; cursor: pointer; }
+.ev-cities { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+.ev-cities li { display: inline-flex; align-items: center; gap: 2px; padding-left: 12px; border-radius: 999px; border: 1px solid var(--line, #ccc); font-size: 14px; }
+.ev-cities__add { display: flex; align-items: flex-end; gap: 8px; max-width: 420px; }
+.ev-cities__add > :first-child { flex: 1; }

@@ -478,7 +478,10 @@ export async function caChats(env: Env): Promise<void> {
   const [bills, question] = CA_CHATS("+919000020001");
   const shreeji = await env.DB.prepare("SELECT json_extract(data, '$.gstins[0].gstin') AS g FROM records WHERE entity = 'client' AND json_extract(data, '$.phone') = ?").bind(bills!.phone).first<{ g: string }>();
   for (const [i, seller] of ["Maninagar Hardware Mart", "Kankaria Electric Works"].entries()) {
-    const text = sampleBill(seller, "Shreeji Textiles", shreeji?.g ?? "", addDays(todayOf(env), -1 - i));
+    // Recent bills, kept in this month so they never join last month's showcase register (on the 1st, "yesterday" is last month).
+    const day = addDays(todayOf(env), -1 - i);
+    const first = `${todayOf(env).slice(0, 7)}-01`;
+    const text = sampleBill(seller, "Shreeji Textiles", shreeji?.g ?? "", day < first ? first : day);
     await handleInbound(env, { phone: bills!.phone, name: bills!.name, kind: "document", text: "", bytes: new TextEncoder().encode(text).buffer as ArrayBuffer, mime: "text/plain", filename: `bill-${i + 1}-${seller.toLowerCase().replace(/[^a-z]+/g, "-")}.txt` });
   }
   await handleInbound(env, { phone: question!.phone, name: question!.name, kind: "text", text: question!.text });

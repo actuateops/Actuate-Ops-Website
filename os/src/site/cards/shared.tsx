@@ -57,11 +57,14 @@ function Lead({ card }: CardProps<LeadCard>) {
 /** One bill or payment: what it's for, when, where it stands and the amount; the whole row opens its page (with UPI) when it has one. */
 export function BillRow({ item }: { item: InvoiceItem }) {
   const due = item.due.amount > 0;
+  const dueLine = due && item.due_date_label ? `${item.due.label} due ${item.due_date_label}` : "";
+  // A payment that's only scheduled is dated by when it falls due: say that date once.
+  const dated = dueLine && item.date_label === item.due_date_label ? "" : item.date_label;
   const inner = (
     <>
       <span className="bill__what">
         <span className="bill__name">{item.label || item.number}</span>
-        <span className="bill__sub">{[item.number && item.label ? item.number : "", item.date_label, due && item.due_date_label ? `${item.due.label} due ${item.due_date_label}` : ""].filter(Boolean).join(", ")}</span>
+        <span className="bill__sub">{[item.number && item.label ? item.number : "", dated, dueLine].filter(Boolean).join(", ")}</span>
       </span>
       <span className="bill__end">
         <span className="bill__amt">{item.total.label}</span>

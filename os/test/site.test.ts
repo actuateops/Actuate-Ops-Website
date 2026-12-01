@@ -115,6 +115,27 @@ describe("Dental OS website", () => {
     expect(slots.days.length).toBeGreaterThan(0);
   });
 
+  it("finds times asked for without the word book, and carries on in Hindi when asked", async () => {
+    for (const q of ["Find me a time after 6 pm", "Any evening times this week?"]) {
+      const r = await ask(q);
+      expect(r.context?.topic, q).toBe("book");
+      expect(r.cards.some((c) => c.type === "slots" || c.type === "handoff"), q).toBe(true);
+    }
+    expect((await ask("Find me a time after 6 pm")).context?.after).toBe("18:00");
+    for (const q of ["हिंदी में बात करें", "Talk in Hindi"]) {
+      const r = await ask(q);
+      expect(r.context?.topic, q).toBe("language");
+      expect(r.context?.lang, q).toBe("hi");
+      expect(r.cards.some((c) => c.type === "handoff"), q).toBe(false);
+    }
+    const rct = site.dental!.prices.flatMap((g) => g.items).find((i) => i.category === "endodontics")!;
+    const hi = await ask("Explain in Hindi", { lang: "en", turns: 1, topic: "price", treatment_id: rct.id });
+    expect(hi.cards.map((c) => c.type)).toEqual(["explain"]);
+    expect(hi.context?.lang).toBe("hi");
+    // Hours questions with a time of day stay hours questions.
+    expect((await ask("What times are you open on Saturday?")).context?.topic).toBe("hours");
+  });
+
   it("treats severe pain and swelling as urgent: call now, and the earliest time", async () => {
     const a = await ask("Severe pain and swelling near my lower tooth since last night");
     const u = card<UrgentCard>(a, "urgent")!;
@@ -797,6 +818,13 @@ describe("Event OS website", () => {
     expect((await ask("Do you plan destination weddings?")).reply).toMatch(/^Yes, in Udaipur, Jodhpur/);
     expect(card(await ask("Show me your past weddings"), "portfolio")).toBeTruthy();
     expect((await b.call("POST", "/api/public/site/lead", { kind: "callback", name: "X Y", phone: "9876599001", message: "x" }, ip())).status).toBe(404);
+    // Fees in other words are the price list; asking for a person opens the enquiry form.
+    expect(card(await ask("What do you charge?"), "packages")).toBeTruthy();
+    const person = await ask("Talk to a planner");
+    expect(card<Extract<Card, { type: "lead" }>>(person, "lead")).toMatchObject({ lead: "enquiry", state: "ask", title: "Talk to a planner" });
+    expect(person.reply).toMatch(/a planner will call you today/);
+    // Planning words in Hindi read the same (answers stay in English for now).
+    expect(card<PlanCard>(await ask("जयपुर में शादी, 300 मेहमान"), "plan")).toMatchObject({ event_type: "wedding", city: "Jaipur", guests: 300 });
   });
 
   it("gives a customer their event page: functions, payments, RSVPs and the proposal", async () => {

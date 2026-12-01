@@ -25,7 +25,16 @@ export const dental: ShootProduct = {
     ["public-invoice", "/p/invoice/{invoiceToken}"],
     ["public-rx", "/p/rx/{rxToken}"],
     ["book", "/book"],
-    ...sitePages("visit"),
+    ...sitePages("book"),
+    ["site-prices", "/site/prices?tooth=46&add=root,crown&clean"],
+    ["site-prices-list", "/site/prices?view=list&clean"],
+    ["site-prices-mono", "/site/prices?tooth=46&add=root,crown&theme=mono&clean"],
+    ["site-ask-pain", "/site?ask=My%20tooth%20hurts%20when%20I%20drink%20something%20cold&clean"],
+    ["site-ask-estimate", "/site/prices?ask=Estimate%20for%20a%20root%20canal%20and%20crown%20on%20tooth%2036&clean"],
+    ["site-ask-explain", "/site/prices?ask=What%20is%20a%20root%20canal%3F&clean"],
+    ["site-ask-urgent", "/site?ask=My%20face%20is%20swollen%20and%20the%20pain%20is%20severe&clean"],
+    ["site-ask-aftercare", "/site?ask=What%20should%20I%20do%20after%20an%20extraction%3F&clean"],
+    ["site-ask-price", "/site/prices?ask=How%20much%20is%20a%20crown%3F&theme=mono&clean"],
   ],
   find: `(async () => {
     const j = (p) => fetch('/api' + p).then(r => r.json());

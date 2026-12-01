@@ -25,6 +25,12 @@ export const events: ShootProduct = {
     ["public-pass", "/p/pass/{passToken}"],
     ["enquire", "/enquire"],
     ...sitePages("questions"),
+    // The website's own screens.
+    ["site-plan", "/site/plan?clean"],
+    ["site-dates", "/site/dates?clean"],
+    ["site-budget", "/site/budget?clean"],
+    ["site-ideas", "/site/ideas?clean"],
+    ["site-portfolio", "/site/portfolio?clean"],
   ],
   find: `(async () => {
     ${ME_TOKEN}
