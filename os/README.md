@@ -34,6 +34,14 @@ Each demo is a made-up business. You sign in with one click as any role, and it 
 | Dance OS | Owner, Instructor, Front desk |
 | Jewellery OS | Owner, Sales, Craftsman, Accounts |
 
+## The client's website
+
+Every install also serves the client's own website: a tablet-style app with the assistant always beside it, answering from the client's own diary, prices and notes. On a demo it's at `/site` (http://localhost:5181/site to http://localhost:5186/site); on the client's domain it's at `/` once Settings → Website has that domain. Customers get their own private page at `/p/me/<token>`, from a link sent to their WhatsApp. OB/GYN OS opens it only after a date-of-birth check.
+
+- `?theme=mono` shows it in black and white, `?brand=<hex>` tries another brand colour, and `?clean` hides the demo bar. Under 700 px wide it's the phone layout, with a tab bar.
+- The owner edits the words, photos, questions and the product's own fields in Settings → Website.
+- The shared parts are in `src/site/` (shell, themes, widgets, the assistant, cards, the clinic core, customer pages). Each product's website is in `src/pages/<id>/site/`, and its live data and assistant are in `worker/products/<id>/site.ts` (the assistant for Dental OS, CA OS and Event OS is in `worker/ask.ts`).
+
 ## What's real and what's simulated
 
 - **AI is off** (`AI_LIVE=0`). Plain rules in `shared/understand.ts` read messages, bills and notices instead, and every AI step falls back to them. Turning AI on is in DEPLOY.md.
@@ -75,9 +83,10 @@ A product is a set of folders, one per layer, and a line in each registry. Share
 | `shared/products/<id>/index.ts` | The pack: modules, roles, menu, demo brand, the business noun, capabilities, its records (`entities.ts`), WhatsApp templates (`templates.ts`), AI workflows, website lead kinds and website types (`site.ts`) |
 | `worker/products/<id>/index.ts` | The server side: its API at `/api/<id>/`, settings, demo seed, scheduled jobs, the WhatsApp pipeline, record hooks, search, and the website's live data and assistant |
 | `src/pages/<id>/product.tsx` | The app side: its pages, Settings tabs, the set-up step, imports and exports, help, simulator examples and billing words |
+| `src/pages/<id>/site/index.tsx` | Its website: home and screens, the assistant's cards and actions, and the customer's page; `editor.tsx` beside it adds its fields to Settings → Website |
 | `scripts/shoot/<id>.ts` | Its demo port, sign-in role, pages to screenshot and a record finder |
 | `clients/demo-<id>/wrangler.jsonc` | Its demo install, plus a `dev:<id>` script in `package.json` |
 
-Register it in `shared/products/index.ts`, `worker/products/index.ts`, `src/products.ts` and `scripts/shoot/index.ts`. `test/products.test.ts` checks that every registered product boots, signs in as every role and keeps to its own API.
+Register it in `shared/products/index.ts`, `worker/products/index.ts`, `src/products.ts`, `src/site/products.ts` and `scripts/shoot/index.ts`. `test/products.test.ts` checks that every registered product boots, signs in as every role and keeps to its own API.
 
 A product with the `clinic` capability (Dental OS, OB/GYN OS) runs on the clinic core: patients, doctors, rooms, services, the calendar, free slots, the booking page, prescriptions, consent forms, reminders and recalls (`worker/clinic.ts`, `worker/clinic-site.ts`, `shared/clinic/`, `src/pages/clinic/`), in the product's own words: dentist and chair, or doctor and room.
