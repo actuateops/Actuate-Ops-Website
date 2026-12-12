@@ -22,7 +22,7 @@
     {
       "binding": "DB",
       "database_name": "actuateops-web",
-      "database_id": "a2edc28b-260a-4bb9-91ca-0a749c408648",
+      "database_id": "82a071e6-3ba7-409a-8e80-30539faa0940",
       "migrations_dir": "migrations"
     }
   ],
