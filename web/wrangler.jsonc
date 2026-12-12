@@ -16,14 +16,13 @@
     // Serves src/pages/404.astro for unknown routes.
     "not_found_handling": "404-page"
   },
-  // Applications, rate limits and X-ray run logs. Not created on Cloudflare
-  // yet: the placeholder id works for local development only (wrangler dev
-  // keeps a local copy in .wrangler/). See DEPLOY.md before going live.
+  // Applications, rate limits and X-ray run logs. Created on Cloudflare on
+  // 12 Dec 2026; migrations are applied by the deploy command (DEPLOY.md).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "actuateops-web",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "a2edc28b-260a-4bb9-91ca-0a749c408648",
       "migrations_dir": "migrations"
     }
   ],
