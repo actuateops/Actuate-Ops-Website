@@ -1,0 +1,106 @@
+---
+// The body of an example page (pages/examples/[slug].astro): used by the
+// site and by the prototype shells.
+import { render, type CollectionEntry } from "astro:content";
+import { LANES } from "../../data/home.ts";
+import { INDUSTRIES } from "../../data/industries.ts";
+
+interface Props {
+  entry: CollectionEntry<"examples">;
+  next: CollectionEntry<"examples">;
+}
+
+const { entry, next } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const isExample = d.kind === "example";
+const failed = d.evals.total - d.evals.passed;
+const aiSteps = d.steps.filter((s) => s.owner === "ai").length;
+const industry = INDUSTRIES.find((i) => i.example === entry.id);
+---
+
+  <article class="case">
+    <header class="case-head">
+      <p class="section-eyebrow">
+        <a href="/#examples">Examples</a>
+        {isExample && <span class="sample-tag">Example</span>}
+      </p>
+      <h1>{d.title}</h1>
+      <p class="case-summary">{d.summary}</p>
+      {isExample && (
+        <p class="case-notice" role="note">
+          This is an illustrative example, not client work. The business is imagined and its figures are made up to show
+          how we work.
+        </p>
+      )}
+      <dl class="case-facts">
+        <div><dt>Sector</dt><dd>{d.sector}</dd></div>
+        <div><dt>Where</dt><dd>{d.city}</dd></div>
+        <div><dt>Team</dt><dd>{d.team}</dd></div>
+        <div><dt>Workflow</dt><dd>{d.workflow}</dd></div>
+      </dl>
+    </header>
+
+    <section class="case-card case-lanes" aria-labelledby="lanes-title">
+      <h2 id="lanes-title">Where AI belongs</h2>
+      <p class="case-lead">{aiSteps} of {d.steps.length} steps need AI. The rest is plain software and a person's judgement.</p>
+      <ol class="case-steps">
+        {d.steps.map((s, i) => (
+          <li class={`step-${s.owner}`}>
+            <span class="case-step-n">{String(i + 1).padStart(2, "0")}</span>
+            <div>
+              <h3>{s.name}</h3>
+              <p>{s.why}</p>
+            </div>
+            <b class={`own own-${s.owner}`}>{LANES[s.owner].short}</b>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <div class="case-pair">
+      <section class="case-card case-evals" aria-labelledby="evals-title">
+        <h2 id="evals-title">The test {isExample && <span class="sample-tag">Illustrative</span>}</h2>
+        <p class="case-big">{d.evals.passed}<span>/{d.evals.total}</span></p>
+        <p class="case-lead">past cases handled correctly before going live.</p>
+        <div class="case-bar" role="img" aria-label={`${d.evals.passed} passed, ${failed} failed`}>
+          <i style={`--w:${(d.evals.passed / d.evals.total) * 100}%`}></i>
+        </div>
+        <ul class="case-causes">
+          {d.evals.causes.map((c) => <li><b>{c.count}</b> {c.label}</li>)}
+        </ul>
+        <p class="case-cost">Cost: <b>{d.evals.costPerTask}</b></p>
+      </section>
+
+      <section class="case-card case-impact" aria-labelledby="impact-title">
+        <h2 id="impact-title">What it's worth {isExample && <span class="sample-tag">Illustrative</span>}</h2>
+        <p class="case-big case-big-text">{d.headline.value}</p>
+        <p class="case-lead">{d.headline.label}</p>
+        <dl>
+          <div><dt>Revenue</dt><dd>{d.impact.revenue}</dd></div>
+          <div><dt>Cost</dt><dd>{d.impact.cost}</dd></div>
+          <div><dt>Risk</dt><dd>{d.impact.risk}</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="case-card case-story" aria-label="The story">
+      <div class="prose">
+        <Content />
+      </div>
+    </section>
+
+    {industry && (
+      <p class="case-industry">
+        <a href={`/for/${industry.slug}`}>More on how we work with {industry.plural} <span aria-hidden="true">→</span></a>
+      </p>
+    )}
+
+    <nav class="case-next" aria-label="More examples">
+      <a href={`/examples/${next.id}`}>
+        <span>Next example</span>
+        <b>{next.data.title}</b>
+      </a>
+      <a class="btn btn-primary" href="/#talk">Talk to us about yours <span class="arrow" aria-hidden="true">→</span></a>
+    </nav>
+  </article>

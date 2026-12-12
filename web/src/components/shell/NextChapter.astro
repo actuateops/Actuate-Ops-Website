@@ -1,0 +1,33 @@
+---
+// The end of every chapter: one obvious next step (the following chapter,
+// whose title grows into the next page's heading), and the way to skip
+// straight to talking.
+import WhatsAppLink from "../WhatsAppLink.astro";
+import { chapter, chapterNumber, nextChapter, type ChapterKey } from "../../data/chapters.ts";
+
+interface Props {
+  prefix: string;
+  after: ChapterKey;
+}
+const { prefix, after } = Astro.props;
+const next = nextChapter(after);
+const talk = chapter("talk");
+---
+
+{next && (
+  <nav class="next-ch" aria-label="Next chapter" data-wa-hide>
+    <a class="next-card" href={`${prefix}${next.path}`}>
+      <span class="next-kicker">Next chapter · {chapterNumber(next.key)}</span>
+      <b class="next-title" style={`view-transition-name: ch-${next.key}`}>{next.title}</b>
+      <span class="next-sub">{next.sub}</span>
+      <span class="next-go" aria-hidden="true">→</span>
+    </a>
+    {next.key !== "talk" && (
+      <div class="next-alt">
+        <p>Seen enough? Skip ahead.</p>
+        <a class="btn btn-primary" href={`${prefix}${talk.path}`}>{talk.label} <span class="arrow" aria-hidden="true">→</span></a>
+        <WhatsAppLink class="btn" />
+      </div>
+    )}
+  </nav>
+)}

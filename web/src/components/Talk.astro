@@ -9,12 +9,20 @@ import { TALK } from "../data/home.ts";
 import { BRAND, WHATSAPP, whatsappHref } from "../data/site.ts";
 import { TURNSTILE_SITEKEY } from "../lib/turnstile.ts";
 import { APPLY_LIMITS, TEAM_SIZES } from "../lib/apply.ts";
+
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  /** The introduction; `false` when the page around the form already says it. */
+  body?: string | false;
+}
+const { eyebrow = TALK.eyebrow, title = TALK.title, body = TALK.body } = Astro.props;
 ---
 
 <section class="section apply" id="talk" aria-labelledby="talk-title" data-apply data-sitekey={TURNSTILE_SITEKEY} data-wa-hide>
   <div class="apply-grid">
     <div data-reveal>
-      <SectionHead id="talk" eyebrow={TALK.eyebrow} title={TALK.title} body={TALK.body} />
+      <SectionHead id="talk" eyebrow={eyebrow} title={title} body={body || undefined} />
       <ul class="apply-points">
         <li>A two-week Sprint on one team's workflows, free for founding clients</li>
         <li>A workflow audit and a business case you keep</li>

@@ -1,0 +1,25 @@
+---
+// An example page inside a prototype shell: the same page as /examples/<slug>.
+import { getCollection, type CollectionEntry } from "astro:content";
+import ShellLayout from "../../../layouts/ShellLayout.astro";
+import ExampleBody from "../../../components/pages/ExampleBody.astro";
+import { SHELLS, type ShellId } from "../../../lib/proto.ts";
+
+export async function getStaticPaths() {
+  const entries = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
+  return SHELLS.flatMap((shell) =>
+    entries.map((entry, i) => ({ params: { shell, slug: entry.id }, props: { entry, next: entries[(i + 1) % entries.length]! } })),
+  );
+}
+
+interface Props {
+  entry: CollectionEntry<"examples">;
+  next: CollectionEntry<"examples">;
+}
+const shell = Astro.params.shell as ShellId;
+const { entry, next } = Astro.props;
+---
+
+<ShellLayout shell={shell} current="examples" title={entry.data.title} description={entry.data.summary}>
+  <ExampleBody entry={entry} next={next} />
+</ShellLayout>

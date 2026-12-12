@@ -1,0 +1,43 @@
+---
+// The industry cards: one per industry page, and a way in for everyone else.
+import WhatsAppLink from "./WhatsAppLink.astro";
+import { INDUSTRIES, INDUSTRIES_PAGE } from "../data/industries.ts";
+
+interface Props {
+  /** The cards' heading level: h2 on the industries page, h3 inside a section. */
+  level?: 2 | 3;
+}
+const { level = 2 } = Astro.props;
+const H = `h${level}` as "h2" | "h3";
+---
+
+<ul class="ind-cards">
+  {INDUSTRIES.map((d, i) => {
+    const ai = d.workflows.flatMap((w) => w.steps).filter((s) => s.owner === "ai").length;
+    const total = d.workflows.reduce((n, w) => n + w.steps.length, 0);
+    return (
+      <li class="ind-card" data-reveal style={`--i:${i}`}>
+        <a href={`/for/${d.slug}`}>
+          <span class="ind-card-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+          <H>{d.name}</H>
+          <p class="ind-card-who">{d.who}</p>
+          <ul class="ind-card-flows">
+            {d.workflows.map((w) => <li>{w.title}</li>)}
+          </ul>
+          <p class="ind-card-figure"><b>{ai} of {total}</b> steps need AI</p>
+          <span class="example-more">See how we'd help <span aria-hidden="true">→</span></span>
+        </a>
+      </li>
+    );
+  })}
+  <li class="ind-card ind-card-other" data-reveal style={`--i:${INDUSTRIES.length}`} data-wa-hide>
+    <div>
+      <H>{INDUSTRIES_PAGE.otherTitle}</H>
+      <p>{INDUSTRIES_PAGE.otherBody}</p>
+      <p class="ind-card-actions">
+        <a class="btn btn-accent" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+        <WhatsAppLink class="btn btn-on-dark" />
+      </p>
+    </div>
+  </li>
+</ul>

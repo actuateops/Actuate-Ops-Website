@@ -1,14 +1,26 @@
 ---
+// Questions owners ask. The home page shows them all; a page about one topic
+// can pass just the questions that belong there.
 import SectionHead from "./SectionHead.astro";
 import { FAQ } from "../data/home.ts";
+
+interface Props {
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  /** Only these questions, in this order. */
+  only?: string[];
+}
+const { id = "faq", eyebrow = FAQ.eyebrow, title = FAQ.title, only } = Astro.props;
+const items = only ? only.map((q) => FAQ.items.find((i) => i.q === q)).filter((i) => i !== undefined) : FAQ.items;
 ---
 
-<section class="section faq" id="faq" aria-labelledby="faq-title">
+<section class="section faq" id={id} aria-labelledby={`${id}-title`}>
   <div class="faq-grid">
-    <SectionHead id="faq" eyebrow={FAQ.eyebrow} title={FAQ.title} />
+    <SectionHead id={id} eyebrow={eyebrow} title={title} />
     <div class="faq-list" data-reveal>
-      {FAQ.items.map((item) => (
-        <details class="faq-item" name="faq">
+      {items.map((item) => (
+        <details class="faq-item" name={id}>
           <summary>
             <span>{item.q}</span>
             <i aria-hidden="true"></i>

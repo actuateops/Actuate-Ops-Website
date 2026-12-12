@@ -1,0 +1,38 @@
+---
+// Chapter: Who we help. The busywork every growing business has, the
+// industries we know best, and what a task is worth.
+import ShellLayout from "../../../layouts/ShellLayout.astro";
+import Fits from "../../../components/Fits.astro";
+import Worth from "../../../components/Worth.astro";
+import SectionHead from "../../../components/SectionHead.astro";
+import IndustryCards from "../../../components/IndustryCards.astro";
+import PageHead from "../../../components/shell/PageHead.astro";
+import Room from "../../../components/shell/Room.astro";
+import NextChapter from "../../../components/shell/NextChapter.astro";
+import { chapter } from "../../../data/chapters.ts";
+import { INDUSTRIES_PAGE } from "../../../data/industries.ts";
+import { SHELL_OF, prefixOf, roomProps, shellPaths, type ShellId } from "../../../lib/proto.ts";
+
+export const getStaticPaths = shellPaths;
+const shell = Astro.params.shell as ShellId;
+const prefix = prefixOf(shell);
+const c = chapter("for");
+const sections = [
+  { id: "industries", label: "By line of work" },
+  { id: "fits", label: "By department" },
+  { id: "worth", label: "What it's worth" },
+];
+---
+
+<ShellLayout shell={shell} current="for" title={c.label} description={INDUSTRIES_PAGE.description}>
+  <PageHead shell={SHELL_OF[shell]} prefix={prefix} chapterKey="for" sections={sections} />
+  <Room {...roomProps(sections, 0, shell)}>
+    <section class="section ind-room" id="industries" aria-labelledby="industries-title">
+      <SectionHead id="industries" eyebrow="By line of work" title="Pick yours to see where the hours go." body="Each page shows the workflows we usually find, step by step, and what always stays with a person." />
+      <IndustryCards level={3} />
+    </section>
+  </Room>
+  <Room {...roomProps(sections, 1, shell)}><Fits /></Room>
+  <Room {...roomProps(sections, 2, shell)}><Worth /></Room>
+  <NextChapter prefix={prefix} after="for" />
+</ShellLayout>

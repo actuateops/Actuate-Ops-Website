@@ -1,0 +1,53 @@
+---
+// The top of a chapter page: where you are (breadcrumb, "Chapter 02 of 05"),
+// the chapter's title and what it covers, then the bar of its sections.
+// In prototype C the bar scrolls you to a section and fills in as you read;
+// in D each section is a screen of its own and the bar switches between them
+// (scripts/wayfinding.ts). Without JavaScript the bar is a list of links.
+import { HOME, chapter, chapterNumber, type ChapterKey } from "../../data/chapters.ts";
+import type { Shell } from "../../lib/proto.ts";
+
+export interface SectionLink {
+  id: string;
+  label: string;
+}
+interface Props {
+  shell: Shell;
+  prefix: string;
+  chapterKey: ChapterKey;
+  /** Extra crumbs between the chapter and the page, for pages inside a chapter. */
+  sections?: SectionLink[];
+}
+const { shell, prefix, chapterKey, sections } = Astro.props;
+const c = chapter(chapterKey);
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<header class="phead" data-wa-hide>
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href={prefix}>{shell === "app" ? HOME.appLabel : HOME.label}</a></li>
+      <li><span aria-current="page">{c.label}</span></li>
+    </ol>
+  </nav>
+  <p class="phead-kicker">Chapter {chapterNumber(chapterKey)}{sections && sections.length > 1 && <span> · {sections.length} sections</span>}</p>
+  <h1 style={`view-transition-name: ch-${c.key}`}>{c.title}</h1>
+  <p class="phead-lede">{c.lede}</p>
+  <slot />
+</header>
+
+{sections && sections.length > 1 && (
+  <nav class="lnav" aria-label="On this page" data-wf={shell === "app" ? "tabs" : "scroll"}>
+    <ol>
+      {sections.map((s, i) => (
+        <li>
+          <a href={`#${s.id}`} data-wf-link={s.id}>
+            <span class="lnav-n" aria-hidden="true">{pad(i + 1)}</span>
+            <span>{s.label}</span>
+            <i class="lnav-fill" aria-hidden="true"></i>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}

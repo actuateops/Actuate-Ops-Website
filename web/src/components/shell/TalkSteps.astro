@@ -1,0 +1,19 @@
+---
+// What happens after someone gets in touch, so nobody sends a message into
+// the unknown.
+import SectionHead from "../SectionHead.astro";
+import { TALK_STEPS } from "../../data/chapters.ts";
+---
+
+<section class="section tsteps" id="next-steps" aria-labelledby="next-steps-title">
+  <SectionHead id="next-steps" eyebrow="What happens next" title="From one message to a plan, in four steps." />
+  <ol class="tsteps-list">
+    {TALK_STEPS.map((s, i) => (
+      <li data-reveal style={`--i:${i}`}>
+        <span class="tsteps-n" aria-hidden="true">{i + 1}</span>
+        <h3>{s.title}</h3>
+        <p>{s.body}</p>
+      </li>
+    ))}
+  </ol>
+</section>

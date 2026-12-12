@@ -1,0 +1,30 @@
+---
+// Chapter: About us. The three people you'll work with, and the questions
+// about trust: your team, your data, where we work.
+import ShellLayout from "../../layouts/ShellLayout.astro";
+import About from "../../components/About.astro";
+import Faq from "../../components/Faq.astro";
+import PageHead from "../../components/shell/PageHead.astro";
+import Room from "../../components/shell/Room.astro";
+import NextChapter from "../../components/shell/NextChapter.astro";
+import { FAQ_BY_CHAPTER, chapter } from "../../data/chapters.ts";
+import { SHELL_OF, prefixOf, roomProps, shellPaths, type ShellId } from "../../lib/proto.ts";
+
+export const getStaticPaths = shellPaths;
+const shell = Astro.params.shell as ShellId;
+const prefix = prefixOf(shell);
+const c = chapter("about");
+const sections = [
+  { id: "about", label: "The team" },
+  { id: "about-faq", label: "Questions" },
+];
+---
+
+<ShellLayout shell={shell} current="about" title={c.label} description={c.lede}>
+  <PageHead shell={SHELL_OF[shell]} prefix={prefix} chapterKey="about" sections={sections} />
+  <Room {...roomProps(sections, 0, shell)}><About /></Room>
+  <Room {...roomProps(sections, 1, shell)}>
+    <Faq id="about-faq" title="What owners ask before they trust us." only={FAQ_BY_CHAPTER.about} />
+  </Room>
+  <NextChapter prefix={prefix} after="about" />
+</ShellLayout>

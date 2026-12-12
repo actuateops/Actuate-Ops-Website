@@ -1,0 +1,27 @@
+---
+// Prototype home: the story once, briefly. What we do (with a way in for
+// each kind of visitor), why it works, the sorting game, then one card per
+// chapter and a single ending.
+import ShellLayout from "../../layouts/ShellLayout.astro";
+import Hero from "../../components/Hero.astro";
+import Edge from "../../components/Edge.astro";
+import Inbox from "../../components/Inbox.astro";
+import Closing from "../../components/Closing.astro";
+import Room from "../../components/shell/Room.astro";
+import ChapterCards from "../../components/shell/ChapterCards.astro";
+import { DOORS, chapter } from "../../data/chapters.ts";
+import { prefixOf, shellPaths, type ShellId } from "../../lib/proto.ts";
+
+export const getStaticPaths = shellPaths;
+const shell = Astro.params.shell as ShellId;
+const prefix = prefixOf(shell);
+const doors = DOORS.map((d) => ({ ...d, href: `${prefix}${chapter(d.key).path}` }));
+---
+
+<ShellLayout shell={shell} current="home">
+  <Hero doors={doors} />
+  <Room id="edge" n={1} tone="paper"><Edge /></Room>
+  <Room id="inbox" n={2} tone="grid"><Inbox /></Room>
+  <Room id="chapters" n={3} tone="plain"><ChapterCards prefix={prefix} /></Room>
+  <Closing />
+</ShellLayout>

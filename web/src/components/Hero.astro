@@ -2,9 +2,21 @@
 import HeroArt from "./HeroArt.astro";
 import { BRAND } from "../data/site.ts";
 import { HERO } from "../data/home.ts";
+
+interface Door {
+  href: string;
+  label: string;
+  sub: string;
+  primary?: boolean;
+}
+interface Props {
+  /** Instead of the two buttons: "Where would you like to start?" with a way in for each kind of visitor. */
+  doors?: Door[];
+}
+const { doors } = Astro.props;
 ---
 
-<section class="hero" aria-labelledby="hero-title" data-hero data-wa-hide>
+<section class:list={["hero", { "has-doors": doors }]} aria-labelledby="hero-title" data-hero data-wa-hide>
   <div class="hero-art">
     <HeroArt />
   </div>
@@ -13,16 +25,37 @@ import { HERO } from "../data/home.ts";
     <p class="hero-eyebrow">{HERO.eyebrow}</p>
     <h1 id="hero-title" class="hero-title">{HERO.title.lead}<em>{HERO.title.em}</em>{HERO.title.tail}</h1>
     <p class="hero-lede">{HERO.lede}</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href={HERO.primary.href} data-magnetic>{HERO.primary.label} <span class="arrow" aria-hidden="true">→</span></a>
-      <a class="btn" href={HERO.secondary.href}>{HERO.secondary.label}</a>
-    </div>
+    {doors ? (
+      <nav class="doors" aria-labelledby="doors-label">
+        <p class="doors-label" id="doors-label">Where would you like to start?</p>
+        <ul>
+          {doors.map((d, i) => (
+            <li>
+              <a class:list={["door", { "is-primary": d.primary }]} href={d.href} style={`--i:${i}`} data-magnetic={d.primary ? "" : undefined}>
+                <span class="door-copy">
+                  <b>{d.label}</b>
+                  <span>{d.sub}</span>
+                </span>
+                <span class="door-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ) : (
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={HERO.primary.href} data-magnetic>{HERO.primary.label} <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn" href={HERO.secondary.href}>{HERO.secondary.label}</a>
+      </div>
+    )}
   </div>
 
-  <div class="hero-stat">
-    <p class="stat-figure"><span class="stat-value">{HERO.promise.value}</span></p>
-    <p class="stat-caption">{HERO.promise.caption}</p>
-  </div>
+  {!doors && (
+    <div class="hero-stat">
+      <p class="stat-figure"><span class="stat-value">{HERO.promise.value}</span></p>
+      <p class="stat-caption">{HERO.promise.caption}</p>
+    </div>
+  )}
 
   <div class="hero-foot">
     <p class="hero-where">{BRAND.where}</p>

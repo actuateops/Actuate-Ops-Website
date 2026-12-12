@@ -24,6 +24,14 @@ if (root) {
   const volumeLabel = root.querySelector<HTMLElement>("[data-worth-volume-label]")!;
   const send = root.querySelector<HTMLAnchorElement>("[data-worth-send]")!;
   const whatsapp = root.querySelector<HTMLAnchorElement>("[data-worth-wa]")!;
+  // Wherever the page's "Talk to us" form lives (the static link says, e.g.
+  // "/#talk" or "/talk"), the calculator's numbers ride along as ?task=.
+  const sendTarget = new URL(send.getAttribute("href") ?? "/#talk", location.href);
+  const withTask = (summary: string) => {
+    const url = new URL(sendTarget);
+    url.searchParams.set("task", summary);
+    return `${url.pathname}${url.search}${url.hash}`;
+  };
   const days = out("days");
   const more = out("more");
   const live = out("live");
@@ -67,7 +75,7 @@ if (root) {
     out("worth").textContent = v.worth;
     out("stays").textContent = task.stays;
     drawDays(v.cells);
-    send.href = `/?task=${encodeURIComponent(v.summary)}#talk`;
+    send.href = withTask(v.summary);
     whatsapp.href = whatsappHref(v.whatsapp);
     if (speak) announce(v.spoken);
   };

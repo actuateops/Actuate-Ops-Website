@@ -1,0 +1,27 @@
+---
+// One section of a page, on a surface of its own, so it's always clear where
+// one ends and the next begins. Its number shows in the section's label
+// ("02 · Ways to work"). In prototype D, where sections are shown one at a
+// time, the room ends with a way on to the next one.
+interface Props {
+  /** The id of the section inside, so links and the section bar can find it. */
+  id: string;
+  n: number;
+  tone?: "grid" | "paper" | "plain";
+  next?: { id: string; label: string };
+  /** "02 of 04", shown with the way on in prototype D. */
+  of?: number;
+}
+const { id, n, tone = "paper", next, of } = Astro.props;
+const pad = (x: number) => String(x).padStart(2, "0");
+---
+
+<div class:list={["room", `tone-${tone}`]} data-room={id} style={`--n: "${pad(n)}"`}>
+  <slot />
+  {next && (
+    <p class="room-next">
+      {of && <span class="room-step">Section {pad(n)} of {pad(of)}</span>}
+      <a class="btn btn-primary" href={`#${next.id}`}>Next: {next.label} <span class="arrow" aria-hidden="true">→</span></a>
+    </p>
+  )}
+</div>

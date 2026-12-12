@@ -1,0 +1,170 @@
+---
+// The body of an industry page (pages/for/[industry].astro): used by the
+// site and by the prototype shells.
+import { getCollection } from "astro:content";
+import SectionHead from "../SectionHead.astro";
+import WhatsAppLink from "../WhatsAppLink.astro";
+import Worth from "../Worth.astro";
+import Closing from "../Closing.astro";
+import { INDUSTRIES, START, industryWhatsApp, type Industry } from "../../data/industries.ts";
+import { LANES, type Lane } from "../../data/home.ts";
+import { WHATSAPP } from "../../data/site.ts";
+
+interface Props {
+  industry: Industry;
+}
+
+const { industry: d } = Astro.props;
+const example = d.example ? (await getCollection("examples")).find((e) => e.id === d.example) : undefined;
+const steps = d.workflows.flatMap((w) => w.steps);
+const count = (lane: Lane) => steps.filter((s) => s.owner === lane).length;
+const others = INDUSTRIES.filter((i) => i.slug !== d.slug);
+const whatsapp = industryWhatsApp(d);
+const pad = (n: number) => String(n).padStart(2, "0");
+const lanesLabel = (owners: Lane[]) =>
+  `${owners.length} steps: ${owners.filter((o) => o === "ai").length} AI, ${owners.filter((o) => o === "you").length} for a person, the rest plain software`;
+---
+
+  <header class="ind-head" data-wa-hide>
+    <div class="ind-head-copy">
+      <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span><a href="/for">Industries</a><span aria-hidden="true">/</span>{d.name}</p>
+      <h1>{d.title}</h1>
+      <p class="ind-lede">{d.lede}</p>
+      <p class="ind-who">Who it's for: {d.who}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+        <WhatsAppLink class="btn" text={whatsapp} aria-describedby="ind-wa-note" />
+        <a class="btn btn-quiet" href="#worth">What it's worth</a>
+      </div>
+      <p class="ind-wa-note" id="ind-wa-note">{WHATSAPP.note}</p>
+    </div>
+
+    <figure class="ind-lanes">
+      <figcaption>
+        <span>Three typical workflows</span>
+        <span class="sample-tag">Typical</span>
+      </figcaption>
+      <ol class="ind-lanes-rows">
+        {d.workflows.map((w) => (
+          <li>
+            <span>{w.title}</span>
+            <ol class="example-lanes" aria-label={lanesLabel(w.steps.map((s) => s.owner))}>
+              {w.steps.map((s) => <li class={`dot-${s.owner}`}></li>)}
+            </ol>
+          </li>
+        ))}
+      </ol>
+      <p class="ind-lanes-big"><b>{count("ai")}</b><span>of {steps.length} steps need AI.</span></p>
+      <p class="ind-lanes-foot">{count("you")} stay with a person. The rest is plain software: rules, lookups and copying.</p>
+      <ul class="ind-lanes-key" aria-hidden="true">
+        <li><i class="dot-software"></i>Software</li>
+        <li><i class="dot-ai"></i>AI</li>
+        <li><i class="dot-you"></i>A person</li>
+      </ul>
+    </figure>
+  </header>
+
+  <section class="section ind-flows-section" aria-labelledby="flows-title">
+    <SectionHead id="flows" eyebrow="Where the hours go" title={d.flowsTitle} body="Each one, step by step: what's plain software, where AI earns its place, and what stays with your people." />
+    <div class="ind-flows">
+      {d.workflows.map((w, i) => (
+        <article class="ind-flow" data-reveal style={`--i:${i}`}>
+          <p class="ind-flow-n">{pad(i + 1)}</p>
+          <h3>{w.title}</h3>
+          <p class="ind-flow-today"><b>Today</b>{w.today}</p>
+          <ol class="ind-steps">
+            {w.steps.map((s) => (
+              <li class={`step-${s.owner}`}>
+                <span>{s.name}</span>
+                <b class={`own own-${s.owner}`}>{LANES[s.owner].short}</b>
+              </li>
+            ))}
+          </ol>
+          <p class="ind-flow-person">{w.person}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section ind-pair" aria-label="What stays with your people, and the tools we build on">
+    <div class="ind-person" data-reveal>
+      <h2>Always with a person</h2>
+      <ul>
+        {d.person.map((p) => <li>{p}</li>)}
+      </ul>
+      <p>You set the limits. Anything that matters waits for one click from your team, with the reasons laid out, and every step is on the record.</p>
+    </div>
+    <div class="ind-tools" data-reveal>
+      <h2>Built on the tools you have</h2>
+      <p>No forced move to new software. We work inside what your team already uses. These are the tools we usually find in {d.plural}:</p>
+      <ul>
+        {d.tools.map((t) => <li>{t}</li>)}
+      </ul>
+      <p class="ind-tools-note">Using something else? That's normal. The audit starts from what you have.</p>
+    </div>
+  </section>
+
+  <Worth
+    presets={d.presets}
+    singular={d.singular}
+    title="Put a number on it."
+    body="Pick a task, change the numbers to match yours, and see roughly what it costs you now and what could come back."
+  />
+
+  {example && (
+    <section class="section ind-example" aria-labelledby="example-title">
+      <SectionHead id="example" eyebrow="Worked through" title="One of these, from start to finish." body="How the first workflow above could go, from the audit to a system working inside the tools the team already uses." />
+      <a class="ind-example-card" href={`/examples/${example.id}`} data-reveal>
+        <p class="example-meta">
+          <span class="sample-tag">Example</span>
+          <span>{example.data.sector} · {example.data.city}</span>
+        </p>
+        <h3>{example.data.title}</h3>
+        <p class="ind-example-summary">{example.data.summary}</p>
+        <p class="example-figure"><b>{example.data.headline.value}</b> {example.data.headline.label}<span class="visually-hidden"> (illustrative)</span></p>
+        <span class="example-more">Read the example <span aria-hidden="true">→</span></span>
+      </a>
+      <p class="ind-example-note">An illustrative example, not client work. Its figures are made up to show the method.</p>
+    </section>
+  )}
+
+  <section class="section ind-start-section" aria-labelledby="start-title">
+    <SectionHead id="start" eyebrow="How we start" title="Start small. Earn the next step." body="You can stop after any stage and keep everything we've made." />
+    <ol class="ind-start">
+      {START.map((s, i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <span class="ind-start-when">{s.when}</span>
+          <h3>{s.title}</h3>
+          <p>{s.body}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="ind-start-more"><a href="/#how">How it works</a><a href="/#ways">Ways to work</a></p>
+  </section>
+
+  <section class="section faq" aria-labelledby="ind-faq-title">
+    <div class="faq-grid">
+      <SectionHead id="ind-faq" eyebrow="Questions" title={`What ${d.plural} ask us first.`} />
+      <div class="faq-list" data-reveal>
+        {d.faq.map((item) => (
+          <details class="faq-item" name="ind-faq">
+            <summary>
+              <span>{item.q}</span>
+              <i aria-hidden="true"></i>
+            </summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <nav class="ind-others" aria-label="Other industries">
+    <p>Other industries</p>
+    <ul>
+      {others.map((o) => <li><a href={`/for/${o.slug}`}>{o.name}</a></li>)}
+      <li><a href="/for">All industries</a></li>
+    </ul>
+  </nav>
+
+  <Closing whatsapp={whatsapp} />

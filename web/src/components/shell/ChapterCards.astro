@@ -1,0 +1,78 @@
+---
+// The home page's way on: one card per chapter, each with a glimpse of
+// what's inside. A card's title grows into the chapter page's heading when
+// it opens (view transitions, styles/shell.css).
+import { getCollection } from "astro:content";
+import SectionHead from "../SectionHead.astro";
+import { ABOUT, WAYS } from "../../data/home.ts";
+import { INDUSTRIES } from "../../data/industries.ts";
+import { MENU, chapterNumber } from "../../data/chapters.ts";
+
+interface Props {
+  prefix: string;
+}
+const { prefix } = Astro.props;
+const examples = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order).slice(0, 2);
+const stages = [
+  { when: WAYS.sprint.when, label: WAYS.sprint.label },
+  { when: WAYS.pilot.when, label: "The 30-day pilot" },
+  { when: "Then", label: "Go live, and run the loop" },
+];
+const go: Record<string, string> = {
+  for: "Find your line of work",
+  how: "See how a project runs",
+  examples: "Read the examples",
+  about: "Meet the team",
+};
+---
+
+<section class="section chapters" id="chapters" aria-labelledby="chapters-title">
+  <SectionHead id="chapters" eyebrow="Explore" title="Four chapters. Open the one you need." body="Each chapter answers one question. Read them in order, or jump straight to yours." />
+  <ul class="ch-grid">
+    {MENU.map((c, i) => (
+      <li class={`ch-card ch-${c.key}`} data-reveal style={`--i:${i}`}>
+        <a href={`${prefix}${c.path}`}>
+          <span class="ch-kicker">Chapter {chapterNumber(c.key)}</span>
+          <h3 style={`view-transition-name: ch-${c.key}`}>{c.title}</h3>
+          <p class="ch-sub">{c.sub}</p>
+
+          <div class="ch-glimpse" aria-hidden="true">
+            {c.key === "for" && (
+              <ul class="ch-chips">{INDUSTRIES.map((d) => <li>{d.name}</li>)}</ul>
+            )}
+            {c.key === "how" && (
+              <ol class="ch-stages">
+                {stages.map((s) => (
+                  <li><span>{s.when}</span><b>{s.label}</b></li>
+                ))}
+              </ol>
+            )}
+            {c.key === "examples" && (
+              <ul class="ch-examples">
+                {examples.map((e) => (
+                  <li>
+                    <b>{e.data.headline.value}</b>
+                    <span>{e.data.headline.label}</span>
+                    {e.data.kind === "example" && <i class="sample-tag">Example</i>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {c.key === "about" && (
+              <div class="ch-team">
+                <ul class="ch-faces">
+                  {ABOUT.leaders.map((l) => <li><img src={l.photo} alt="" width="64" height="64" loading="lazy" decoding="async" /></li>)}
+                </ul>
+                <ul class="ch-names">
+                  {ABOUT.leaders.map((l) => <li><b>{l.name}</b><span>{l.role}</span></li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <span class="ch-go">{go[c.key]} <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

@@ -1,12 +1,28 @@
 ---
 import Mark from "./Mark.astro";
 import { BRAND, CONTACT, NAV, whatsappHref } from "../data/site.ts";
+
+interface Props {
+  /** The prototype shells list their chapters instead (lib/proto.ts). */
+  links?: { href: string; label: string }[];
+  home?: string;
+}
 const year = new Date().getFullYear();
+const {
+  home = "/",
+  links = [
+    ...NAV,
+    { href: "/for", label: "Industries" },
+    { href: "/#worth", label: "What it's worth" },
+    { href: "/#xray", label: "X-ray (coming soon)" },
+    CONTACT,
+  ],
+} = Astro.props;
 ---
 
 <footer class="site-foot" data-wa-hide>
   <div class="foot-brand">
-    <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
+    <a class="brand" href={home} aria-label={`${BRAND.name}, home`}>
       <Mark class="brand-mark" />
       <span class="brand-name">{BRAND.name}</span>
     </a>
@@ -20,11 +36,7 @@ const year = new Date().getFullYear();
   </div>
   <nav class="foot-nav" aria-label="Footer">
     <ul>
-      {NAV.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
-      <li><a href="/for">Industries</a></li>
-      <li><a href="/#worth">What it's worth</a></li>
-      <li><a href="/#xray">X-ray (coming soon)</a></li>
-      <li><a href={CONTACT.href}>{CONTACT.label}</a></li>
+      {links.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
       <li><a href="/privacy">Privacy</a></li>
     </ul>
   </nav>

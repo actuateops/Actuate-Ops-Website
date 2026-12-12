@@ -1,0 +1,63 @@
+---
+// Prototype D's navigation: a sidebar that never moves, with what each
+// chapter holds under its name and the way to get in touch pinned at the
+// bottom. On phones it becomes a tab bar along the bottom, with a slim bar
+// at the top for the name and "Talk to us".
+import Mark from "../Mark.astro";
+import WhatsAppLink from "../WhatsAppLink.astro";
+import { BRAND } from "../../data/site.ts";
+import { HOME, MENU, chapter, type Current } from "../../data/chapters.ts";
+
+interface Props {
+  current: Current;
+  prefix: string;
+}
+const { current, prefix } = Astro.props;
+const talk = chapter("talk");
+const items = [
+  { key: "home" as const, href: prefix, label: HOME.appLabel, short: HOME.short, sub: HOME.sub },
+  ...MENU.map((c) => ({ key: c.key, href: `${prefix}${c.path}`, label: c.label, short: c.short, sub: c.sub })),
+];
+---
+
+<div class="app-top">
+  <a class="brand" href={prefix} aria-label={`${BRAND.name}, home`}>
+    <Mark class="brand-mark" />
+    <span class="brand-name">{BRAND.name}</span>
+  </a>
+  <a class="btn btn-primary btn-small" href={`${prefix}${talk.path}`} aria-current={current === "talk" ? "page" : undefined}>{talk.label}</a>
+</div>
+
+<aside class="app-side">
+  <a class="brand app-brand" href={prefix} aria-label={`${BRAND.name}, home`}>
+    <Mark class="brand-mark" />
+    <span class="brand-name">{BRAND.name}</span>
+  </a>
+
+  <nav class="side-nav" aria-label="Main">
+    <ul>
+      {items.map((it) => (
+        <li>
+          <a href={it.href} aria-current={current === it.key ? "page" : undefined}>
+            {current === it.key && <span class="side-pill" aria-hidden="true"></span>}
+            <span class={`side-ico ico-${it.key}`} aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="side-text">
+              <b class="side-long">{it.label}</b>
+              <b class="side-short" aria-hidden="true">{it.short}</b>
+              <small>{it.sub}</small>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="side-talk" data-wa-hide>
+    <p class="side-talk-title">Ready when you are</p>
+    <p>Tell us about one task. We usually reply within two working days.</p>
+    <a class:list={["btn", "btn-accent", { "is-here": current === "talk" }]} href={`${prefix}${talk.path}`} aria-current={current === "talk" ? "page" : undefined}>
+      {talk.label} <span class="arrow" aria-hidden="true">→</span>
+    </a>
+    <WhatsAppLink class="btn btn-on-dark" />
+  </div>
+</aside>

@@ -1,6 +1,6 @@
 // Headless Chrome checks for the site.
 //
-//   node scripts/shoot.ts [baseUrl] [--reduced] [--wait=ms]
+//   node scripts/shoot.ts [baseUrl] [--reduced] [--wait=ms] [--full] [--pages=/c,/c/how]
 //
 // For each page at desktop (1440×900) and phone (390×844) size it:
 // - saves a screenshot to shots/<page>-<size>[-reduced].png,
@@ -21,7 +21,8 @@ const base = args.find((a) => !a.startsWith("--")) ?? "http://localhost:4321";
 const reduced = args.includes("--reduced");
 const full = args.includes("--full");
 const wait = Number(args.find((a) => a.startsWith("--wait="))?.slice(7) ?? 2600);
-const pages = [
+const only = args.find((a) => a.startsWith("--pages="))?.slice(8);
+const defaultPages = [
   { name: "home", path: "/" },
   { name: "industries", path: "/for" },
   { name: "industry", path: "/for/clinics" },
@@ -29,6 +30,10 @@ const pages = [
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/no-such-page" },
 ];
+// --pages: just these addresses, each named after its path ("/c/how" -> "c-how").
+const pages = only
+  ? only.split(",").map((path) => ({ name: path.replace(/^\//, "").replace(/\//g, "-") || "root", path }))
+  : defaultPages;
 const sizes = [
   { name: "desktop", width: 1440, height: 900, mobile: false, dpr: 1 },
   { name: "phone", width: 390, height: 844, mobile: true, dpr: 2 },
@@ -179,6 +184,7 @@ try {
   }
 
   // Without JavaScript the page must still read well.
+  if (!only) {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp.send("Emulation.setScriptExecutionDisabled", { value: true });
   await cdp.send("Page.navigate", { url: `${base}/` });
@@ -191,6 +197,7 @@ try {
   await cdp.shot("nojs-desktop.png");
   report.push(`no JavaScript: ${JSON.stringify(nojs)} -> shots/nojs-desktop.png`);
   if (!nojs.h1 || nojs.cards !== 3) problems.push(`without JavaScript: ${JSON.stringify(nojs)}`);
+  }
 
   ws.close();
 } catch (err) {

@@ -10,7 +10,11 @@ import "../styles/industry.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import WhatsAppFloat from "../components/WhatsAppFloat.astro";
+import ChapterHeader from "../components/shell/ChapterHeader.astro";
+import AppSide from "../components/shell/AppSide.astro";
 import { BRAND } from "../data/site.ts";
+import { CHAPTERS, HOME, type Current } from "../data/chapters.ts";
+import type { Shell } from "../lib/proto.ts";
 
 interface Props {
   title?: string;
@@ -21,10 +25,29 @@ interface Props {
   inner?: boolean;
   /** The first message of the floating WhatsApp button, when a page has a better one. */
   whatsapp?: string;
+  /** Which navigation the page sits in: today's one-page site, or a prototype shell (lib/proto.ts). */
+  shell?: Shell;
+  /** For the prototype shells: the chapter this page belongs to, and the shell's address prefix. */
+  current?: Current;
+  prefix?: string;
 }
 
-const { title, description = BRAND.description, noindex = false, inner = false, whatsapp } = Astro.props;
+const {
+  title,
+  description = BRAND.description,
+  noindex = false,
+  inner = false,
+  whatsapp,
+  shell = "classic",
+  current = "home",
+  prefix = "",
+} = Astro.props;
 const fullTitle = title ? `${title} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.tagline}`;
+// In the prototype shells the footer lists the chapters.
+const footLinks =
+  shell === "classic"
+    ? undefined
+    : [{ href: prefix, label: shell === "app" ? HOME.appLabel : HOME.label }, ...CHAPTERS.map((c) => ({ href: `${prefix}${c.path}`, label: c.label }))];
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const shareImage = new URL("/share.png", Astro.site).href;
 
@@ -48,7 +71,7 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang="en-GB" class:list={{ inner }}>
+<html lang="en-GB" class:list={{ inner, [`shell-${shell}`]: shell !== "classic", "is-home": shell !== "classic" && current === "home" }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -69,12 +92,26 @@ const jsonLd = {
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <Header />
-    <main id="main" tabindex="-1">
-      <slot />
-    </main>
-    <Footer />
-    <WhatsAppFloat text={whatsapp} />
+    {shell === "app" ? (
+      <div class="app">
+        <AppSide current={current} prefix={prefix} />
+        <div class="app-main">
+          <main id="main" tabindex="-1">
+            <slot />
+          </main>
+          <Footer links={footLinks} home={prefix || "/"} />
+        </div>
+      </div>
+    ) : (
+      <>
+        {shell === "chapters" ? <ChapterHeader current={current} prefix={prefix} /> : <Header />}
+        <main id="main" tabindex="-1">
+          <slot />
+        </main>
+        <Footer links={footLinks} home={prefix || "/"} />
+        <WhatsAppFloat text={whatsapp} />
+      </>
+    )}
     <script>
       import "../scripts/reveal.ts";
     </script>

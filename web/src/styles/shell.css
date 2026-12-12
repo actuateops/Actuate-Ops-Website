@@ -1,0 +1,1469 @@
+/* The two prototype shells (lib/proto.ts), loaded only by their pages
+   (layouts/ShellLayout.astro).
+
+   Shared: rooms (each section on its own surface), the page head with its
+   breadcrumb and section bar, the "Next chapter" card, the home page's
+   chapter cards and the way into each kind of visitor ("doors"), and smooth
+   page-to-page transitions.
+   .shell-chapters (C): a header that never hides, a section bar that fills
+   as you read.
+   .shell-app (D): a fixed sidebar (a tab bar on phones), and sections shown
+   one at a time. */
+
+/* ==========================================================================
+   Page-to-page transitions
+   ========================================================================== */
+
+/* Both pages must opt in; browsers without support simply load the page. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: vt-out 0.28s var(--ease-out) both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.5s var(--ease-out) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+/* A card's title growing into the next page's heading. */
+::view-transition-group(*) {
+  animation-duration: 0.55s;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(*):only-child,
+::view-transition-new(*):only-child {
+  animation-duration: 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Rooms: one section, one surface
+   ========================================================================== */
+
+.room {
+  position: relative;
+  margin: 0 12px;
+  border-radius: 28px;
+  /* clip, not hidden: sticky parts inside (the pinned story) keep working. */
+  overflow: clip;
+}
+.room + .room,
+.room + .next-ch {
+  margin-top: 12px;
+}
+.room.tone-paper {
+  border: 1px solid rgb(0 0 0 / 0.05);
+  background: var(--surface);
+}
+.room.tone-grid {
+  border: 1px solid rgb(0 0 0 / 0.05);
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(to bottom, rgb(0 0 0 / 0.035) 1px, transparent 1px) 0 0 / 12px 12px,
+    var(--bg2);
+}
+.room.tone-plain {
+  background: transparent;
+}
+/* The section's own panel gives way to the room's. */
+.room > .process,
+.room > .worth,
+.room > .xray {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+/* The room's number replaces the small orange squares in its label. */
+.room .section-head .section-eyebrow::before {
+  content: var(--n);
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 0.68rem/1 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.room .section-head .section-eyebrow .section-mark {
+  display: none;
+}
+/* Only the first label in a room carries the number. */
+.room .section-head ~ * .section-head .section-eyebrow::before,
+.room .twice .section-eyebrow::before {
+  display: none;
+}
+
+/* Entering a room: it settles into place as it reaches the screen. Runs on
+   the compositor, tied to scrolling, so it's smooth on cheaper phones. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .shell-chapters .room {
+      animation: room-in linear both;
+    }
+    /* Kept apart from the shorthand above, so the minifier can't fold the
+       timeline into it (browsers reject a timeline inside "animation"). */
+    html.shell-chapters .room {
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes room-in {
+  from {
+    opacity: 0.55;
+    translate: 0 40px;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+
+/* The way on, in the app shell where sections show one at a time. */
+.room-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 0 calc(var(--page-x) + 26px);
+  padding: 24px 0 clamp(32px, 4vw, 48px);
+  border-top: 1px solid rgb(0 0 0 / 0.08);
+}
+.room-step {
+  font: 500 0.74rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   Page head: breadcrumb, chapter, title, what's inside
+   ========================================================================== */
+
+.phead {
+  max-width: 1240px;
+  padding: clamp(40px, 6vw, 96px) calc(var(--page-x) + 26px) clamp(20px, 2.4vw, 32px);
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 0.76rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.crumbs li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--control);
+}
+.crumbs a {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+.crumbs [aria-current] {
+  color: var(--ink);
+}
+.phead-kicker {
+  margin-top: 28px;
+  font: 500 0.76rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.phead h1 {
+  max-width: 18ch;
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: clamp(2.8rem, 1.2rem + 5vw, 6.6rem);
+  font-weight: 560;
+  font-stretch: 118%;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.phead-lede {
+  max-width: 44rem;
+  margin-top: 26px;
+  font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem);
+  text-wrap: pretty;
+}
+
+/* ---------- The section bar ---------- */
+.lnav {
+  position: sticky;
+  z-index: 30;
+  top: 84px;
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 20px;
+  padding: 0 12px;
+  pointer-events: none;
+}
+.lnav ol {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px;
+  overflow-x: auto;
+  list-style: none;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+.lnav ol::-webkit-scrollbar {
+  display: none;
+}
+.lnav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px 2px;
+  border-radius: 11px;
+  color: var(--body);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.3s var(--ease-out),
+    color 0.3s var(--ease-out);
+}
+.lnav a:hover {
+  background: var(--bg2);
+  color: var(--ink);
+}
+.lnav-n {
+  font: 500 0.68rem/1 var(--font-mono);
+  color: var(--muted);
+}
+/* How far through each section you've read. */
+.lnav-fill {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 7px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.08);
+}
+.lnav-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left;
+  scale: var(--p, 0) 1;
+}
+.lnav a[aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+.lnav a[aria-current] .lnav-n {
+  color: rgb(255 255 255 / 0.6);
+}
+.lnav a[aria-current] .lnav-fill {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* ==========================================================================
+   Next chapter
+   ========================================================================== */
+
+.next-ch {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 12px 12px clamp(40px, 6vw, 80px);
+}
+.next-card {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 10px;
+  min-height: 300px;
+  padding: clamp(28px, 3.4vw, 48px);
+  padding-right: 120px;
+  border-radius: 28px;
+  overflow: clip;
+  background: var(--night);
+  color: var(--on-night-muted);
+  text-decoration: none;
+  isolation: isolate;
+}
+.next-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 80% at 100% 120%, rgb(255 91 31 / 0.5), rgb(255 91 31 / 0) 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 14px 14px;
+  transition: opacity 0.4s var(--ease-out);
+}
+.next-kicker {
+  font: 500 0.76rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.next-title {
+  width: fit-content;
+  color: var(--on-night);
+  font-size: clamp(2.2rem, 1.2rem + 3.4vw, 4.6rem);
+  font-weight: 560;
+  font-stretch: 118%;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.next-sub {
+  font-size: 1.05rem;
+}
+.next-go {
+  position: absolute;
+  right: clamp(28px, 3.4vw, 48px);
+  bottom: clamp(28px, 3.4vw, 48px);
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 1.6rem;
+  transition:
+    translate 0.45s var(--ease-out),
+    background-color 0.3s;
+}
+.next-card:hover .next-go,
+.next-card:focus-visible .next-go {
+  translate: 6px 0;
+  background: var(--on-night);
+}
+.next-alt {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  padding: clamp(24px, 3vw, 40px);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 28px;
+  background: var(--surface);
+}
+.next-alt p {
+  color: var(--ink);
+  font-size: 1.2rem;
+  font-weight: 560;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+}
+
+/* ==========================================================================
+   Home: where to start ("doors")
+   ========================================================================== */
+
+.doors {
+  margin-top: 34px;
+  max-width: 34rem;
+}
+.doors-label {
+  margin-bottom: 12px;
+  font: 500 0.76rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.doors ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.25s var(--ease-out),
+    background-color 0.25s var(--ease-out),
+    translate 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+}
+.door:hover,
+.door:focus-visible {
+  border-color: var(--ink);
+  background: #fff;
+  translate: 4px 0;
+  box-shadow: 0 18px 36px -26px rgb(0 0 0 / 0.5);
+}
+.door-copy {
+  display: grid;
+  gap: 2px;
+}
+.door-copy b {
+  font-size: 1.02rem;
+  font-weight: 600;
+  font-stretch: 106%;
+}
+.door-copy span {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.door-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--bg2);
+  font-size: 1.1rem;
+  transition: background-color 0.25s;
+}
+.door.is-primary {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.door.is-primary .door-copy span {
+  color: var(--on-night-muted);
+}
+.door.is-primary .door-arrow {
+  background: var(--accent);
+  color: var(--ink);
+}
+.door.is-primary:hover,
+.door.is-primary:focus-visible {
+  background: #000;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .door {
+    animation: door-in 0.8s var(--ease-out) both;
+    animation-delay: calc(0.35s + var(--i, 0) * 90ms);
+  }
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+/* With the doors in, the hero's copy needs the room the "2 weeks" figure had. */
+.hero.has-doors .hero-copy {
+  grid-row: 1 / span 2;
+}
+
+/* ==========================================================================
+   Home: chapter cards
+   ========================================================================== */
+
+.chapters {
+  padding-top: clamp(56px, 6vw, 96px);
+}
+.ch-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-card {
+  grid-column: span 6;
+}
+.ch-for,
+.ch-about {
+  grid-column: span 7;
+}
+.ch-how,
+.ch-examples {
+  grid-column: span 5;
+}
+.ch-card > a {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  height: 100%;
+  min-height: 340px;
+  padding: clamp(24px, 2.6vw, 36px);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--body);
+  text-decoration: none;
+  transition:
+    translate 0.5s var(--ease-out),
+    box-shadow 0.5s var(--ease-out),
+    border-color 0.3s;
+}
+.ch-card > a:hover,
+.ch-card > a:focus-visible {
+  translate: 0 -4px;
+  border-color: rgb(0 0 0 / 0.14);
+  box-shadow: 0 40px 70px -48px rgb(0 0 0 / 0.55);
+}
+.ch-kicker {
+  font: 500 0.72rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ch-card h3 {
+  width: fit-content;
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: clamp(1.7rem, 1.1rem + 1.6vw, 2.6rem);
+  font-weight: 560;
+  font-stretch: 116%;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ch-sub {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.ch-glimpse {
+  align-self: center;
+  margin: 24px 0;
+}
+.ch-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.ch-card > a:hover .ch-go,
+.ch-card > a:focus-visible .ch-go {
+  background: var(--accent);
+  color: var(--ink);
+}
+.ch-card > a:hover .arrow {
+  translate: 3px 0;
+}
+.ch-go .arrow {
+  transition: translate 0.35s var(--ease-out);
+}
+
+/* Glimpses */
+.ch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-chips li {
+  padding: 8px 14px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 999px;
+  background: var(--bg2);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+.ch-stages {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0 0 0 24px;
+  list-style: none;
+}
+.ch-stages::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: linear-gradient(var(--accent), rgb(255 91 31 / 0.15));
+}
+.ch-stages li {
+  position: relative;
+  display: grid;
+}
+.ch-stages li::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.ch-stages li:first-child::before {
+  background: var(--accent);
+}
+.ch-stages span {
+  font: 500 0.7rem/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ch-stages b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ch-examples {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-examples li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg2);
+}
+.ch-examples b {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 560;
+  font-stretch: 112%;
+  letter-spacing: -0.03em;
+}
+.ch-examples span {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+.ch-examples i {
+  font-style: normal;
+}
+.ch-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+}
+.ch-faces {
+  display: flex;
+  margin: 0;
+  padding: 0 0 0 14px;
+  list-style: none;
+}
+.ch-faces li {
+  margin-left: -14px;
+}
+.ch-faces img {
+  width: 72px;
+  height: 72px;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.5);
+}
+.ch-names {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-names li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.ch-names b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ch-names span {
+  font: 600 0.7rem/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+}
+
+/* ==========================================================================
+   Chapter pages: small additions
+   ========================================================================== */
+
+/* "Who we help": the industry links in "By department" repeat the cards above. */
+.room .fits .fit-industries {
+  display: none;
+}
+.ind-room .ind-cards {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+/* The X-ray, while it's on its way. */
+.xnote .section-head {
+  max-width: 44rem;
+}
+.xnote-soon {
+  margin-top: 18px;
+  color: var(--muted);
+}
+.xnote-actions {
+  margin-top: 24px;
+}
+
+/* Talk: what happens next */
+.tsteps-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.tsteps-list li {
+  position: relative;
+  padding: 24px 22px 26px;
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.tsteps-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 44px;
+  right: -12px;
+  width: 12px;
+  height: 2px;
+  background: var(--accent);
+}
+.tsteps-n {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 600 0.9rem/1 var(--font-mono);
+}
+.tsteps-list li:first-child .tsteps-n {
+  background: var(--accent);
+  color: var(--ink);
+}
+.tsteps-list h3 {
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-stretch: 106%;
+}
+.tsteps-list p {
+  margin-top: 6px;
+  font-size: 0.95rem;
+}
+
+/* ==========================================================================
+   Prototype C: Chapters
+   ========================================================================== */
+
+.shell-chapters {
+  scroll-padding-top: 170px;
+}
+.shell-chapters.is-home {
+  scroll-padding-top: 96px;
+}
+.shell-chapters:not(.is-home) main {
+  padding-top: 88px;
+}
+/* The header: always there. Clear over the hero, glass once you scroll. */
+.cmast {
+  position: fixed;
+  z-index: 40;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  height: 64px;
+  padding: 0 14px 0 calc(var(--page-x) + 4px);
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 18px;
+  background: rgb(246 246 244 / 0.86);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 16px 40px -30px rgb(0 0 0 / 0.45);
+  color: var(--ink);
+  view-transition-name: site-header;
+}
+@supports (animation-timeline: scroll()) {
+  .shell-chapters.is-home .cmast {
+    animation: cmast-glass linear both;
+  }
+  html.shell-chapters.is-home .cmast {
+    animation-timeline: scroll(root);
+    animation-range: 0 120px;
+  }
+}
+@keyframes cmast-glass {
+  from {
+    border-color: transparent;
+    background: rgb(246 246 244 / 0);
+    box-shadow: none;
+  }
+}
+.cmast-here {
+  display: none;
+}
+.cmast-nav ul {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 13px;
+  background: rgb(255 255 255 / 0.6);
+}
+.cmast-nav a {
+  position: relative;
+  display: block;
+  padding: 9px 15px;
+  border-radius: 10px;
+  color: var(--body);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.cmast-nav a:hover {
+  color: var(--ink);
+}
+.cmast-label {
+  position: relative;
+}
+.cmast-nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* The marker behind the current chapter slides to the new one between pages. */
+.cmast-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.04),
+    0 8px 18px -12px rgb(0 0 0 / 0.4);
+  view-transition-name: nav-pill;
+}
+.cmast-pill::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 14px;
+  height: 2px;
+  margin-left: -7px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.cmast-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+:root .cmast-cta {
+  min-height: 42px;
+}
+:root .cmast-cta:hover,
+:root .cmast-cta.is-here {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--ink);
+  --btn-line: var(--accent);
+}
+/* How far down the page you are. */
+.cmast-progress {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  pointer-events: none;
+}
+@supports (animation-timeline: scroll()) {
+  .cmast-progress::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left;
+    animation: grow-x linear both;
+  }
+  html .cmast-progress::after {
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+/* Phone menu with what each chapter holds. */
+.cmenu {
+  inset: 84px 12px auto auto;
+  width: min(360px, calc(100vw - 24px));
+}
+.cmenu a {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.cmenu a span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+.cmenu a[aria-current] {
+  background: var(--bg2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* The home hero sits under the header, which already floats over it. */
+.shell-chapters .hero {
+  margin: 0;
+}
+/* The WhatsApp button stays out of the text on phones: just the icon. */
+@media (max-width: 700px) {
+  .shell-chapters .wa-float {
+    min-height: 52px;
+    padding: 0 10px;
+  }
+  .shell-chapters .wa-float > span:not(.visually-hidden, .wa-glyph) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The inbox's message card sticks below the header on phones, not under it. */
+@media (max-width: 900px) {
+  .shell-chapters .inbox-stream {
+    top: 84px;
+  }
+  .shell-app .inbox-stream {
+    top: 66px;
+  }
+}
+
+/* Inner pages that bring their own top (industry and example pages). */
+.shell-chapters .ind-head,
+.shell-chapters .case {
+  margin-top: 0;
+}
+
+@media (max-width: 1100px) {
+  .cmast-nav a {
+    padding: 9px 11px;
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 980px) {
+  .cmast {
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+  }
+  .cmast-nav {
+    display: none;
+  }
+  .cmast-here {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 0.92rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .cmast-here span {
+    color: var(--control);
+  }
+  .shell-chapters .menu-toggle {
+    display: grid;
+  }
+}
+@media (max-width: 520px) {
+  .cmast {
+    padding-left: 14px;
+  }
+  .cmast .brand-name {
+    font-size: 1.02rem;
+  }
+  :root .cmast-cta {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.86rem;
+  }
+  .cmast-cta .arrow {
+    display: none;
+  }
+  .shell-chapters .lnav {
+    top: 80px;
+  }
+}
+@media (max-width: 400px) {
+  .cmast-here {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Prototype D: App
+   ========================================================================== */
+
+.app {
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  min-height: 100svh;
+}
+.app-main {
+  min-width: 0;
+  padding: 12px 12px 0 0;
+}
+.app-top {
+  display: none;
+}
+.app-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  height: 100svh;
+  padding: 24px 14px 14px;
+  overflow-y: auto;
+  view-transition-name: app-side;
+}
+.app-brand {
+  padding: 4px 12px 8px;
+}
+.side-nav ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side-nav a {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  color: var(--body);
+  text-decoration: none;
+  transition: background-color 0.25s var(--ease-out);
+}
+.side-nav a:hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.side-pill {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(0 0 0 / 0.06);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 14px 30px -22px rgb(0 0 0 / 0.5);
+  view-transition-name: side-pill;
+}
+.side-ico,
+.side-text {
+  position: relative;
+}
+.side-text {
+  display: grid;
+  gap: 1px;
+}
+.side-text b {
+  color: var(--ink);
+  font-size: 0.96rem;
+  font-weight: 600;
+  font-stretch: 104%;
+}
+.side-short {
+  display: none;
+}
+.side-text small {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+/* Icons, drawn with three bars each: one shape per chapter. */
+.side-ico {
+  display: grid;
+  place-content: center;
+  gap: 3px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(0 0 0 / 0.07);
+  border-radius: 12px;
+  background: var(--surface);
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.side-ico i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.ico-home i:nth-child(1) { width: 16px; }
+.ico-home i:nth-child(2) { width: 10px; }
+.ico-home i:nth-child(3) { width: 13px; }
+.ico-for { grid-template-columns: repeat(3, 5px); grid-auto-rows: 5px; }
+.ico-for i { height: 5px; border-radius: 50%; }
+.ico-how i:nth-child(1) { width: 6px; }
+.ico-how i:nth-child(2) { width: 11px; }
+.ico-how i:nth-child(3) { width: 16px; }
+.ico-examples i { width: 16px; height: 4px; }
+.ico-examples i:nth-child(2) { background: var(--accent); }
+.ico-about { grid-template-columns: repeat(3, 7px); gap: 2px; }
+.ico-about i { height: 7px; border-radius: 50%; }
+.side-nav a[aria-current] .side-ico {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.side-nav a[aria-current] .side-ico i {
+  background: #fff;
+}
+.side-nav a[aria-current] .ico-examples i:nth-child(2) {
+  background: var(--accent);
+}
+.side-talk {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding: 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 80% 70% at 100% 120%, rgb(255 91 31 / 0.45), rgb(255 91 31 / 0) 70%),
+    var(--night);
+  color: var(--on-night-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.side-talk-title {
+  color: var(--on-night);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.side-talk .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* The content: a large window to the right of the sidebar. */
+.shell-app main {
+  min-height: calc(100svh - 12px);
+  padding-bottom: 12px;
+  border: 1px solid rgb(0 0 0 / 0.05);
+  border-radius: 28px;
+  background: var(--bg2);
+  view-transition-name: app-window;
+}
+.shell-app .room {
+  margin: 0 12px;
+}
+.shell-app .phead {
+  padding-top: clamp(36px, 5vw, 72px);
+}
+.shell-app .hero {
+  min-height: min(100svh - 24px, 900px);
+  padding-top: calc(7vh + 20px);
+  border-radius: 28px 28px 0 0;
+}
+@media (min-width: 981px) {
+  /* Beside the sidebar the hero is narrower: a smaller stage, no flow line or
+     test card (the same story is in "How we work"), and the copy kept clear
+     of the agent card. */
+  .shell-app .art-day .day-stage {
+    width: min(540px, 38vw);
+  }
+  .shell-app .art-day .day-flow,
+  .shell-app .day-card-tests {
+    display: none;
+  }
+  :root .shell-app .hero-copy {
+    max-width: min(36rem, 52%);
+  }
+  :root .shell-app .hero-title {
+    font-size: clamp(2.6rem, 1rem + 3.4vw, 5rem);
+  }
+}
+.shell-app .site-foot {
+  padding-inline: 26px;
+}
+/* Switching between sections is a gentle swap inside the window. */
+::view-transition-old(app-window) {
+  animation: vt-out 0.24s var(--ease-out) both;
+}
+::view-transition-new(app-window) {
+  animation: vt-in 0.45s var(--ease-out) both;
+}
+
+/* The section bar as an app's segmented control. */
+.shell-app .lnav {
+  top: 12px;
+  justify-content: flex-start;
+  margin: 4px 0 16px;
+  padding: 0 12px;
+}
+.wf-tabs .room-next {
+  display: flex;
+}
+.room-next {
+  display: none;
+}
+/* The window fills the screen even when a section is short. */
+.wf-tabs .room {
+  min-height: 60svh;
+}
+
+@media (max-width: 980px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-main {
+    padding: 0 8px calc(92px + env(safe-area-inset-bottom));
+  }
+  .app-top {
+    position: sticky;
+    z-index: 40;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgb(238 238 235 / 0.88);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    view-transition-name: app-top;
+  }
+  .app-top .brand-name {
+    font-size: 1.05rem;
+  }
+  .app-side {
+    position: fixed;
+    z-index: 40;
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
+    flex-direction: row;
+    gap: 0;
+    height: auto;
+    padding: 6px;
+    overflow: visible;
+    border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 22px;
+    background: rgb(255 255 255 / 0.9);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 20px 44px -22px rgb(0 0 0 / 0.5);
+  }
+  .app-brand,
+  .side-talk,
+  .side-text small {
+    display: none;
+  }
+  .side-nav {
+    width: 100%;
+  }
+  .side-nav ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .side-nav a {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 2px 7px;
+    border-radius: 16px;
+    text-align: center;
+  }
+  .side-ico {
+    width: 34px;
+    height: 30px;
+    border-radius: 10px;
+  }
+  .side-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .side-text b.side-short {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .shell-app main {
+    min-height: 0;
+    border-radius: 22px;
+  }
+  .shell-app .room {
+    margin: 0 6px;
+  }
+  .shell-app .lnav {
+    top: 62px;
+  }
+  .shell-app .hero {
+    min-height: 0;
+    padding-top: 32px;
+  }
+  .shell-app .wa-float {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Narrow screens, both shells
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .ch-card,
+  .ch-for,
+  .ch-about,
+  .ch-how,
+  .ch-examples {
+    grid-column: span 6;
+  }
+  .tsteps-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tsteps-list li:nth-child(2)::after {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .ch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-card,
+  .ch-for,
+  .ch-about,
+  .ch-how,
+  .ch-examples {
+    grid-column: auto;
+  }
+  .ch-card > a {
+    min-height: 0;
+  }
+  .next-ch {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: 6px;
+  }
+  .next-card {
+    min-height: 240px;
+    padding-right: clamp(28px, 3.4vw, 48px);
+    padding-bottom: 110px;
+  }
+  .room {
+    margin-inline: 6px;
+    border-radius: 22px;
+  }
+  .lnav {
+    justify-content: flex-start;
+    padding: 0 6px;
+  }
+  .lnav a {
+    padding: 0 13px 2px;
+    font-size: 0.86rem;
+  }
+  .lnav-fill {
+    left: 13px;
+    right: 13px;
+  }
+  .phead {
+    padding-inline: var(--page-x);
+  }
+  .room-next {
+    margin-inline: var(--page-x);
+  }
+}
+@media (max-width: 600px) {
+  .tsteps-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tsteps-list li::after {
+    display: none;
+  }
+}

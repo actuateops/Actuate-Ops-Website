@@ -1,0 +1,27 @@
+---
+// Chapter: Examples. The worked examples, and the X-ray while it's on its way.
+import ShellLayout from "../../../layouts/ShellLayout.astro";
+import Examples from "../../../components/Examples.astro";
+import PageHead from "../../../components/shell/PageHead.astro";
+import Room from "../../../components/shell/Room.astro";
+import XRayNote from "../../../components/shell/XRayNote.astro";
+import NextChapter from "../../../components/shell/NextChapter.astro";
+import { chapter } from "../../../data/chapters.ts";
+import { SHELL_OF, prefixOf, roomProps, shellPaths, type ShellId } from "../../../lib/proto.ts";
+
+export const getStaticPaths = shellPaths;
+const shell = Astro.params.shell as ShellId;
+const prefix = prefixOf(shell);
+const c = chapter("examples");
+const sections = [
+  { id: "examples", label: "The examples" },
+  { id: "xray", label: "Coming soon" },
+];
+---
+
+<ShellLayout shell={shell} current="examples" title={c.label} description={c.lede}>
+  <PageHead shell={SHELL_OF[shell]} prefix={prefix} chapterKey="examples" sections={sections} />
+  <Room {...roomProps(sections, 0, shell)}><Examples /></Room>
+  <Room {...roomProps(sections, 1, shell)}><XRayNote /></Room>
+  <NextChapter prefix={prefix} after="examples" />
+</ShellLayout>
