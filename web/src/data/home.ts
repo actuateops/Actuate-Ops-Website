@@ -298,20 +298,44 @@ export const WAYS = {
 
 export const ABOUT = {
   eyebrow: "About",
-  title: "You work with me, directly.",
-  name: "Neelesh Jain",
-  role: "Founder · forward deployed engineer",
+  title: "You work with us, directly.",
+  intro:
+    "Two brothers, one on the business and one on the build. No account managers in between: the people who scope your workflow are the people who answer your messages.",
+  leaders: [
+    {
+      name: "Lokesh Jain",
+      initials: "LJ",
+      role: "CEO",
+      tagline: "Partner at ZS · pharma, analytics and large-scale delivery",
+      photo: "/images/lokesh.webp",
+      alt: "Portrait of Lokesh Jain.",
+      body: [
+        "Lokesh is a Partner at ZS, where he leads data, analytics and technology programmes for pharma and life sciences companies. He has spent his career running large, technology-enabled programmes from first plan to live use, across cloud analytics, data warehousing and AI-driven analytics.",
+        "At Actuate Ops he sets direction and owns the client relationship: what we take on, what it should achieve, and whether it gets delivered the way we said it would.",
+      ],
+    },
+    {
+      name: "Neelesh Jain",
+      initials: "NJ",
+      role: "CTO",
+      tagline: "Forward deployed engineer · enterprise product and AI",
+      photo: "/images/neelesh.webp",
+      alt: "Portrait of Neelesh Jain.",
+      body: [
+        "Neelesh has spent more than twelve years building software inside large companies, including Amadeus and SAP, and now leads AI workflow adoption across a team of 20+ designers in France and India. He is certified by the Project Management Institute in applying generative AI to project work.",
+        "At Actuate Ops he designs and builds the systems. He sits with your team, finds the exceptions nobody wrote down, and ships the AI into the tools you already use.",
+      ],
+      link: { href: "https://neeleshjain.com", label: "neeleshjain.com" },
+    },
+  ],
   body: [
-    "I'm Neelesh. For more than twelve years I've designed and built software inside large companies, and for the last few I've been putting AI into real workflows used by thousands of people every day.",
-    "The lesson I keep relearning: the model is the easy part. The hard part is sitting with the team, finding the exceptions nobody wrote down, and earning their trust one approved task at a time.",
-    "Actuate Ops brings that way of working to businesses that can't hire a team of engineers for it. You work with me from the first day of the audit to the system running in your tools.",
+    "Actuate Ops brings enterprise-grade delivery to businesses that can't hire a team of engineers for it. You work with both of us from the first day of the audit to the system running in your tools.",
   ],
   facts: [
-    { value: "12+ years", label: "in corporate product and engineering" },
-    { value: "Design + code", label: "in one person: research, UX and production engineering" },
+    { value: "Business + build", label: "a CEO who has run large programmes and a CTO who builds the systems" },
+    { value: "Enterprise-grade", label: "delivery habits from ZS, Amadeus and SAP, scaled to your size" },
     { value: "Bengaluru", label: "in person nearby, remote anywhere" },
   ],
-  portfolio: { href: "https://neeleshjain.com", label: "More about my work at neeleshjain.com" },
 };
 
 export const XRAY = {

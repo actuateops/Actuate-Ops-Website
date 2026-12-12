@@ -1,43 +1,65 @@
 ---
-// Who you'll work with: the founder, an illustrated portrait, and direct contact.
+// Who you'll work with: the CEO and CTO, their portraits, and direct contact.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import SectionHead from "./SectionHead.astro";
 import WhatsAppLink from "./WhatsAppLink.astro";
 import { ABOUT } from "../data/home.ts";
 import { BRAND } from "../data/site.ts";
+
+// A leader whose photo file isn't in public/ yet gets a monogram instead of a broken image.
+const leaders = ABOUT.leaders.map((l) => ({
+  ...l,
+  hasPhoto: existsSync(join(process.cwd(), "public", l.photo)),
+}));
 ---
 
 <section class="section about" id="about" aria-labelledby="about-title">
-  <div class="about-grid">
-    <div class="about-head">
-      <SectionHead id="about" eyebrow={ABOUT.eyebrow} title={ABOUT.title} />
-    </div>
+  <div class="about-head">
+    <SectionHead id="about" eyebrow={ABOUT.eyebrow} title={ABOUT.title} />
+    <p class="about-intro" data-reveal>{ABOUT.intro}</p>
+  </div>
 
-    <figure class="about-portrait" data-reveal>
-      <img src="/images/founder.webp" width="338" height="338" alt="Illustrated portrait of Neelesh Jain as a knight, in armour and a fur cloak, with a lion banner and a castle behind him." loading="lazy" decoding="async" />
-      <figcaption>
-        <b>{ABOUT.name}</b>
-        <span>{ABOUT.role}</span>
-      </figcaption>
-    </figure>
+  <div class="about-leaders">
+    {leaders.map((l) => (
+      <article class="about-leader" data-reveal>
+        <figure class="about-portrait">
+          {l.hasPhoto ? (
+            <img src={l.photo} width="338" height="338" alt={l.alt} loading="lazy" decoding="async" />
+          ) : (
+            <div class="about-monogram" role="img" aria-label={l.alt}>{l.initials}</div>
+          )}
+        </figure>
+        <header class="about-leader-head">
+          <h3>{l.name}</h3>
+          <p class="about-role">{l.role}</p>
+          <p class="about-tagline">{l.tagline}</p>
+        </header>
+        <div class="about-body">
+          {l.body.map((p) => <p>{p}</p>)}
+          {l.link && <p class="about-meaning"><a href={l.link.href} rel="noopener">{l.link.label}</a></p>}
+        </div>
+      </article>
+    ))}
+  </div>
 
-    <div class="about-copy">
-      <div class="about-body" data-reveal>
-        {ABOUT.body.map((p) => <p>{p}</p>)}
-      </div>
-      <dl class="about-facts" data-reveal>
-        {ABOUT.facts.map((f) => (
-          <div>
-            <dt>{f.value}</dt>
-            <dd>{f.label}</dd>
-          </div>
-        ))}
-      </dl>
-      <p class="about-links" data-reveal data-wa-hide>
-        <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
-        <WhatsAppLink class="btn" />
-        <a class="btn" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
-      </p>
-      <p class="about-meaning">{BRAND.meaning} <a href={ABOUT.portfolio.href} rel="noopener">{ABOUT.portfolio.label}</a></p>
+  <div class="about-copy">
+    <div class="about-body" data-reveal>
+      {ABOUT.body.map((p) => <p>{p}</p>)}
     </div>
+    <dl class="about-facts" data-reveal>
+      {ABOUT.facts.map((f) => (
+        <div>
+          <dt>{f.value}</dt>
+          <dd>{f.label}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="about-links" data-reveal data-wa-hide>
+      <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+      <WhatsAppLink class="btn" />
+      <a class="btn" href={`mailto:${BRAND.email}`}>{BRAND.email}</a>
+    </p>
+    <p class="about-meaning">{BRAND.meaning}</p>
   </div>
 </section>

@@ -37,7 +37,10 @@ const jsonLd = {
   description: BRAND.description,
   email: BRAND.email,
   telephone: BRAND.whatsapp.display,
-  founder: { "@type": "Person", name: "Neelesh Jain", jobTitle: "Founder, forward deployed engineer" },
+  founder: [
+    { "@type": "Person", name: "Lokesh Jain", jobTitle: "CEO" },
+    { "@type": "Person", name: "Neelesh Jain", jobTitle: "CTO" },
+  ],
   areaServed: [{ "@type": "City", name: "Bengaluru" }, "Worldwide (remote)"],
   address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
 };
