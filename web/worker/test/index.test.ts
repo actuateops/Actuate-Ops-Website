@@ -5,7 +5,7 @@ import { runXray } from "../xray.ts";
 import { rateLimit } from "../lib/guards.ts";
 import { retryAlerts } from "../notify.ts";
 
-const ORIGIN = "https://suvriti.com";
+const ORIGIN = "https://actuateops.com";
 
 /** A stand-in for the send_email binding that keeps what it was asked to send. */
 function mailbox() {
@@ -35,7 +35,7 @@ function setup(overrides: Partial<Env> = {}) {
     TURNSTILE_SECRET: "secret",
     NOTIFY,
     NOTIFY_TO: "owner@example.com",
-    NOTIFY_FROM: "website@suvriti.com",
+    NOTIFY_FROM: "website@actuateops.com",
     ...overrides,
   } as unknown as Env;
   return { env, db, seen, sent };
@@ -50,7 +50,7 @@ const settle = async () => {
 
 const post = (path: string, body: unknown, env: Env, headers: Record<string, string> = {}) =>
   worker.fetch(
-    new Request(`https://suvriti.com${path}`, {
+    new Request(`https://actuateops.com${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: ORIGIN, "cf-connecting-ip": "203.0.113.7", ...headers },
       body: typeof body === "string" ? body : JSON.stringify(body),
@@ -92,14 +92,14 @@ afterEach(() => {
 describe("routing", () => {
   it("hands pages to the static assets", async () => {
     const { env, seen } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/privacy") as never, env, ctx as never);
+    const res = await worker.fetch(new Request("https://actuateops.com/privacy") as never, env, ctx as never);
     expect(res.status).toBe(200);
     expect(seen).toEqual(["/privacy"]);
   });
 
   it("answers unknown API paths with a JSON 404 and safe headers", async () => {
     const { env, seen } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/api/unknown") as never, env, ctx as never);
+    const res = await worker.fetch(new Request("https://actuateops.com/api/unknown") as never, env, ctx as never);
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toMatch(/^application\/json/);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -109,13 +109,13 @@ describe("routing", () => {
 
   it("doesn't mistake /apix for the API", async () => {
     const { env, seen } = setup();
-    await worker.fetch(new Request("https://suvriti.com/apix") as never, env, ctx as never);
+    await worker.fetch(new Request("https://actuateops.com/apix") as never, env, ctx as never);
     expect(seen).toEqual(["/apix"]);
   });
 
   it("only accepts POST", async () => {
     const { env } = setup();
-    const res = await worker.fetch(new Request("https://suvriti.com/api/apply") as never, env, ctx as never);
+    const res = await worker.fetch(new Request("https://actuateops.com/api/apply") as never, env, ctx as never);
     expect(res.status).toBe(405);
   });
 });
@@ -223,7 +223,7 @@ describe("email alerts", () => {
     const mail = sent[0]!;
     expect(mail).toMatchObject({
       to: "owner@example.com",
-      from: { name: "Suvriti website", email: "website@suvriti.com" },
+      from: { name: "Actuate Ops website", email: "website@actuateops.com" },
       replyTo: "asha@example.com",
       subject: "New message from Asha Rao, Rao Traders",
     });

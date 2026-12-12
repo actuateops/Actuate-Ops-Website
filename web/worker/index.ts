@@ -1,4 +1,4 @@
-// suvriti-web Worker.
+// actuateops-web Worker.
 //
 // Every page is a static file in dist/ and is served by Workers static assets
 // without running this code. wrangler.jsonc sends only /api/* here first

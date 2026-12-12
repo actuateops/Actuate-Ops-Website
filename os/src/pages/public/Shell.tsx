@@ -1,6 +1,6 @@
 // The frame for pages anyone with a link can open: the client's name, logo
-// and colour, their contact details at the foot, and nothing of Suvriti's
-// unless they've chosen to show "Powered by Suvriti".
+// and colour, their contact details at the foot, and nothing of Actuate Ops'
+// unless they've chosen to show "Powered by Actuate Ops".
 
 import { useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -48,7 +48,7 @@ export function PublicShell({ face, title, children, wide }: { face: Face | unde
       {face && (
         <footer className="public__foot">
           <p>{[b?.legal_name || face.brand.name, b?.address].filter(Boolean).join(", ")}</p>
-          {face.brand.powered && <p>Powered by Suvriti</p>}
+          {face.brand.powered && <p>Powered by Actuate Ops</p>}
         </footer>
       )}
     </div>

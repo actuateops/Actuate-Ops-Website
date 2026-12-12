@@ -36,7 +36,7 @@ const sizes = [
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const PORT = 9333;
-const profile = join(tmpdir(), `suvriti-shoot-${process.pid}`);
+const profile = join(tmpdir(), `actuateops-shoot-${process.pid}`);
 const outDir = fileURLToPath(new URL("../shots/", import.meta.url));
 mkdirSync(outDir, { recursive: true });
 

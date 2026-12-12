@@ -50,7 +50,7 @@ export const INDUSTRIES_PAGE = {
   eyebrow: "Industries",
   title: "Who we work with.",
   body: "Every line of work has its own busywork. These are the ones we know best. If yours isn't here, the method is the same: sit with the work, find the few places AI belongs, and keep a person on what matters.",
-  description: "The industries Suvriti works with: clinics, distributors, CA firms, online brands, manufacturers and real estate. The workflows we usually find, and where AI belongs in them.",
+  description: "The industries Actuate Ops works with: clinics, distributors, CA firms, online brands, manufacturers and real estate. The workflows we usually find, and where AI belongs in them.",
   otherTitle: "Something else?",
   otherBody: "Tell us about the task that eats your week. We'll tell you honestly whether there's a workflow worth rebuilding.",
 };
@@ -70,7 +70,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "a clinic",
     seoTitle: "AI for clinics",
     description:
-      "How Suvriti helps clinics and diagnostic centres with appointments, report questions and insurance paperwork, using plain software and careful AI. Anything clinical always reaches a person.",
+      "How Actuate Ops helps clinics and diagnostic centres with appointments, report questions and insurance paperwork, using plain software and careful AI. Anything clinical always reaches a person.",
     who: "Dental, eye, skin and physiotherapy clinics, and diagnostic centres",
     title: "Less time on the phone. More time for patients.",
     lede: "Patients book, move and cancel on WhatsApp at all hours, ask whether their reports are ready, and wait on insurance paperwork. We take the routine part off your front desk, and make sure anything clinical reaches a person first.",
@@ -150,7 +150,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "a distributor",
     seoTitle: "AI for distributors and traders",
     description:
-      "How Suvriti helps distributors, wholesalers and traders turn messy quote requests, orders and payment follow-ups into ready drafts in Tally or your ERP. Every discount and credit decision stays with a person.",
+      "How Actuate Ops helps distributors, wholesalers and traders turn messy quote requests, orders and payment follow-ups into ready drafts in Tally or your ERP. Every discount and credit decision stays with a person.",
     who: "Distributors, wholesalers, traders and logistics companies",
     title: "Quotes in minutes. Orders without retyping.",
     lede: "Requests arrive as forwarded threads, PDFs, photos of handwritten lists and voice notes. Your team reads them, checks rates and stock, and types it all into Tally or the ERP. We take out the reading and the retyping, and keep every price decision with your people.",
@@ -233,7 +233,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "a CA firm",
     seoTitle: "AI for CA and accounting firms",
     description:
-      "How Suvriti helps CA and accounting firms collect, sort and read client documents for GST and bookkeeping, and answer routine questions. Every review and every filing stays with the partners.",
+      "How Actuate Ops helps CA and accounting firms collect, sort and read client documents for GST and bookkeeping, and answer routine questions. Every review and every filing stays with the partners.",
     who: "Chartered accountants, tax practitioners and bookkeeping firms",
     title: "Less chasing. More time for the work clients pay for.",
     lede: "Every month starts with chasing a hundred clients for invoices, bills and statements, then sorting whatever arrives. We take on the chasing, the sorting and the first reading, and leave every review and every filing with your partners.",
@@ -313,7 +313,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "an online brand",
     seoTitle: "AI for online and D2C brands",
     description:
-      "How Suvriti helps online and D2C brands answer customer messages, handle returns and write product listings. Refunds and sensitive cases always go to a person.",
+      "How Actuate Ops helps online and D2C brands answer customer messages, handle returns and write product listings. Refunds and sensitive cases always go to a person.",
     who: "D2C brands, online shops and marketplace sellers",
     title: "Answer customers in minutes, not tomorrow.",
     lede: "Messages arrive on email, Instagram and WhatsApp, often with several questions in one. We answer the routine ones from your orders and product pages, prepare the rest, and keep refunds and anything sensitive with your team.",
@@ -393,7 +393,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "a manufacturer",
     seoTitle: "AI for manufacturers",
     description:
-      "How Suvriti helps small and mid-size manufacturers with enquiries and quotations, purchase orders and supplier follow-ups. Prices, delivery promises and quality sign-off stay with a person.",
+      "How Actuate Ops helps small and mid-size manufacturers with enquiries and quotations, purchase orders and supplier follow-ups. Prices, delivery promises and quality sign-off stay with a person.",
     who: "Small and mid-size manufacturers, job shops and suppliers to larger companies",
     title: "From enquiry to dispatch, with less typing in between.",
     lede: "Enquiries come with drawings and specifications, purchase orders arrive as PDFs, and supplier updates come by phone. We take on the reading, the retyping and the chasing, and keep prices, delivery promises and quality sign-off with your people.",
@@ -471,7 +471,7 @@ export const INDUSTRIES: Industry[] = [
     singular: "a real estate business",
     seoTitle: "AI for real estate teams",
     description:
-      "How Suvriti helps brokers, developers' sales teams and property managers answer enquiries, arrange site visits and collect buyers' documents. Prices and negotiation always stay with a person.",
+      "How Actuate Ops helps brokers, developers' sales teams and property managers answer enquiries, arrange site visits and collect buyers' documents. Prices and negotiation always stay with a person.",
     who: "Brokers, developers' sales teams and property managers",
     title: "Every enquiry answered. Every visit booked.",
     lede: "Leads arrive from portals, ads and WhatsApp at all hours, and the ones answered first are the ones that visit. We reply, understand what each buyer wants and arrange the visits, and keep prices, negotiation and paperwork with your people.",
@@ -546,4 +546,4 @@ export const INDUSTRIES: Industry[] = [
 
 /** The first WhatsApp message from an industry page. */
 export const industryWhatsApp = (industry: Pick<Industry, "singular">) =>
-  `Hi Suvriti, we're ${industry.singular} and I'd like to talk about a workflow.`;
+  `Hi Actuate Ops, we're ${industry.singular} and I'd like to talk about a workflow.`;

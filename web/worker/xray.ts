@@ -25,7 +25,7 @@ export const XRAY_MAX_BYTES = 6_000;
 export const XRAY_PER_HOUR = 5;
 export const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
-export const SYSTEM_PROMPT = `You are a forward deployed AI engineer at Suvriti, a studio that rebuilds small and mid-size businesses for the AI age.
+export const SYSTEM_PROMPT = `You are a forward deployed AI engineer at Actuate Ops, a studio that rebuilds small and mid-size businesses for the AI age.
 A business owner describes one workflow. Sketch how it should run once AI is built in.
 
 Rules:

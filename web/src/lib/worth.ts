@@ -214,7 +214,7 @@ export function describe(task: Pick<WorthPreset, "unit">, input: WorthInput, sin
     worth: `Worth about ${monthRange} a month, or ${yearRange} a year.`,
     cells: dayCells(e.hours),
     summary,
-    whatsapp: `Hi Suvriti. ${summary} Could we talk about it?`,
+    whatsapp: `Hi Actuate Ops. ${summary} Could we talk about it?`,
     spoken:
       `Today ${hoursPhrase(e.hours)} a month, costing about ${perMonth}. ` +
       `${e.backHigh < 1 ? "Under an hour" : `${spokenRange(back)} hours`} a month could come back, worth about ${spokenRange(monthRange)} a month.`,

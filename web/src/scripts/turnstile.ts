@@ -10,7 +10,7 @@ interface TurnstileApi {
 declare global {
   interface Window {
     turnstile?: TurnstileApi;
-    onSuvritiTurnstile?: () => void;
+    onActuateOpsTurnstile?: () => void;
   }
 }
 
@@ -19,9 +19,9 @@ let loading: Promise<TurnstileApi> | null = null;
 function load(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
   loading ??= new Promise((resolve, reject) => {
-    window.onSuvritiTurnstile = () => resolve(window.turnstile!);
+    window.onActuateOpsTurnstile = () => resolve(window.turnstile!);
     const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onSuvritiTurnstile&render=explicit";
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onActuateOpsTurnstile&render=explicit";
     s.async = true;
     s.onerror = () => {
       loading = null;

@@ -48,7 +48,7 @@ const INSTALL_PAGES: [string, string][] = [
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 // Chrome's debugging port: one per demo, so shoots of different products can run at the same time.
 const PORT = Number(process.env.SHOOT_CDP_PORT) || 9334 + Math.max(0, (Number(new URL(base).port) || 5181) - 5181);
-const profile = join(tmpdir(), `suvriti-os-shoot-${process.pid}`);
+const profile = join(tmpdir(), `actuateops-os-shoot-${process.pid}`);
 const outDir = fileURLToPath(new URL("../shots/", import.meta.url).href);
 mkdirSync(outDir, { recursive: true });
 const chrome = spawn(CHROME, ["--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });

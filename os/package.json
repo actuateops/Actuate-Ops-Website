@@ -1,9 +1,9 @@
 {
-  "name": "suvriti-os",
+  "name": "actuateops-os",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Suvriti's white-label platforms: Dental OS, CA OS, Event OS, OB/GYN OS, Dance OS and Jewellery OS. One codebase; one install (Worker + D1 + R2) per client.",
+  "description": "Actuate Ops' white-label platforms: Dental OS, CA OS, Event OS, OB/GYN OS, Dance OS and Jewellery OS. One codebase; one install (Worker + D1 + R2) per client.",
   "scripts": {
     "dev": "vite",
     "dev:dental": "OS_CLIENT=demo-dental vite --port 5181",

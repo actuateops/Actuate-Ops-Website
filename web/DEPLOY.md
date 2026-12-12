@@ -1,10 +1,10 @@
-# Deploying suvriti.com
+# Deploying actuateops.com
 
-Status (19 Nov 2026): local only, by choice. Nothing is created on Cloudflare
+Status (12 Dec 2026): local only, by choice. Nothing is created on Cloudflare
 yet: no Worker, no D1 database, no Turnstile site, no AI Gateway, no build
-trigger, no Email Routing, and suvriti.com isn't registered (it was still
-free when checked in November 2026). The company name stays "Suvriti",
-without "AI".
+trigger, no Email Routing. The name is confirmed as "Actuate Ops" and
+actuateops.com is registered at Hostinger (DNS moves to Cloudflare when we
+go live).
 
 Local development does open one connection to Cloudflare: Workers AI
 bindings always run remotely, so `wrangler dev` starts a remote session for
@@ -13,10 +13,10 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 
 ## How it will run
 
-- Cloudflare Worker `suvriti-web` with static assets from `dist/`
+- Cloudflare Worker `actuateops-web` with static assets from `dist/`
   (`wrangler.jsonc`). Pages are served without running code; the Worker
   handles `/api/xray` and `/api/apply` only.
-- D1 database `suvriti-web`: applications (kept 12 months), hashed rate-limit
+- D1 database `actuateops-web`: applications (kept 12 months), hashed rate-limit
   buckets (2 hours), X-ray run logs without visitor text (90 days), and a
   daily X-ray counter. An hourly cron deletes old rows.
 - Email alerts (`worker/notify.ts`): each application is emailed to your
@@ -37,7 +37,7 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 ## Going live, step by step
 
 1. **GitHub**: create a repository for this folder and push `main`.
-2. **D1**: `npx wrangler d1 create suvriti-web`, then put the printed
+2. **D1**: `npx wrangler d1 create actuateops-web`, then put the printed
    `database_id` into `wrangler.jsonc` (it's a placeholder now). The first
    deploy applies `migrations/` in order: `0001_initial.sql` (tables),
    `0002_contact_phone.sql` (the optional phone field) and
@@ -62,26 +62,26 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
 7. **Check** the workers.dev address. It's kept out of search results by
    `public/_headers`. If forms should work there, add it to
    `ALLOWED_ORIGINS`.
-8. **Domain**: register suvriti.com. Cloudflare Registrar sells .com at cost
+8. **Domain**: register actuateops.com. Cloudflare Registrar sells .com at cost
    and puts the domain straight onto the account. Add it to the Worker under
    Domains & Routes, redirect www to the bare domain, and add it to the
    Turnstile widget.
 9. **Email**, in Compute, then Email Service, then Email Routing, on
-   suvriti.com:
+   actuateops.com:
    - Turn on Email Routing. It adds the MX, SPF and DKIM records it needs.
    - Destination addresses: add your personal inbox, then open the link in
      the verification email Cloudflare sends to it.
-   - Routing rules: `info@suvriti.com` to that inbox. Add `hello@` the same
+   - Routing rules: `info@actuateops.com` to that inbox. Add `hello@` the same
      way if you want it too.
    - Alerts: `npx wrangler secret put NOTIFY_TO` with that same personal
-     address. The `NOTIFY` binding and `NOTIFY_FROM` (`website@suvriti.com`,
+     address. The `NOTIFY` binding and `NOTIFY_FROM` (`website@actuateops.com`,
      any address on the domain works) are already in `wrangler.jsonc`.
-   - Test: send a message through the form. The email comes from "Suvriti
+   - Test: send a message through the form. The email comes from "Actuate Ops
      website", and pressing reply answers the visitor. If it lands in spam,
      mark it "Not spam" once.
    - Messages that arrived before this was set up are emailed by the next
      hourly run, if they're less than 14 days old.
-   - Then change `BRAND.email` in `src/data/site.ts` to `info@suvriti.com`
+   - Then change `BRAND.email` in `src/data/site.ts` to `info@actuateops.com`
      (the footer, About, Talk to us and the privacy page all read it) and
      push.
    - Replying as info@ from your personal inbox (Gmail's "Send mail as")
@@ -110,7 +110,7 @@ Before switching the model on, measure it:
 
 ## Rolling back
 
-Cloudflare dashboard, then Workers & Pages, then suvriti-web, then
+Cloudflare dashboard, then Workers & Pages, then actuateops-web, then
 Deployments: promote an earlier version. D1 Time Travel restores the
 database to any minute in the last 30 days.
 

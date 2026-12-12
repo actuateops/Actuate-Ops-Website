@@ -12,7 +12,7 @@ export interface Brand {
   /** File id of the logo, if one is uploaded. */
   logo: string | null;
   tagline: string;
-  /** Show "Powered by Suvriti" in the footer of public pages. */
+  /** Show "Powered by Actuate Ops" in the footer of public pages. */
   powered: boolean;
 }
 

@@ -1,6 +1,6 @@
-# suvriti.com
+# actuateops.com
 
-The Suvriti studio website, in the "Dina" look: a precise, bright instrument
+The Actuate Ops studio website, in the "Dina" look: a precise, bright instrument
 with a pale pixel grid, glass cards, one orange accent, Archivo (wide) for
 type and Geist Mono for small labels.
 

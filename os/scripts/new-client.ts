@@ -44,7 +44,7 @@ const force = has("force");
 
 const problems: string[] = [];
 if (!/^[a-z][a-z0-9-]{1,38}[a-z0-9]$/.test(name)) problems.push("Give the install a short name in lower case, like smileline or rao-dental (letters, numbers and hyphens).");
-else if (name.startsWith("demo-")) problems.push(`Names starting "demo-" are kept for Suvriti's own demos.`);
+else if (name.startsWith("demo-")) problems.push(`Names starting "demo-" are kept for Actuate Ops' own demos.`);
 if (!def) problems.push(`Pick the product with --product=, one of: ${Object.keys(PRODUCTS).join(", ")}.`);
 if (brand.length < 2 || brand.length > 60) problems.push(`Give the client's name as they want it shown, with --brand="Smileline Dental" (up to 60 characters).`);
 if (!EMAIL.test(owner)) problems.push("Give the owner's email with --owner=name@example.in. They're the first person who can sign in.");

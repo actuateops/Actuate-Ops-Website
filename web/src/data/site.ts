@@ -4,12 +4,12 @@
 // dashes, no exclamation marks, calm and plain. Sample figures say "Sample".
 
 export const BRAND = {
-  name: "Suvriti",
-  /** Sanskrit: su (good) + vritti (way of working). */
-  meaning: "Suvriti means “a good way of working”.",
+  name: "Actuate Ops",
+  /** One line on the name, shown in the About section and the footer. */
+  meaning: "Actuate Ops puts the right AI to work in the way your business runs day to day.",
   tagline: "The right AI, in the right places",
   description:
-    "Suvriti brings AI into small and mid-size businesses the careful way. We sit with your team, find the few places AI really belongs, and build it into the tools you already use. A person approves anything that matters.",
+    "Actuate Ops brings AI into small and mid-size businesses the careful way. We sit with your team, find the few places AI really belongs, and build it into the tools you already use. A person approves anything that matters.",
   where: "In person around Bengaluru, remote anywhere",
   email: "suvriti.com@gmail.com",
   city: "Bengaluru, India",
@@ -23,7 +23,7 @@ export const BRAND = {
  */
 export const WHATSAPP = {
   label: "WhatsApp us",
-  text: "Hi Suvriti, I'd like to talk about a workflow in my business.",
+  text: "Hi Actuate Ops, I'd like to talk about a workflow in my business.",
   note: "Opens WhatsApp with a first message written for you. Add a line about the task and send.",
 };
 

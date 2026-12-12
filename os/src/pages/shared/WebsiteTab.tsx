@@ -234,7 +234,7 @@ export function WebsiteTab({ d }: { d: SettingsData }) {
             placeholder="smileline.in"
             wide
             onChange={(v) => set({ host: v.trim().toLowerCase() })}
-            hint={`Your own domain, without https://, once it's connected to this install as a custom domain (Suvriti sets this up on Cloudflare for you). Visitors then see the website at that address, and the links to customers' pages use it. Until then, leave it empty: the website is at ${location.origin}/site.`}
+            hint={`Your own domain, without https://, once it's connected to this install as a custom domain (Actuate Ops sets this up on Cloudflare for you). Visitors then see the website at that address, and the links to customers' pages use it. Until then, leave it empty: the website is at ${location.origin}/site.`}
           />
         </div>
       </Section>

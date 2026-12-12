@@ -236,7 +236,7 @@ export function InvoicePaper({ v, logo }: { v: InvoiceViewData; logo?: string | 
       )}
       <footer className="paper__foot">
         <span>This is a computer-generated document and needs no signature.</span>
-        {v.brand.powered && <span>Powered by Suvriti</span>}
+        {v.brand.powered && <span>Powered by Actuate Ops</span>}
       </footer>
     </article>
   );

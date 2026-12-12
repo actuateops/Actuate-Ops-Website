@@ -6,7 +6,7 @@ import type { Xray } from "../lib/xray.ts";
 import { turnstile, type Widget } from "./turnstile.ts";
 
 const root = document.querySelector<HTMLElement>("[data-apply]");
-const XRAY_STORAGE_KEY = "suvriti-xray";
+const XRAY_STORAGE_KEY = "actuateops-xray";
 
 if (root) {
   const form = root.querySelector<HTMLFormElement>("[data-apply-form]")!;

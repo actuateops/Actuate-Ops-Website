@@ -14,7 +14,7 @@ export interface GuardEnv {
   DEV_BYPASS?: string;
 }
 
-const BASE_ORIGINS = ["https://suvriti.com", "https://www.suvriti.com"];
+const BASE_ORIGINS = ["https://actuateops.com", "https://www.actuateops.com"];
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\]):\d+$/;
 
 export function isLocal(url: URL): boolean {
@@ -26,7 +26,7 @@ export function checkOrigin(req: Request, env: GuardEnv, url: URL): void {
   const origin = req.headers.get("origin");
   const extra = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const allowed = origin && (BASE_ORIGINS.includes(origin) || extra.includes(origin) || (isLocal(url) && LOCAL.test(origin)));
-  if (!allowed) throw new HttpError(403, "This form only works on suvriti.com.");
+  if (!allowed) throw new HttpError(403, "This form only works on actuateops.com.");
 }
 
 /** True when local evals may skip Turnstile and rate limits. */

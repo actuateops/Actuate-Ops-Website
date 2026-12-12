@@ -149,7 +149,7 @@ export async function sendAlert(env: NotifyEnv, row: StoredApplication, now = Da
     console.warn("alert not sent: email isn't set up (NOTIFY, NOTIFY_TO, NOTIFY_FROM)");
     return false;
   }
-  const base = { to: env.NOTIFY_TO!, from: { name: "Suvriti website", email: env.NOTIFY_FROM! } };
+  const base = { to: env.NOTIFY_TO!, from: { name: "Actuate Ops website", email: env.NOTIFY_FROM! } };
   try {
     try {
       await env.NOTIFY!.send({ ...base, ...alertFor(row), replyTo: row.email });

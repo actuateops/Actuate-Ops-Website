@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 const base = process.argv[2] ?? "http://localhost:8787";
 const PORT = 9335;
-const profile = join(tmpdir(), `suvriti-flow-${process.pid}`);
+const profile = join(tmpdir(), `actuateops-flow-${process.pid}`);
 const chrome = spawn(
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   ["--headless=new", "--hide-scrollbars", "--no-first-run", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank"],

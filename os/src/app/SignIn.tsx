@@ -129,7 +129,7 @@ export function SignIn() {
           </p>
         )}
       </div>
-      {boot.brand.powered && <p className="powered">Powered by Suvriti</p>}
+      {boot.brand.powered && <p className="powered">Powered by Actuate Ops</p>}
     </div>
   );
 }

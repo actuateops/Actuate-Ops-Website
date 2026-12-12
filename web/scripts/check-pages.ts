@@ -81,7 +81,7 @@ for (const r of exampleRoutes) {
   if (!/class="sample-tag">Example</.test(h)) problems.push(`${r}: example without the Example badge`);
   if (sitemap.includes(r)) problems.push(`${r}: example listed in the sitemap`);
 }
-if (!sitemap.includes("https://suvriti.com/</loc>")) problems.push("sitemap is missing the home page");
+if (!sitemap.includes("https://actuateops.com/</loc>")) problems.push("sitemap is missing the home page");
 
 console.log(`Checked ${html.size} pages: ${[...html.keys()].join(", ")}`);
 if (problems.length) {

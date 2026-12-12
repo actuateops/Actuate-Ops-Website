@@ -126,7 +126,7 @@ export function BrandEditor({ initial, onSave, pending, saveLabel = "Save the br
           </div>
         </div>
         <Text label="Tagline (optional)" value={b.tagline} onChange={(v) => setB({ ...b, tagline: v })} wide hint="Shown on the sign-in page." />
-        <Toggle label='Show "Powered by Suvriti" on public pages' checked={b.powered} onChange={(v) => setB({ ...b, powered: v })} hint="Off by default. Public pages are invoices, passes, proposals and upload links." />
+        <Toggle label='Show "Powered by Actuate Ops" on public pages' checked={b.powered} onChange={(v) => setB({ ...b, powered: v })} hint="Off by default. Public pages are invoices, passes, proposals and upload links." />
       </div>
       <div className="brand-preview" aria-label="Preview" style={{ ["--brand" as string]: b.colour }}>
         <span className="avatar" style={{ width: 36, height: 36, background: b.colour }}>
@@ -379,7 +379,7 @@ function AssistantTab({ d }: { d: SettingsData }) {
       <Section title="WhatsApp" sub={d.whatsapp.connected ? "Connected: messages go to and from your business number." : "Not connected yet, so WhatsApp runs in the simulator and nothing reaches a real person."}>
         {!d.whatsapp.connected && (
           <ol className="steps-list">
-            <li>Suvriti connects your number through Meta's WhatsApp Cloud API. With coexistence you keep using the WhatsApp Business app on your phone too.</li>
+            <li>Actuate Ops connects your number through Meta's WhatsApp Cloud API. With coexistence you keep using the WhatsApp Business app on your phone too.</li>
             <li>Meta approves the message templates for reminders and other messages that start a chat (the wording is in Messages).</li>
             <li>The webhook below goes into the Meta app, and the access keys into this install's secrets.</li>
           </ol>

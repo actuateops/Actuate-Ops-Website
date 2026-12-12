@@ -7,7 +7,7 @@ import { turnstile, type Widget } from "./turnstile.ts";
 // Only when the feature is switched on (XRAY_LIVE_ON_SITE in data/site.ts).
 const root = document.querySelector<HTMLElement>('[data-xray="live"]');
 
-export const XRAY_STORAGE_KEY = "suvriti-xray";
+export const XRAY_STORAGE_KEY = "actuateops-xray";
 
 if (root) {
   const form = root.querySelector<HTMLFormElement>("[data-xray-form]")!;

@@ -1,9 +1,9 @@
 {
-  "name": "suvriti-web",
+  "name": "actuateops-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "suvriti.com: the Suvriti studio website. Four time-of-day worlds on Astro, served by a Cloudflare Worker.",
+  "description": "actuateops.com: the Actuate Ops studio website. Four time-of-day worlds on Astro, served by a Cloudflare Worker.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && tsc -p worker/tsconfig.json && astro build",

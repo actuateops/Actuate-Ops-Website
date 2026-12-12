@@ -27,7 +27,7 @@ export function unknownPack(id: string): ProductPack {
     p = {
       def: {
         id: key,
-        name: "Suvriti OS",
+        name: "Actuate Ops",
         tagline: "Business management",
         customer: { entity: "", one: "customer", many: "customers" },
         business: { noun: "business", full: "business" },

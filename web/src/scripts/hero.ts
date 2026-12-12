@@ -15,7 +15,7 @@ if (hero && art) {
   let target = { x: 0, y: 0 };
   let handle: SceneHandle | null = null;
   let onScreen = true;
-  const PAUSE_KEY = "suvriti-motion";
+  const PAUSE_KEY = "actuateops-motion";
   let paused = false;
   try {
     paused = sessionStorage.getItem(PAUSE_KEY) === "paused";

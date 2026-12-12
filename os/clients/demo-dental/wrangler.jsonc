@@ -28,7 +28,7 @@
     "AUTO_MIGRATE": "1",
     "TZ": "Asia/Kolkata",
     "AI_LIVE": "0",
-    "MAIL_FROM": "no-reply@demo.suvriti.com"
+    "MAIL_FROM": "no-reply@demo.actuateops.com"
   },
   // Hourly: reminders, recalls and other scheduled work (worker/jobs.ts).
   "triggers": { "crons": ["7 * * * *"] },

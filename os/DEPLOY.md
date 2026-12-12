@@ -1,6 +1,6 @@
 # Deploying an install
 
-None of this has been run yet: there are no Cloudflare resources for Suvriti OS. Steps marked **Cloudflare** create or change something on the account.
+None of this has been run yet: there are no Cloudflare resources for the Actuate Ops platform. Steps marked **Cloudflare** create or change something on the account.
 
 ## Once, before the first client
 
@@ -9,7 +9,7 @@ None of this has been run yet: there are no Cloudflare resources for Suvriti OS.
   - Free allows 10 ms of CPU and 50 D1 queries per request, which a demo's daily refill and the busier pages can pass.
   - Free allows 5 cron triggers per account, and each install has one.
   - On Free, once the account passes D1's daily row limits, every database in it stops answering until midnight UTC.
-- **A sending domain** in Email Service (Compute → Email Service → Email Sending → Onboard domain). Cloudflare adds the DNS records. Use the client's own domain, or Suvriti's product domain until they have one.
+- **A sending domain** in Email Service (Compute → Email Service → Email Sending → Onboard domain). Cloudflare adds the DNS records. Use the client's own domain, or Actuate Ops' product domain until they have one.
 - **The repo on GitHub**, for deploy on push. It has no remote yet.
 
 ## A new client
@@ -65,7 +65,7 @@ None of this has been run yet: there are no Cloudflare resources for Suvriti OS.
 
 Until `WA_TOKEN` and `WA_PHONE_ID` are set, messages go to the built-in simulator. Once they're set, the simulator switches off.
 
-- **Needs**: the client's number on the WhatsApp Business Platform (coexistence keeps their WhatsApp Business app working), through Suvriti as a Meta Tech Provider or through a partner (BSP).
+- **Needs**: the client's number on the WhatsApp Business Platform (coexistence keeps their WhatsApp Business app working), through Actuate Ops as a Meta Tech Provider or through a partner (BSP).
 - **Secrets**: `WA_TOKEN`, `WA_PHONE_ID`, `WA_APP_SECRET` (checks Meta's signature on every webhook call) and `WA_VERIFY_TOKEN`. `WA_GRAPH_VERSION` is optional (default `v23.0`).
 - **Webhook**: `https://<address>/api/whatsapp/webhook`, with `WA_VERIFY_TOKEN` as the verify token, subscribed to `messages`.
 - **Templates**: messages that start a conversation need Meta's approval, under these names:

@@ -1,4 +1,4 @@
--- Suvriti OS: one database per client install (Dental OS, CA OS or Event OS).
+-- Actuate Ops platform: one database per client install (Dental OS, CA OS or Event OS).
 -- Conventions: TEXT ids, ISO 8601 timestamps (UTC), local dates as
 -- YYYY-MM-DD and local times as YYYY-MM-DDTHH:MM in the install's time zone,
 -- money as whole paise, no IP addresses stored.

@@ -1,6 +1,6 @@
-# Suvriti OS
+# Actuate Ops platform
 
-White-label platforms that Suvriti sets up for a client and runs under the client's own name:
+White-label platforms that Actuate Ops sets up for a client and runs under the client's own name:
 
 - **Dental OS**, for a dental clinic: calendar by dentist and chair, a booking page, patients with medical alerts, the dental chart, treatment plans, prescriptions, billing with UPI, lab orders, stock, WhatsApp reminders and recalls, and reports.
 - **CA OS**, for a CA firm: clients with PAN, GSTINs and services, the compliance calendar, work with partner sign-off, documents and upload links, GST month-end (checks, GSTR-2B match, Tally export), notices, the DSC register, fee billing, a client portal, and reports.

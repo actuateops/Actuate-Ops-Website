@@ -304,7 +304,7 @@ export const ABOUT = {
   body: [
     "I'm Neelesh. For more than twelve years I've designed and built software inside large companies, and for the last few I've been putting AI into real workflows used by thousands of people every day.",
     "The lesson I keep relearning: the model is the easy part. The hard part is sitting with the team, finding the exceptions nobody wrote down, and earning their trust one approved task at a time.",
-    "Suvriti brings that way of working to businesses that can't hire a team of engineers for it. You work with me from the first day of the audit to the system running in your tools.",
+    "Actuate Ops brings that way of working to businesses that can't hire a team of engineers for it. You work with me from the first day of the audit to the system running in your tools.",
   ],
   facts: [
     { value: "12+ years", label: "in corporate product and engineering" },

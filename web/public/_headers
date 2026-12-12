@@ -19,5 +19,5 @@
   Cache-Control: public, max-age=2592000
 
 # Keep the free workers.dev address out of search results.
-https://suvriti-web.:subdomain.workers.dev/*
+https://actuateops-web.:subdomain.workers.dev/*
   X-Robots-Tag: noindex

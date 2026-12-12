@@ -1,4 +1,4 @@
--- suvriti-web: what the site keeps.
+-- actuateops-web: what the site keeps.
 -- Conventions: TEXT UUID ids, ISO 8601 UTC timestamps, no IP addresses.
 
 -- Hourly request counters for rate limits. `bucket` is an HMAC of the

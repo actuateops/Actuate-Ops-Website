@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "suvriti-web",
+  "name": "actuateops-web",
   "compatibility_date": "2026-11-01",
   // Pages are pre-rendered by Astro (output: "static") and served as static
   // assets without running code. The Worker (worker/index.ts) runs only for
@@ -22,7 +22,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "suvriti-web",
+      "database_name": "actuateops-web",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
@@ -42,7 +42,7 @@
     "XRAY_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "XRAY_DAILY_CAP": "40",
     // Any address on the domain with Email Routing; it needn't be a mailbox.
-    "NOTIFY_FROM": "website@suvriti.com"
+    "NOTIFY_FROM": "website@actuateops.com"
   },
   // Hourly: forget expired rate-limit buckets, old applications and run
   // logs, and send email alerts that haven't gone out yet.
