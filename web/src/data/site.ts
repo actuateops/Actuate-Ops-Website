@@ -11,7 +11,7 @@ export const BRAND = {
   description:
     "Actuate Ops brings AI into small and mid-size businesses the careful way. We sit with your team, find the few places AI really belongs, and build it into the tools you already use. A person approves anything that matters.",
   where: "In person around Bengaluru, remote anywhere",
-  email: "actuateops@gmail.com",
+  email: "info@actuateops.com",
   city: "Bengaluru, India",
   /** WhatsApp Business: the number as shown, and in the form wa.me links use. */
   whatsapp: { display: "+91 78929 10231", digits: "917892910231" },

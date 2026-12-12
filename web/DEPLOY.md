@@ -66,28 +66,20 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
    and puts the domain straight onto the account. Add it to the Worker under
    Domains & Routes, redirect www to the bare domain, and add it to the
    Turnstile widget.
-9. **Email**, in Compute, then Email Service, then Email Routing, on
-   actuateops.com:
-   - Turn on Email Routing. It adds the MX, SPF and DKIM records it needs.
-   - Destination addresses: add your personal inbox, then open the link in
-     the verification email Cloudflare sends to it.
-   - Routing rules: `info@actuateops.com` to that inbox. Add `hello@` the same
-     way if you want it too.
-   - Alerts: `npx wrangler secret put NOTIFY_TO` with that same personal
-     address. The `NOTIFY` binding and `NOTIFY_FROM` (`website@actuateops.com`,
-     any address on the domain works) are already in `wrangler.jsonc`.
-   - Test: send a message through the form. The email comes from "Actuate Ops
-     website", and pressing reply answers the visitor. If it lands in spam,
-     mark it "Not spam" once.
-   - Messages that arrived before this was set up are emailed by the next
-     hourly run, if they're less than 14 days old.
-   - Then change `BRAND.email` in `src/data/site.ts` to `info@actuateops.com`
-     (the footer, About, Talk to us and the privacy page all read it) and
-     push.
-   - Replying as info@ from your personal inbox (Gmail's "Send mail as")
-     needs an outgoing mail server. Email Routing only receives; Cloudflare
-     Email Sending's SMTP (Workers Paid) or another mail provider can send.
-
+9. **Email (done 12 Dec 2026)**: mail for actuateops.com is hosted at
+   Hostinger, not Cloudflare Email Routing. The zone has Hostinger's MX,
+   SPF (`include:_spf.mail.hostinger.com`), three DKIM CNAMEs
+   (`hostingermail-a/b/c._domainkey`, DNS only) and a DMARC record
+   (`p=none`). The mailbox is neelesh@actuateops.com, with aliases info@
+   and support@. `BRAND.email` is `info@actuateops.com`.
+   - Email Routing can't be turned on while the MX records point to
+     Hostinger, and the `NOTIFY` binding in `wrangler.jsonc` depends on it.
+     So form alerts are not sent yet: messages are saved in D1 only (see
+     "Reading messages"). Choose a sender (for example Resend's web API, or
+     Cloudflare Email Sending on Workers Paid), then update
+     `worker/notify.ts`, `NOTIFY_FROM` and the SPF record to include it.
+   - Tighten DMARC from `p=none` to `quarantine` once mail has been
+     flowing for a few weeks.
 ## Reading messages
 
 Every message is emailed to you once step 9 is done. They're also in D1, with
