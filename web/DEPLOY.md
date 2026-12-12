@@ -20,10 +20,10 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
   buckets (2 hours), X-ray run logs without visitor text (90 days), and a
   daily X-ray counter. An hourly cron deletes old rows.
 - Email alerts (`worker/notify.ts`): each application is emailed to your
-  inbox through the `send_email` binding `NOTIFY`, in plain text, with
-  Reply-To set to the visitor. Free, because the recipient is a verified
-  address in Email Routing. The form never waits on it or fails because of
-  it; alerts that didn't go out are retried by the hourly cron for 14 days.
+  inbox through Resend's web API (`RESEND_API_KEY`), from
+  `website@actuateops.com`, in plain text, with Reply-To set to the visitor.
+  Resend's free plan covers 3,000 emails a month. The form never waits on
+  it or fails because of it; alerts that didn't go out are retried by the hourly cron for 14 days.
 - Deploy on push: Cloudflare Workers Builds (Cloudflare's GitHub integration)
   watches `main`. No GitHub Actions and no secrets in the repository.
   - Root directory: repository root
@@ -72,12 +72,13 @@ the `AI` binding on the logged-in account. It makes no AI calls unless
    (`hostingermail-a/b/c._domainkey`, DNS only) and a DMARC record
    (`p=none`). The mailbox is neelesh@actuateops.com, with aliases info@
    and support@. `BRAND.email` is `info@actuateops.com`.
-   - Email Routing can't be turned on while the MX records point to
-     Hostinger, and the `NOTIFY` binding in `wrangler.jsonc` depends on it.
-     So form alerts are not sent yet: messages are saved in D1 only (see
-     "Reading messages"). Choose a sender (for example Resend's web API, or
-     Cloudflare Email Sending on Workers Paid), then update
-     `worker/notify.ts`, `NOTIFY_FROM` and the SPF record to include it.
+   - Form alerts go through Resend, not Cloudflare Email Routing (which
+     can't run while the MX records point to Hostinger). Resend's domain is
+     `actuateops.com` (region Tokyo), with DNS-only records in the zone:
+     `resend._domainkey` (TXT), and CNAMEs `send` and `rsend` pointing to
+     Resend's `rmta.net` hosts. "Enable receiving" stays off, because it
+     would add MX records. Secrets on the Worker: `RESEND_API_KEY` (sending
+     access) and `NOTIFY_TO` (the inbox for alerts).
    - Tighten DMARC from `p=none` to `quarantine` once mail has been
      flowing for a few weeks.
 ## Reading messages

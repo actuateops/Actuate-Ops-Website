@@ -7,22 +7,23 @@ import { retryAlerts } from "../notify.ts";
 
 const ORIGIN = "https://actuateops.com";
 
-/** A stand-in for the send_email binding that keeps what it was asked to send. */
-function mailbox() {
-  const sent: EmailMessageBuilder[] = [];
-  const NOTIFY = {
-    async send(message: EmailMessageBuilder) {
-      sent.push(message);
-      return { messageId: `m${sent.length}` };
-    },
-  } as unknown as SendEmail;
-  return { sent, NOTIFY };
+/** What Resend was asked to send, in the shape the tests read. */
+interface SentMail {
+  to: string;
+  from: { name: string; email: string };
+  replyTo?: string;
+  subject: string;
+  text: string;
+  html?: string;
+  idempotencyKey: string;
 }
+// Resend's API, faked: every call is kept in `outbox`; `resendReply` decides the answer.
+let outbox: SentMail[] = [];
+let resendReply: (payload: Record<string, unknown>) => Response = () => Response.json({ id: "email_1" });
 
 function setup(overrides: Partial<Env> = {}) {
   const { d1, db } = fakeD1();
   const seen: string[] = [];
-  const { sent, NOTIFY } = mailbox();
   const env = {
     ASSETS: {
       async fetch(input: Request | string) {
@@ -33,12 +34,12 @@ function setup(overrides: Partial<Env> = {}) {
     DB: d1,
     SITE_SECRET: "test",
     TURNSTILE_SECRET: "secret",
-    NOTIFY,
+    RESEND_API_KEY: "re_test",
     NOTIFY_TO: "owner@example.com",
     NOTIFY_FROM: "website@actuateops.com",
     ...overrides,
   } as unknown as Env;
-  return { env, db, seen, sent };
+  return { env, db, seen, sent: outbox };
 }
 
 // Work handed to ctx.waitUntil (the alert email), awaited with settle().
@@ -78,7 +79,25 @@ let turnstileCalls = 0;
 beforeEach(() => {
   turnstileCalls = 0;
   pending = [];
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+  outbox = [];
+  resendReply = () => Response.json({ id: "email_1" });
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (String(url) === "https://api.resend.com/emails") {
+      const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+      const headers = new Headers(init.headers);
+      expect(headers.get("authorization")).toBe("Bearer re_test");
+      const [, name = "", email = ""] = /^(.*) <(.*)>$/.exec(String(payload.from)) ?? [];
+      outbox.push({
+        to: (payload.to as string[])[0]!,
+        from: { name, email },
+        replyTo: payload.reply_to as string | undefined,
+        subject: String(payload.subject),
+        text: String(payload.text),
+        html: payload.html as string | undefined,
+        idempotencyKey: headers.get("idempotency-key") ?? "",
+      });
+      return resendReply(payload);
+    }
     turnstileCalls++;
     const token = (init.body as FormData).get("response");
     return Response.json({ success: !String(token).startsWith("bad"), action: "test" });
@@ -245,19 +264,19 @@ describe("email alerts", () => {
   });
 
   it("still saves the message when the email fails, and the hourly run sends it later, once", async () => {
-    const failing = { send: vi.fn(async () => Promise.reject(Object.assign(new Error("not verified"), { code: "E_RECIPIENT_NOT_ALLOWED" }))) };
-    const { env, db } = setup({ NOTIFY: failing as unknown as SendEmail });
+    const { env, db } = setup();
+    resendReply = () => Response.json({ name: "restricted_api_key", message: "nope" }, { status: 403 });
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect((await post("/api/apply", application, env)).status).toBe(201);
     await settle();
-    expect(failing.send).toHaveBeenCalledTimes(1);
+    expect(outbox).toHaveLength(1);
     expect(notifiedAt(db)).toEqual({ notified_at: null });
 
-    const fixed = mailbox();
-    env.NOTIFY = fixed.NOTIFY;
+    resendReply = () => Response.json({ id: "email_2" });
     const hourLater = Date.now() + 3_600_000;
     expect(await retryAlerts(env, hourLater)).toBe(1);
-    expect(fixed.sent[0]!.subject).toBe("New message from Asha Rao, Rao Traders");
+    expect(outbox[1]!.subject).toBe("New message from Asha Rao, Rao Traders");
+    expect(outbox[1]!.idempotencyKey).toBe(outbox[0]!.idempotencyKey);
     expect(await retryAlerts(env, hourLater + 3_600_000)).toBe(0);
   });
 
@@ -297,21 +316,26 @@ describe("email alerts", () => {
   });
 
   it("drops the Reply-To when the mail service won't take the visitor's address", async () => {
-    const calls: EmailMessageBuilder[] = [];
-    const picky = {
-      async send(m: EmailMessageBuilder) {
-        calls.push(m);
-        if (m.replyTo) throw Object.assign(new Error("invalid reply-to"), { code: "E_VALIDATION_ERROR" });
-        return { messageId: "m1" };
-      },
-    };
-    const { env, db } = setup({ NOTIFY: picky as unknown as SendEmail });
+    resendReply = (payload) =>
+      payload.reply_to
+        ? Response.json({ name: "validation_error", message: "invalid reply_to" }, { status: 422 })
+        : Response.json({ id: "email_1" });
+    const { env, db } = setup();
     await post("/api/apply", application, env);
     await settle();
-    expect(calls).toHaveLength(2);
-    expect(calls[1]!.replyTo).toBeUndefined();
-    expect(calls[1]!.text).toContain("Write to them at asha@example.com. Replying to this email won't reach them.");
+    expect(outbox).toHaveLength(2);
+    expect(outbox[1]!.replyTo).toBeUndefined();
+    expect(outbox[1]!.text).toContain("Write to them at asha@example.com. Replying to this email won't reach them.");
     expect(notifiedAt(db)).toEqual({ notified_at: expect.any(String) });
+  });
+
+  it("waits when the Resend key isn't set", async () => {
+    const { env, db } = setup({ RESEND_API_KEY: undefined });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await post("/api/apply", application, env)).status).toBe(201);
+    await settle();
+    expect(outbox).toHaveLength(0);
+    expect(notifiedAt(db)).toEqual({ notified_at: null });
   });
 });
 

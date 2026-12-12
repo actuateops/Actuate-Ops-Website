@@ -1,10 +1,10 @@
 // Email alerts: every new "Talk to us" message is emailed to the owner's own
 // inbox, so nothing waits unseen in the database.
 //
-// - Sent with the send_email binding (NOTIFY) to NOTIFY_TO, an inbox verified
-//   as a destination address in Cloudflare Email Routing. Sending to a
-//   verified address is free on every plan and needs no sending setup beyond
-//   Email Routing on the domain.
+// - Sent through Resend's web API (RESEND_API_KEY, a secret) from NOTIFY_FROM,
+//   an address on actuateops.com, to NOTIFY_TO. The domain's mail itself is at
+//   Hostinger, so Cloudflare Email Routing isn't used. Each message has an
+//   idempotency key, so a retry can't deliver the same alert twice.
 // - Plain text only, so nothing a visitor typed can render as HTML. The
 //   subject is flattened to one line. Reply-To is the visitor, so answering
 //   is just pressing reply.
@@ -16,10 +16,11 @@ import type { Owner, Xray } from "../src/lib/xray.ts";
 import type { GuardEnv } from "./lib/guards.ts";
 
 export interface NotifyEnv extends GuardEnv {
-  NOTIFY?: SendEmail;
-  /** Where alerts go: your own inbox, verified in Email Routing. A secret, so it stays out of the repository. */
+  /** Resend API key with sending access. A secret. */
+  RESEND_API_KEY?: string;
+  /** Where alerts go: your own inbox. A secret, so it stays out of the repository. */
   NOTIFY_TO?: string;
-  /** Who they come from: any address on the domain with Email Routing (wrangler.jsonc). */
+  /** Who they come from: an address on the domain verified in Resend (wrangler.jsonc). */
   NOTIFY_FROM?: string;
 }
 
@@ -47,7 +48,7 @@ export const RETRY_BATCH = 20;
 const MODES: Record<string, string> = { "in-person": "In person (Bengaluru)", remote: "Remote", either: "Either" };
 const OWNERS: Record<Owner, string> = { software: "Software", ai: "AI", person: "A person" };
 
-export const alertsReady = (env: NotifyEnv): boolean => Boolean(env.NOTIFY && env.NOTIFY_TO && env.NOTIFY_FROM);
+export const alertsReady = (env: NotifyEnv): boolean => Boolean(env.RESEND_API_KEY && env.NOTIFY_TO && env.NOTIFY_FROM);
 
 // Line breaks, other control characters, and the Unicode characters that
 // break lines or reverse text, so a subject can't be split or disguised.
@@ -138,7 +139,33 @@ export function alertFor(row: StoredApplication, replyTo = true): { subject: str
   return { subject: oneLine(`New message from ${name}, ${business}`, 150), text: `${parts.join("\n\n")}\n` };
 }
 
-const codeOf = (err: unknown) => (err && typeof err === "object" && "code" in err ? String((err as { code: unknown }).code) : "");
+const SENDER_NAME = "Actuate Ops website";
+
+/** Posts one alert to Resend. Throws an Error carrying the HTTP status when it isn't accepted. */
+async function deliver(env: NotifyEnv, row: StoredApplication, replyTo: boolean): Promise<void> {
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.RESEND_API_KEY}`,
+      "content-type": "application/json",
+      "user-agent": "actuateops-web",
+      // The same message always gets the same key, with or without Reply-To.
+      "idempotency-key": `alert-${row.id}-${replyTo ? "r" : "n"}`,
+    },
+    body: JSON.stringify({
+      from: `${SENDER_NAME} <${env.NOTIFY_FROM}>`,
+      to: [env.NOTIFY_TO],
+      ...alertFor(row, replyTo),
+      ...(replyTo ? { reply_to: row.email } : {}),
+    }),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw Object.assign(new Error(`Resend ${res.status}: ${detail.slice(0, 200)}`), { status: res.status });
+  }
+}
+
+const statusOf = (err: unknown) => (err && typeof err === "object" && "status" in err ? Number((err as { status: unknown }).status) : 0);
 
 /**
  * Emails one message and records when. Returns false, without throwing, when
@@ -146,20 +173,19 @@ const codeOf = (err: unknown) => (err && typeof err === "object" && "code" in er
  */
 export async function sendAlert(env: NotifyEnv, row: StoredApplication, now = Date.now()): Promise<boolean> {
   if (!alertsReady(env)) {
-    console.warn("alert not sent: email isn't set up (NOTIFY, NOTIFY_TO, NOTIFY_FROM)");
+    console.warn("alert not sent: email isn't set up (RESEND_API_KEY, NOTIFY_TO, NOTIFY_FROM)");
     return false;
   }
-  const base = { to: env.NOTIFY_TO!, from: { name: "Actuate Ops website", email: env.NOTIFY_FROM! } };
   try {
     try {
-      await env.NOTIFY!.send({ ...base, ...alertFor(row), replyTo: row.email });
+      await deliver(env, row, true);
     } catch (err) {
-      // An address the mail service won't take as a Reply-To mustn't stop the alert.
-      if (codeOf(err) !== "E_VALIDATION_ERROR") throw err;
-      await env.NOTIFY!.send({ ...base, ...alertFor(row, false) });
+      // An address Resend won't take as a Reply-To mustn't stop the alert.
+      if (statusOf(err) !== 422) throw err;
+      await deliver(env, row, false);
     }
   } catch (err) {
-    console.error("alert email failed", codeOf(err), err instanceof Error ? err.message : String(err));
+    console.error("alert email failed", statusOf(err) || "", err instanceof Error ? err.message : String(err));
     return false;
   }
   await env.DB.prepare("UPDATE applications SET notified_at = ? WHERE id = ?").bind(new Date(now).toISOString(), row.id).run();

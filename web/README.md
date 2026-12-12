@@ -68,9 +68,8 @@ Local secrets live in `.dev.vars` (git-ignored): `SITE_SECRET`,
 `DEV_BYPASS` and `NOTIFY_TO`. With `XRAY_LIVE="0"` the X-ray returns labelled
 samples and never calls a model.
 
-Email alerts aren't sent locally. `wrangler dev` stands in for the
-`send_email` binding: it prints each alert (from, to, subject) and saves the
-text to a file whose path it prints. To run the hourly job (clean-up and
+Email alerts aren't sent locally: without `RESEND_API_KEY` in `.dev.vars` they
+wait, and the log says so. To run the hourly job (clean-up and
 alert retries) by hand, start `npx wrangler dev --test-scheduled` and open
 `http://localhost:8787/cdn-cgi/handler/scheduled`. Live setup is step 9 in
 `DEPLOY.md`.
