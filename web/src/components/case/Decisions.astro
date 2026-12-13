@@ -1,0 +1,40 @@
+---
+// 04 Options we weigh: the four-step method, the six principles, then four
+// decisions to try and three quicker ones on flip cards.
+import SectionHead from "../SectionHead.astro";
+import Decision from "./Decision.astro";
+import FlipCard from "./FlipCard.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{
+  intro: string;
+  method: string[];
+  principlesHeading: string;
+  principles: { title: string; text: string }[];
+  featuredDecisionIds: string[];
+  flipCardIds: string[];
+}>("decisions");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
+  <div class="cs-method" data-reveal>
+    <p class="cs-mini">{BPV.labels.methodLabel}</p>
+    <ol>
+      {s.method.map((m, i) => <li><span aria-hidden="true">{i + 1}</span>{m}</li>)}
+    </ol>
+  </div>
+  <div class="cs-principles" data-reveal>
+    <h3>{s.principlesHeading}</h3>
+    <ul>
+      {s.principles.map((p) => <li><b>{p.title}</b><span>{p.text}</span></li>)}
+    </ul>
+  </div>
+  <div class="cs-decs">
+    {s.featuredDecisionIds.map((id, i) => <Decision id={id} n={i + 1} total={s.featuredDecisionIds.length} />)}
+  </div>
+  <p class="cs-flips-label cs-mini">{BPV.labels.flipHeading}</p>
+  <div class="cs-flips">
+    {s.flipCardIds.map((id) => <FlipCard id={id} />)}
+  </div>
+</section>

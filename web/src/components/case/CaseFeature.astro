@@ -1,0 +1,91 @@
+---
+// The case study's place on the Examples page: its own section above the
+// illustrative examples, so real client work never reads as one of them.
+import SectionHead from "../SectionHead.astro";
+import CaseArt from "./CaseArt.astro";
+import { BPV } from "../../data/bill-proof-vault.ts";
+
+const { meta, labels } = BPV;
+const href = `/examples/${meta.slug}`;
+---
+
+<section class="section cs-feature" id="case-study" aria-labelledby="case-study-title">
+  <div class="cs-feature-grid">
+    <div>
+      <SectionHead id="case-study" eyebrow={labels.caseStudy} title={meta.title} body={meta.subtitle}>
+        <p class="cs-feature-note">{labels.examplesCard}</p>
+        <ul class="cs-tags" aria-label="Topics">
+          {meta.tags.map((t) => <li>{t}</li>)}
+        </ul>
+        <div class="hero-actions cs-feature-actions">
+          <a class="btn btn-primary" href={href}>{labels.readCaseStudy} <span class="arrow" aria-hidden="true">→</span></a>
+          <span class="cs-mini">{meta.readingTimeMinutes} {labels.readingTime}</span>
+        </div>
+      </SectionHead>
+    </div>
+    <a class="cs-feature-art" href={href} tabindex="-1" aria-hidden="true"><CaseArt /></a>
+  </div>
+</section>
+
+<style>
+  .cs-feature-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: center;
+  }
+  .cs-feature-note {
+    margin-top: 16px;
+    padding-left: 12px;
+    border-left: 3px solid var(--accent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .cs-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cs-tags li {
+    padding: 5px 11px;
+    border: 1px solid rgb(0 0 0 / 0.1);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.7);
+    font: 500 0.74rem/1.3 var(--font-mono);
+  }
+  .cs-feature-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 26px;
+  }
+  .cs-mini {
+    font: 500 0.72rem/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cs-feature-art {
+    display: block;
+    transition: transform 0.45s var(--ease-out);
+  }
+  .cs-feature-art:hover {
+    transform: translateY(-6px);
+  }
+  .cs-feature-art :global(.cs-art) {
+    width: 100%;
+    height: auto;
+  }
+  @media (max-width: 860px) {
+    .cs-feature-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cs-feature-art {
+      max-width: 360px;
+    }
+  }
+</style>

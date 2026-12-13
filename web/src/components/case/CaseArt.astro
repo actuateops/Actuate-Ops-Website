@@ -1,0 +1,47 @@
+---
+// The header illustration: a loose pile of bills on the left, a dashed
+// path, and the machine they become on the right. Flat line art with small
+// touches of the accent. Decorative only.
+---
+
+<svg class="cs-art" viewBox="0 0 520 380" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="cs-art-grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M12 0H0V12" fill="none" stroke="rgb(0 0 0 / .06)" />
+    </pattern>
+  </defs>
+  <!-- A pile of bills -->
+  <g class="cs-art-bills" fill="#fff" stroke="#121212" stroke-width="1.8" stroke-linejoin="round">
+    <g transform="rotate(-14 90 230)"><rect x="40" y="170" width="96" height="124" rx="6" /><path d="M56 196h64M56 212h64M56 228h40" fill="none" /></g>
+    <g transform="rotate(9 110 210)"><rect x="66" y="146" width="96" height="124" rx="6" /><path d="M82 172h64M82 188h64M82 204h44" fill="none" /></g>
+    <g transform="rotate(-4 100 180)">
+      <rect x="52" y="112" width="96" height="124" rx="6" />
+      <path d="M68 138h64M68 154h64M68 170h50M68 204h30" fill="none" />
+      <rect x="104" y="198" width="28" height="12" rx="2" fill="#ff5b1f" stroke="none" />
+    </g>
+  </g>
+  <!-- The path from the pile to the plan -->
+  <path class="cs-art-flow" d="M168 190 C 220 190, 220 110, 262 110" fill="none" stroke="#ff5b1f" stroke-width="2.2" stroke-dasharray="6 8" stroke-linecap="round" />
+  <!-- The machine, as a blueprint -->
+  <rect x="262" y="40" width="236" height="300" rx="20" fill="url(#cs-art-grid)" stroke="#121212" stroke-width="1.8" />
+  <g fill="#fff" stroke="#121212" stroke-width="1.6">
+    <rect x="282" y="66" width="196" height="34" rx="9" />
+    <rect x="282" y="114" width="56" height="64" rx="9" />
+    <rect x="352" y="114" width="56" height="64" rx="9" />
+    <rect x="422" y="114" width="56" height="64" rx="9" fill="#fff1e9" stroke="#ff5b1f" stroke-width="2.4" />
+    <rect x="282" y="230" width="92" height="86" rx="10" />
+    <rect x="386" y="230" width="92" height="86" rx="10" />
+  </g>
+  <g fill="none" stroke="#9a9a95" stroke-width="1.6" stroke-dasharray="2 6" stroke-linecap="round">
+    <path d="M338 146h14M408 146h14M310 178v52M450 178v52" />
+  </g>
+  <path d="M296 278c0-6 10-10 22-10s22 4 22 10v18c0 6-10 10-22 10s-22-4-22-10z M296 278c0 6 10 10 22 10s22-4 22-10" fill="none" stroke="#3a3a38" stroke-width="1.5" transform="translate(10 -12)" />
+  <path d="M422 262h24v26h-24zM427 262v-6a7 7 0 0 1 14 0v6" fill="none" stroke="#3a3a38" stroke-width="1.5" transform="translate(-2 -6)" />
+  <g class="cs-art-gear" transform="translate(490 52)">
+    <g>
+      <circle r="9" fill="#fff" stroke="#121212" stroke-width="1.6" />
+      <circle r="3" fill="#ff5b1f" />
+      <path d="M0-13v4M0 9v4M-13 0h4M9 0h4M-9.2-9.2l2.8 2.8M6.4 6.4l2.8 2.8M-9.2 9.2l2.8-2.8M6.4-6.4l2.8-2.8" stroke="#121212" stroke-width="2" stroke-linecap="round" />
+    </g>
+  </g>
+</svg>

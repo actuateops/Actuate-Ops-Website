@@ -22,7 +22,7 @@ Where these rules and the existing actuateops.com conventions differ (button nam
 
 ## Wording
 - The page speaks as Actuate Ops: "we", "our", "us", never "I" or "my".
-- Use the text in the case study content file as written. Don't invent or expand copy; propose any new UI text (button labels, tags) before adding it.
+- All page text lives in `web/src/data/bill-proof-vault.json` (the single source; change text there). Use it as written. Don't invent or expand copy; propose any new UI text (button labels, tags) before adding it.
 
 ## Build
 - Astro components plus plain TypeScript. No new UI framework or runtime dependency without approval.

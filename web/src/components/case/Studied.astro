@@ -1,0 +1,39 @@
+---
+// 03 What we studied: four numbers (they count up once as they come into
+// view; final values are in the page from the start) and where the client's
+// documents disagreed.
+import SectionHead from "../SectionHead.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{
+  stats: { value: number; label: string }[];
+  findingsHeading: string;
+  findingsIntro: string;
+  findings: { found: string; suggested: string }[];
+}>("studied");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} />
+  <ul class="cs-stats" data-reveal>
+    {s.stats.map((x) => (
+      <li>
+        <b data-count={x.value}>{x.value}</b>
+        <span>{x.label}</span>
+      </li>
+    ))}
+  </ul>
+  <div class="cs-findings" data-reveal>
+    <h3>{s.findingsHeading}</h3>
+    <p class="cs-lead">{s.findingsIntro}</p>
+    <ol>
+      {s.findings.map((f) => (
+        <li>
+          <p class="cs-found"><span class="cs-mini">{BPV.labels.found}</span>{f.found}</p>
+          <span class="cs-arrow" aria-hidden="true">→</span>
+          <p class="cs-suggested"><span class="cs-mini">{BPV.labels.suggested}</span>{f.suggested}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

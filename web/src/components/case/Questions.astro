@@ -1,0 +1,29 @@
+---
+// 02 What we asked first: six question cards. Each one opens to show why it
+// matters. Without JavaScript every answer is already showing; the script
+// closes them and turns each question into a toggle.
+import SectionHead from "../SectionHead.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{ intro: string; items: { question: string; whyItMatters: string }[] }>("questions");
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
+  <ol class="cs-questions" data-cs-questions>
+    {s.items.map((q, i) => (
+      <li class="cs-q" data-reveal style={`--i:${i}`}>
+        <button type="button" class="cs-q-btn" aria-expanded="true" aria-controls={`q-why-${i}`}>
+          <span class="cs-q-n" aria-hidden="true">{pad(i + 1)}</span>
+          <span class="cs-q-text">{q.question}</span>
+          <span class="cs-q-plus" aria-hidden="true"></span>
+        </button>
+        <div class="cs-q-why" id={`q-why-${i}`}>
+          <b>{BPV.labels.whyItMatters}</b>
+          <p>{q.whyItMatters}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>

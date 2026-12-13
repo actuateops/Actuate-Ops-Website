@@ -1,0 +1,36 @@
+---
+// A quicker decision as a card that flips: the question on the front, our
+// choice, why and what else we weighed on the back. The script turns it into
+// a flip (click, tap, Enter or Space; a fade under reduced motion). Without
+// JavaScript both sides show, one under the other.
+import { BPV, type FlipCard } from "../../data/bill-proof-vault.ts";
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const f: FlipCard = BPV.flipCards[id]!;
+const L = BPV.labels;
+---
+
+<article class="cs-flip" id={`decision-${id}`} data-flip aria-labelledby={`decision-${id}-title`} data-reveal>
+  <div class="cs-flip-inner">
+    <div class="cs-flip-face cs-flip-front" data-face="front">
+      <span class="cs-flip-icon" aria-hidden="true">↻</span>
+      <h3 id={`decision-${id}-title`}>{f.title}</h3>
+      <p class="cs-flip-q">{f.question}</p>
+      <button type="button" class="btn btn-small cs-flip-btn" aria-expanded="false" aria-controls={`flip-${id}-back`} hidden>
+        {L.flipOpen} <span aria-hidden="true">↻</span>
+      </button>
+    </div>
+    <div class="cs-flip-face cs-flip-back" id={`flip-${id}-back`} data-face="back">
+      <p class="cs-choice-name"><span class="ours">{L.ourChoice}</span></p>
+      <p class="cs-flip-choice">{f.choice}</p>
+      <p class="cs-flip-why">{f.why}</p>
+      <p class="cs-also"><b>{L.alsoConsidered}</b> {f.alsoConsidered.join(", ")}</p>
+      <button type="button" class="btn btn-small cs-flip-btn" aria-controls={`flip-${id}-back`} hidden>
+        <span aria-hidden="true">↺</span> {L.flipBack}
+      </button>
+    </div>
+  </div>
+</article>

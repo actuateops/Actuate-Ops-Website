@@ -47,10 +47,10 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "examples",
     label: "Examples",
-    sub: "Worked examples, start to finish",
+    sub: "A real case study and worked examples",
     path: "/examples",
     title: "Examples.",
-    lede: "Each example follows one workflow from start to finish: where AI belongs in it, how it was tested, and what it's worth. They're illustrative, not client work.",
+    lede: "First, a real case study: how we took an accounting firm's idea to a costed, buildable plan. Then worked examples, each following one workflow from start to finish: where AI belongs, how it was tested and what it's worth. The worked examples are illustrative, not client work.",
   },
   {
     key: "about",

@@ -1,0 +1,55 @@
+---
+// The top of the case study: where you are (Home / Examples / Case study),
+// the title, what we did, and the bar of its eight sections (the same bar as
+// the chapter pages, driven by scripts/wayfinding.ts).
+import { HOME, chapter, type SectionLink } from "../../data/chapters.ts";
+import { BPV } from "../../data/bill-proof-vault.ts";
+import CaseArt from "./CaseArt.astro";
+
+interface Props {
+  sections: SectionLink[];
+}
+const { sections } = Astro.props;
+const { meta, labels } = BPV;
+const examples = chapter("examples");
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<header class="phead cs-head" data-wa-hide>
+  <div class="cs-head-copy">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href={HOME.path}>{HOME.label}</a></li>
+        <li><a href={examples.path}>{examples.label}</a></li>
+        <li><span aria-current="page">{labels.caseStudy}</span></li>
+      </ol>
+    </nav>
+    <p class="phead-kicker">
+      <span class="sample-tag cs-tag">{labels.caseStudy}</span>
+      <span>{meta.readingTimeMinutes} {labels.readingTime} · {sections.length} {labels.sections}</span>
+    </p>
+    <h1>{meta.title}</h1>
+    <p class="phead-lede">{meta.subtitle}</p>
+    <dl class="cs-role">
+      <div><dt>{meta.role}</dt><dd>{meta.roleDetail}</dd></div>
+    </dl>
+    <ul class="cs-tags" aria-label="Topics">
+      {meta.tags.map((t) => <li>{t}</li>)}
+    </ul>
+  </div>
+  <CaseArt />
+</header>
+
+<nav class="lnav" aria-label="On this page" data-wf>
+  <ol>
+    {sections.map((s, i) => (
+      <li>
+        <a href={`#${s.id}`} data-wf-link={s.id}>
+          <span class="lnav-n" aria-hidden="true">{pad(i + 1)}</span>
+          <span>{s.label}</span>
+          <i class="lnav-fill" aria-hidden="true"></i>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>

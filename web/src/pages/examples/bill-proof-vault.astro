@@ -1,0 +1,37 @@
+---
+// Case study: from a folder of bills to a product you can build. Real client
+// work told without the client's name, amounts or project status (rules in
+// .kiro/steering/case-study-rules.md). All text is in
+// data/bill-proof-vault.json. Eight sections, each in a room of its own,
+// with the section bar from the chapter pages.
+import "../../styles/case-study.css";
+import Base from "../../layouts/Base.astro";
+import Room from "../../components/shell/Room.astro";
+import NextChapter from "../../components/shell/NextChapter.astro";
+import CaseHead from "../../components/case/CaseHead.astro";
+import Idea from "../../components/case/Idea.astro";
+import Questions from "../../components/case/Questions.astro";
+import Studied from "../../components/case/Studied.astro";
+import Decisions from "../../components/case/Decisions.astro";
+import Plan from "../../components/case/Plan.astro";
+import Costs from "../../components/case/Costs.astro";
+import Build from "../../components/case/Build.astro";
+import WorkWithUs from "../../components/case/WorkWithUs.astro";
+import { roomProps } from "../../data/chapters.ts";
+import { BPV } from "../../data/bill-proof-vault.ts";
+
+const sections = BPV.sections.map((s) => ({ id: s.id, label: s.eyebrow }));
+const parts = [Idea, Questions, Studied, Decisions, Plan, Costs, Build, WorkWithUs];
+---
+
+<Base current="examples" title={BPV.meta.title} description={BPV.meta.subtitle}>
+  <CaseHead sections={sections} />
+  {parts.map((Part, i) => (
+    <Room {...roomProps(sections, i)}><Part /></Room>
+  ))}
+  <NextChapter after="examples" />
+</Base>
+
+<script>
+  import "../../scripts/case-study.ts";
+</script>

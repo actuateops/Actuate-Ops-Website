@@ -1,0 +1,24 @@
+---
+// 08 Work with us: what you get, and the site's one main action, "Talk to
+// us" (the existing form at /talk), with WhatsApp as the second way in.
+import SectionHead from "../SectionHead.astro";
+import WhatsAppLink from "../WhatsAppLink.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{ deliverables: string[]; cta: { label: string; href: string } }>("work-with-us");
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section class="section cs-sec cs-cta" id={s.id} aria-labelledby={`${s.id}-title`} data-wa-hide>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} />
+  <ol class="cs-deliverables">
+    {s.deliverables.map((d, i) => (
+      <li data-reveal style={`--i:${i}`}><span aria-hidden="true">{pad(i + 1)}</span>{d}</li>
+    ))}
+  </ol>
+  <div class="hero-actions cs-cta-actions">
+    <a class="btn btn-primary" href={s.cta.href}>{s.cta.label} <span class="arrow" aria-hidden="true">→</span></a>
+    <WhatsAppLink class="btn" />
+    <a class="btn btn-quiet" href="/examples">{BPV.labels.backToExamples}</a>
+  </div>
+</section>

@@ -1,0 +1,58 @@
+---
+// One featured decision: the question, the options as cards, and what we
+// chose. With JavaScript (scripts/case-study.ts) the options become a
+// pick-one group: picking one shows where it works, then its trade-off, and
+// "See what we chose" appears. Every option gets a fair framing: no scores,
+// no right or wrong. Without JavaScript every option shows its text and the
+// choice sits in a plain <details>.
+import { BPV, type Decision } from "../../data/bill-proof-vault.ts";
+
+interface Props {
+  id: string;
+  n: number;
+  total: number;
+}
+const { id, n, total } = Astro.props;
+const d: Decision = BPV.decisions[id]!;
+const L = BPV.labels;
+const chosen = d.options.find((o) => o.id === d.choiceId)!;
+const pad = (x: number) => String(x).padStart(2, "0");
+---
+
+<article class="cs-dec" id={`decision-${id}`} data-dec data-choice={d.choiceId} aria-labelledby={`decision-${id}-title`} data-reveal>
+  <header class="cs-dec-head">
+    <p class="cs-dec-n" aria-hidden="true">{pad(n)} / {pad(total)}</p>
+    <h3 id={`decision-${id}-title`}>{d.title}</h3>
+    <p class="cs-dec-q">{d.question}</p>
+  </header>
+  <p class="cs-dec-prompt" data-dec-prompt hidden>{L.pickPrompt}</p>
+  <div class:list={["cs-opts", `cs-opts-${d.options.length}`]} role="group" aria-label={d.title}>
+    {d.options.map((o) => (
+      <div class="cs-opt" data-opt={o.id}>
+        <button type="button" class="cs-opt-btn" aria-pressed="false" aria-controls={`decision-${id}-panel`}>
+          <span class="cs-opt-name">{o.name}</span>
+          <span class="cs-opt-mark ours" data-mark hidden>{L.ourChoice}</span>
+        </button>
+        <dl class="cs-opt-detail">
+          <div class="cs-where"><dt>{L.whereItWorks}</dt><dd>{o.whereItWorks}</dd></div>
+          <div class="cs-trade"><dt>{L.tradeOff}</dt><dd>{o.tradeOff}</dd></div>
+        </dl>
+      </div>
+    ))}
+  </div>
+  <div class="cs-dec-panel" id={`decision-${id}-panel`} aria-live="polite" data-dec-panel hidden></div>
+  <details class="cs-choice" data-dec-choice>
+    <summary><span>{L.seeChoice}</span><i aria-hidden="true"></i></summary>
+    <div class="cs-choice-body">
+      <p class="cs-choice-name"><span class="ours">{L.ourChoice}</span><b>{chosen.name}</b></p>
+      <ul class="cs-why">
+        {d.why.map((w) => <li>{w}</li>)}
+      </ul>
+      <aside class="cs-differently" aria-label={L.chooseDifferently}>
+        <b>{L.chooseDifferently}</b>
+        <p>{d.chooseDifferently}</p>
+      </aside>
+      {d.note && <p class="cs-note">{d.note}</p>}
+    </div>
+  </details>
+</article>

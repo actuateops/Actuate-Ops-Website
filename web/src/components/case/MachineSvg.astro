@@ -1,0 +1,119 @@
+---
+// The machine drawing, in one layout (lib/machine-layout.ts). Every part and
+// section label is a link to its description below the drawing, so it works
+// without JavaScript; the script turns them into buttons that open the part.
+import { BPV } from "../../data/bill-proof-vault.ts";
+import { ICONS, LAYOUTS, wrapWords } from "../../lib/machine-layout.ts";
+
+interface Props {
+  layout: "wide" | "tall";
+}
+const { layout } = Astro.props;
+const L = LAYOUTS[layout];
+const M = BPV.machine;
+const [W, H] = L.view;
+const grid = `mach-grid-${layout}`;
+const sweep = `mach-sweep-${layout}`;
+
+const tags = [
+  { id: "region", x: L.zones.region[0] + 18, y: L.zones.region[1] + 26, gear: false },
+  { id: "backend", x: L.zones.backend[0] + 14, y: L.zones.backend[1] + 22, gear: true },
+  { id: "data", x: L.zones.data[0] + 14, y: L.zones.data[1] + 24, gear: false },
+  { id: "devices", x: L.labels.devices[0], y: L.labels.devices[1], gear: false },
+].map((t) => {
+  const label = M.zones[t.id]!.name.toUpperCase();
+  return { ...t, label, w: label.length * 7.6 + (t.gear ? 44 : 24) };
+});
+const parts = Object.entries(L.parts).map(([id, [x, y, w, h]]) => {
+  const p = M.parts[id]!;
+  return {
+    id,
+    p,
+    x,
+    y,
+    w,
+    h,
+    short: h < 90,
+    lines: wrapWords(p.name, Math.max(8, Math.floor((w - 32) / 9.4))),
+    caption: L.captions && w > 180,
+    inner: ["backend"].includes(p.zone),
+    outside: p.zone === "outside",
+  };
+});
+const gearTeeth = [0, 45, 90, 135, 180, 225, 270, 315];
+---
+
+<svg class={`mach-svg mach-svg-${layout}`} viewBox={`0 0 ${W} ${H}`} data-machine-svg={layout} data-view={`0 0 ${W} ${H}`} role="group" aria-label={`${BPV.sections.find((s) => s.id === "plan")!.heading}. Each part opens its description.`}>
+  <defs>
+    <pattern id={grid} width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M10 0H0V10" fill="none" stroke="rgb(0 0 0 / .05)" />
+    </pattern>
+    <linearGradient id={sweep} x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0" stop-color="#ff5b1f" stop-opacity="0" />
+      <stop offset=".5" stop-color="#ff5b1f" stop-opacity=".16" />
+      <stop offset="1" stop-color="#ff5b1f" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  {Object.entries(L.zones).map(([id, [x, y, w, h]]) => (
+    <rect class={id === "region" ? "mz-region" : "mz-group"} data-zone-box={id} x={x} y={y} width={w} height={h} rx={id === "region" ? 26 : 18} fill={id === "region" ? `url(#${grid})` : undefined} />
+  ))}
+
+  {M.pipes.map((id) => (
+    <g class="pipe" data-pipe={id}>
+      <path class="bed" d={L.pipes[id]} />
+      <path class="oil" d={L.pipes[id]} data-pipe-path={id} />
+    </g>
+  ))}
+
+  {tags.map((t) => (
+    <a class="mtag" href={`#part-${t.id}`} data-part={t.id} data-kind="zone" data-parent={M.zones[t.id]!.parent ?? ""} aria-label={M.zones[t.id]!.name}>
+      <rect x={t.x} y={t.y - 15} width={t.w} height="26" rx="13" />
+      {t.gear && (
+        <g transform={`translate(${t.x + 18} ${t.y - 2})`}>
+          <g class="mgear">
+            <circle r="5" fill="none" />
+            {gearTeeth.map((a) => <line x1="0" y1="-6" x2="0" y2="-8.5" transform={`rotate(${a})`} />)}
+          </g>
+        </g>
+      )}
+      <text x={t.x + (t.gear ? 32 : 12)} y={t.y + 2}>{t.label}</text>
+    </a>
+  ))}
+  <text class="mzone-label" x={L.labels.outside[0]} y={L.labels.outside[1]}>{M.zones.outside!.name.toUpperCase()}</text>
+
+  {parts.map((q) => (
+    <a class:list={["mpart-node", { inner: q.inner, outside: q.outside }]} href={`#part-${q.id}`} data-part={q.id} data-kind="part" data-zone={q.p.zone} aria-label={q.p.name}>
+      <g class="lift">
+        <rect class="box" x={q.x} y={q.y} width={q.w} height={q.h} rx="14" />
+        <rect class="scan" x={q.x + 2} y={q.y + 2} width={q.w - 4} height={q.h - 4} rx="12" fill={`url(#${sweep})`} />
+        {q.w >= 150 && (
+          <g class="open">
+            <rect x={q.x + q.w - 74} y={q.y + 12} width="62" height="24" rx="12" />
+            <text x={q.x + q.w - 43} y={q.y + 28} text-anchor="middle">{String(M.open).toUpperCase()} ↗</text>
+          </g>
+        )}
+        <path class="ico" d={ICONS[q.id]} transform={`translate(${q.x + 16} ${q.y + 16})`} />
+        {q.short ? (
+          <>
+            <text class="name" x={q.x + 52} y={q.y + 34}>{q.p.name}</text>
+            {L.captions && <text class="cap" x={q.x + 52} y={q.y + 54}>{q.p.caption}</text>}
+          </>
+        ) : (
+          <>
+            {q.lines.map((l, i) => <text class="name" x={q.x + 16} y={q.y + 66 + i * 21}>{l}</text>)}
+            {q.caption && <text class="cap" x={q.x + 16} y={q.y + q.h - 16}>{q.p.caption}</text>}
+          </>
+        )}
+      </g>
+    </a>
+  ))}
+
+  <g class="mtoken" data-token opacity="0" aria-hidden="true">
+    <g transform="translate(-13 -16)">
+      <rect width="26" height="32" rx="3" fill="#fff" stroke="#121212" stroke-width="1.8" />
+      <path d="M6 9h14M6 14h14M6 19h9" stroke="#121212" stroke-width="1.6" />
+      <rect x="6" y="23" width="8" height="4" fill="#ff5b1f" />
+    </g>
+  </g>
+</svg>

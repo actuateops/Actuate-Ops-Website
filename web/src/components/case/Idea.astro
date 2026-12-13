@@ -1,0 +1,17 @@
+---
+// 01 The idea: what the accounting firm wanted, and our part in it.
+import SectionHead from "../SectionHead.astro";
+import { section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{ body: string[]; roleLine: string }>("idea");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} />
+  <div class="cs-idea" data-reveal>
+    <div class="cs-prose">
+      {s.body.map((p) => <p>{p}</p>)}
+    </div>
+    <p class="cs-roleline">{s.roleLine}</p>
+  </div>
+</section>

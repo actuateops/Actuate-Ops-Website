@@ -13,6 +13,7 @@ export const GET: APIRoute = async ({ site }) => {
     ...CHAPTERS.map((c) => c.path),
     ...INDUSTRIES.map((i) => `/for/${i.slug}`),
     "/privacy",
+    "/examples/bill-proof-vault",
     ...real.map((e) => `/examples/${e.id}`),
   ];
   const urls = paths.map((p) => `  <url><loc>${new URL(p, site).href}</loc></url>`).join("\n");

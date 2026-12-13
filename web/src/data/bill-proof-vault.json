@@ -2,17 +2,16 @@
   "meta": {
     "slug": "bill-proof-vault",
     "title": "From a folder of bills to a product you can build",
-    "subtitle": "How I turned an accounting firm's idea into a costed, buildable product plan",
+    "subtitle": "How we turned an accounting firm's idea into a costed, buildable product plan",
     "role": "Product and technology partner",
     "roleDetail": "Requirements, product decisions, architecture, cost model and delivery plan",
     "tags": [
       "Product strategy",
       "UX",
       "System architecture",
-      "Cost modeling"
+      "Cost modelling"
     ],
-    "readingTimeMinutes": 8,
-    "voice": "First person singular (I). Switch to 'we' only if the site speaks as a studio."
+    "readingTimeMinutes": 8
   },
   "sections": [
     {
@@ -23,16 +22,16 @@
       "body": [
         "Small businesses lose time and money to paper: bills get misplaced, typed in twice, and questioned months later with no proof to show.",
         "The firm wanted one place where a business could capture a bill on the phone, have it checked, keep it safe as evidence, and send it to the accounting software without re-typing.",
-        "They brought four documents describing the idea. My job was to turn them into a product that could be built, run and paid for."
+        "They brought four documents describing the idea. Our job was to turn them into a product that could be built, run and paid for."
       ],
-      "roleLine": "My role: product and technology partner, from the first question to a costed plan."
+      "roleLine": "Our role: product and technology partner, from the first question to a costed plan."
     },
     {
       "id": "questions",
       "number": 2,
-      "eyebrow": "What I asked first",
+      "eyebrow": "What we asked first",
       "heading": "Questions before solutions",
-      "intro": "Before choosing any technology, I asked the questions that change what gets built. Each answer removed a whole branch of work.",
+      "intro": "Before choosing any technology, we asked the questions that change what gets built. Each answer removed a whole branch of work.",
       "items": [
         {
           "question": "Who opens the account: the accounting firm, the business, or both?",
@@ -48,7 +47,7 @@
         },
         {
           "question": "Who owns the data if a business changes its accountant?",
-          "whyItMatters": "It decides how data is organized and whether the product earns loyalty or forces it."
+          "whyItMatters": "It decides how data is organised and whether the product earns loyalty or forces it."
         },
         {
           "question": "How strong is the 'never deleted' promise, and for how long?",
@@ -63,7 +62,7 @@
     {
       "id": "studied",
       "number": 3,
-      "eyebrow": "What I studied",
+      "eyebrow": "What we studied",
       "heading": "The homework behind every decision",
       "stats": [
         {
@@ -103,9 +102,9 @@
     {
       "id": "decisions",
       "number": 4,
-      "eyebrow": "Options I weigh",
+      "eyebrow": "Options we weigh",
       "heading": "Try the decisions yourself",
-      "intro": "Every decision went through the same four steps: the question, two to four real options, the trade-offs, then a choice with reasons. Pick an option to see where it works, then see what I chose.",
+      "intro": "Every decision went through the same four steps: the question, two to four real options, the trade-offs, then a choice with reasons. Pick an option to see where it works, then see what we chose.",
       "method": [
         "Question",
         "Options",
@@ -155,8 +154,8 @@
       "id": "plan",
       "number": 5,
       "eyebrow": "The plan you get",
-      "heading": "Follow one bill through the system",
-      "intro": "Instead of a wall of boxes, here is the architecture as one bill travels through it. Each stop links back to the decision behind it.",
+      "heading": "Open up the machine",
+      "intro": "Instead of a wall of boxes, here is the product as a machine you can open. Click any part to see what it does, how it works and where it fits. Then run one bill through it and watch each part do its job.",
       "journeyId": "billJourney",
       "documentsHeading": "What gets produced before any code",
       "documentsIntro": "Coding starts only after these are agreed. Changes are cheapest on paper.",
@@ -167,7 +166,7 @@
       "number": 6,
       "eyebrow": "What it costs",
       "heading": "Every cost on the table, before it surprises you",
-      "intro": "I list every kind of cost up front, including the ones that are easy to forget, and show how costs behave as the product grows. Amounts depend on each project, so none are shown here.",
+      "intro": "We list every kind of cost up front, including the ones that are easy to forget, and show how costs behave as the product grows. Amounts depend on each project, so none are shown here.",
       "costMapId": "costMap",
       "curveId": "costCurve"
     },
@@ -193,13 +192,13 @@
           "text": "Automated tests on every change, an expert code review before the pilot, and an independent security test before launch."
         }
       ],
-      "dateLine": "I measure the real build pace on the core flow before promising a date."
+      "dateLine": "We measure the real build pace on the core flow before promising a date."
     },
     {
-      "id": "work-with-me",
+      "id": "work-with-us",
       "number": 8,
-      "eyebrow": "Work with me",
-      "heading": "Bring me your idea, and leave with a plan you can trust",
+      "eyebrow": "Work with us",
+      "heading": "Bring us your idea, and leave with a plan you can trust",
       "deliverables": [
         "The questions that shape the product, answered together",
         "A decision record: every option, trade-off and reason",
@@ -208,8 +207,8 @@
         "A build plan with review gates and clear deliverables"
       ],
       "cta": {
-        "label": "Start a conversation",
-        "target": "Use the site's existing contact or application form. Do not create a new form."
+        "label": "Talk to us",
+        "href": "/talk"
       }
     }
   ],
@@ -249,7 +248,7 @@
         "AI is used only where it earns its cost",
         "Rules check totals, tax IDs and duplicates on every bill, whichever reader ran"
       ],
-      "chooseDifferently": "If nearly every document arrived as a digital PDF, phone reading plus rules would be enough, and I would drop AI entirely.",
+      "chooseDifferently": "If nearly every document arrived as a digital PDF, phone reading plus rules would be enough, and we would drop AI entirely.",
       "note": "The exact AI model is picked only after a side-by-side test on real bills."
     },
     "proof": {
@@ -281,7 +280,7 @@
         "Rare legal removals are possible, and always leave a trail",
         "The original photo is archived next to a small copy for viewing, so the strongest evidence is never lost"
       ],
-      "chooseDifferently": "If legal advice confirmed that no erasure request could ever apply, I would switch to a strict lock. The design can tighten later, but never loosen.",
+      "chooseDifferently": "If legal advice confirmed that no erasure request could ever apply, we would switch to a strict lock. The design can tighten later, but never loosen.",
       "note": ""
     },
     "apps": {
@@ -319,7 +318,7 @@
         "Shared definitions (a bill, a role) are written once and used everywhere",
         "A large pool of developers if the team grows"
       ],
-      "chooseDifferently": "If the app depended on heavy on-device processing or rich graphics, I would invest in separate native apps.",
+      "chooseDifferently": "If the app depended on heavy on-device processing or rich graphics, we would invest in separate native apps.",
       "note": ""
     },
     "separation": {
@@ -351,7 +350,7 @@
         "A second layer of safety: even a bug in the code can't leak another business's data",
         "Accountants still get one view across all their clients"
       ],
-      "chooseDifferently": "If a large customer needed physical separation written into a contract, I would offer a dedicated database as a premium option.",
+      "chooseDifferently": "If a large customer needed physical separation written into a contract, we would offer a dedicated database as a premium option.",
       "note": ""
     }
   },
@@ -485,7 +484,7 @@
     {
       "title": "Visual design",
       "items": [
-        "Colors and typography",
+        "Colours and typography",
         "Design system and UI kit",
         "Clickable prototype, tested with users"
       ]
@@ -758,5 +757,287 @@
   "stagePhaseLabels": {
     "before-code": "Before any code",
     "build": "Building, testing and running"
+  },
+  "labels": {
+    "caseStudy": "Case study",
+    "found": "Found",
+    "suggested": "Suggested",
+    "methodLabel": "Every decision, four steps",
+    "flipHeading": "Three more calls, in brief. Tap a card to flip it.",
+    "readingTime": "min read",
+    "sections": "sections",
+    "pickPrompt": "Pick an option to see where it works.",
+    "whereItWorks": "Where it works",
+    "tradeOff": "The trade-off",
+    "seeChoice": "See what we chose",
+    "ourChoice": "Our choice",
+    "chooseDifferently": "When we'd choose differently",
+    "alsoConsidered": "Also considered",
+    "flipOpen": "See our choice",
+    "flipBack": "Back to the question",
+    "whyItMatters": "Why it matters",
+    "filterLabel": "Show",
+    "filterAll": "All",
+    "seeDecision": "See the decision",
+    "curveTable": "All values as a table",
+    "curveOutOf": "of 100",
+    "curveBusinesses": "businesses",
+    "readCaseStudy": "Read the case study",
+    "examplesCard": "Real client work. The client isn't named, and no prices are shown.",
+    "backToExamples": "All examples"
+  },
+  "machine": {
+    "modes": {
+      "explore": "Explore the parts",
+      "bill": "Follow one bill"
+    },
+    "hints": {
+      "explore": "Click any part to open it. The machine zooms in and the orange pipes show what it's connected to. Click the part again, or “Show the whole machine”, to zoom back out.",
+      "bill": "Use Next and Back, or pick a stop by number. The bill moves through the parts that handle it."
+    },
+    "start": {
+      "kicker": "Start anywhere",
+      "title": "Pick a part of the machine",
+      "text": "Each part shows what it does, how it works, where it fits, why we built it that way and what it costs to run."
+    },
+    "legend": {
+      "part": "A part",
+      "outside": "Outside our system",
+      "selected": "Selected",
+      "flow": "What flows between parts"
+    },
+    "wholeMachine": "The whole machine",
+    "zoomOut": "Show the whole machine",
+    "open": "Open",
+    "clickToOpen": "Click to open",
+    "clickToClose": "Click to close",
+    "partsInside": "parts inside",
+    "connectedTo": "Connected to",
+    "play": "Play the whole journey",
+    "pause": "Pause",
+    "back": "Back",
+    "next": "Next",
+    "stop": "Stop",
+    "of": "of",
+    "headings": {
+      "how": "How it works",
+      "inside": "Inside it",
+      "connected": "Connected to",
+      "why": "Why it's built this way",
+      "costs": "Costs to plan for",
+      "journey": "On the bill's journey",
+      "partsAtWork": "Parts at work",
+      "decisionsBehind": "Decisions behind this stop",
+      "where": "Where it sits",
+      "allParts": "The parts, one by one",
+      "allStops": "One bill, stop by stop"
+    },
+    "zones": {
+      "devices": {
+        "name": "Where people work",
+        "parent": null,
+        "does": "The three places people touch the product: a phone, a browser and the office computer.",
+        "how": [],
+        "decisionIds": ["dashboard"],
+        "costs": []
+      },
+      "region": {
+        "name": "In-country cloud region",
+        "parent": null,
+        "does": "Everything we run lives here, with one cloud provider, inside the country.",
+        "how": [
+          "Data is stored and processed in a local cloud region.",
+          "The back end runs only when called, so it costs close to nothing while idle.",
+          "Heavy work such as reading and exports runs in a background queue."
+        ],
+        "decisionIds": ["cloud"],
+        "costs": ["Test cloud setup", "Security firewall and monitoring", "Cloud support plan"]
+      },
+      "backend": {
+        "name": "Back end",
+        "parent": "region",
+        "does": "The engine. It lets people in, takes in each bill, reads and checks it, and hands the results to storage.",
+        "how": [
+          "It runs only when called, so it costs close to nothing while idle.",
+          "Heavy work such as reading and exports runs in a background queue.",
+          "Shared definitions, such as a bill or a role, are written once and used everywhere."
+        ],
+        "decisionIds": ["apps", "cloud"],
+        "costs": ["Servers, data transfer and sign-in"]
+      },
+      "data": {
+        "name": "Where data is kept",
+        "parent": "region",
+        "does": "Two stores that work as a pair: one for every bill's details, one for the original photos.",
+        "how": [
+          "The details go to the database, tagged to their business.",
+          "The original photo is archived next to a small copy for viewing, so the strongest evidence is never lost."
+        ],
+        "decisionIds": ["separation", "proof"],
+        "costs": []
+      },
+      "outside": {
+        "name": "Outside our system",
+        "parent": null,
+        "does": "",
+        "how": [],
+        "decisionIds": [],
+        "costs": []
+      }
+    },
+    "parts": {
+      "phone": {
+        "name": "Phone app",
+        "caption": "Android and iPhone",
+        "zone": "devices",
+        "does": "Staff photograph bills where they happen.",
+        "how": [
+          "Sign in once with a phone code by WhatsApp or SMS, then fingerprint or face.",
+          "Photograph the bill. On free plans, the details are read right on the phone.",
+          "The full-quality original goes to the back end."
+        ],
+        "decisionIds": ["apps", "signin", "reading"],
+        "costs": ["Test phones", "App store accounts", "App store developer account"]
+      },
+      "dashboard": {
+        "name": "Web dashboard",
+        "caption": "In the browser",
+        "zone": "devices",
+        "does": "The owner, the in-house accountant and the accounting firm review and approve bills on a big screen.",
+        "how": [
+          "Open it in a browser. Nothing to install on office computers.",
+          "Sign in with a second step, for everyone.",
+          "Review, approve and export. Accountants see all their clients in one view."
+        ],
+        "decisionIds": ["dashboard", "signin", "separation"],
+        "costs": ["Domain name"]
+      },
+      "connector": {
+        "name": "Office connector",
+        "caption": "On the office computer",
+        "zone": "devices",
+        "does": "A small program on the office computer that sends approved entries to the accounting software.",
+        "how": [
+          "It picks up entries once they are approved.",
+          "It passes them to the accounting software the business already uses.",
+          "Nobody types a bill in twice."
+        ],
+        "decisionIds": [],
+        "costs": ["Code-signing certificate for the desktop connector"]
+      },
+      "accounting": {
+        "name": "Accounting software",
+        "caption": "Already in use",
+        "zone": "outside",
+        "does": "The software the business already uses. We send it entries; we don't replace it.",
+        "how": [],
+        "why": {
+          "label": "Why we connect to it instead of replacing it",
+          "text": "A full accounting product is many times the effort and competes with tools clients already use."
+        },
+        "decisionIds": [],
+        "costs": []
+      },
+      "signin": {
+        "name": "Sign-in",
+        "caption": "Phone code, then fingerprint or face",
+        "zone": "backend",
+        "does": "Checks who someone is before they see anything.",
+        "how": [
+          "A one-time code by WhatsApp or SMS, needed only on a new phone.",
+          "Then fingerprint or face on the phone.",
+          "A second step on the dashboard, because it shows a whole business's records."
+        ],
+        "decisionIds": ["signin"],
+        "costs": ["Sign-in codes, emails and tax ID checks", "Messaging provider plan", "SMS sender registration"]
+      },
+      "upload": {
+        "name": "Upload",
+        "caption": "Original in",
+        "zone": "backend",
+        "does": "Takes in the full-quality original and makes a small copy for quick viewing and exports.",
+        "how": [
+          "The original arrives exactly as photographed.",
+          "The original goes straight to locked storage.",
+          "A small copy is made for viewing and exports."
+        ],
+        "decisionIds": ["proof"],
+        "costs": ["Servers, data transfer and sign-in"]
+      },
+      "queue": {
+        "name": "Background queue",
+        "caption": "Heavy work waits here",
+        "zone": "backend",
+        "does": "Holds heavy work, such as reading and exports, and runs it in the background.",
+        "how": [
+          "A new bill joins the queue.",
+          "Reading runs when its turn comes.",
+          "Exports run the same way."
+        ],
+        "decisionIds": ["cloud"],
+        "costs": []
+      },
+      "reading": {
+        "name": "Reading and checks",
+        "caption": "Phone or AI, then rules",
+        "zone": "backend",
+        "does": "Reads the bill's details and checks them.",
+        "how": [
+          "Free plans: the details were already read on the phone.",
+          "Paid plans: AI reads the bill as well.",
+          "Rules check totals, tax IDs and duplicates on every bill, whichever reader ran."
+        ],
+        "note": "The exact AI model is picked only after a side-by-side test on real bills.",
+        "decisionIds": ["reading"],
+        "costs": ["AI bill reading", "Sign-in codes, emails and tax ID checks"]
+      },
+      "vault": {
+        "name": "Locked file storage",
+        "caption": "Originals, locked",
+        "zone": "data",
+        "does": "Keeps the original photos as proof that can't be quietly changed or deleted.",
+        "how": [
+          "The original is locked in storage and archived.",
+          "A mistake gets a 'void' stamp, never a delete.",
+          "Rare legal removals are possible, and always leave a trail."
+        ],
+        "decisionIds": ["proof"],
+        "costs": ["Bill storage and archive"]
+      },
+      "database": {
+        "name": "Database",
+        "caption": "Details, tagged by business",
+        "zone": "data",
+        "does": "Keeps every bill's details, tagged to its business.",
+        "how": [
+          "Every record is tagged with its business.",
+          "The database itself refuses reads across businesses.",
+          "Even a bug in the code can't leak another business's data."
+        ],
+        "decisionIds": ["separation"],
+        "costs": ["Database with a standby copy"]
+      }
+    },
+    "pipes": [
+      "phone-signin",
+      "dashboard-signin",
+      "phone-upload",
+      "upload-queue",
+      "queue-reading",
+      "upload-vault",
+      "reading-database",
+      "database-dashboard",
+      "database-connector",
+      "connector-accounting"
+    ],
+    "stops": {
+      "capture": { "parts": ["phone", "signin"], "path": [] },
+      "upload": { "parts": ["upload"], "path": ["phone-upload"] },
+      "read": { "parts": ["queue", "reading"], "path": ["upload-queue", "queue-reading"] },
+      "lock": { "parts": ["vault"], "path": ["upload-vault"] },
+      "record": { "parts": ["database"], "path": ["reading-database"] },
+      "review": { "parts": ["dashboard", "signin"], "path": ["database-dashboard"] },
+      "sync": { "parts": ["connector", "accounting"], "path": ["database-connector", "connector-accounting"] }
+    }
   }
 }

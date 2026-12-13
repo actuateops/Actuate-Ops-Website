@@ -1,0 +1,290 @@
+---
+// 05 The plan you get: the product as a machine you can open. Explore mode:
+// click a part (or a section label) and the drawing zooms to it while the
+// panel says what it does, how it works, where it sits, why it's built that
+// way, what it costs to run and where it shows up on the bill's journey.
+// Bill mode: one bill moves through the pipes, stop by stop. Then the
+// documents produced before any code.
+//
+// Without JavaScript: the drawing's parts link to their descriptions, all of
+// which show below it, followed by the seven stops as an ordered list.
+import SectionHead from "../SectionHead.astro";
+import MachineSvg from "./MachineSvg.astro";
+import { BPV, COST_INDEX, choiceSummary, membersOf, mlabel, pipeEnds, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{ intro: string; documentsHeading: string; documentsIntro: string }>("plan");
+const M = BPV.machine;
+const H = M.headings;
+const L = BPV.labels;
+const legend = BPV.costMap.legend;
+const stops = BPV.billJourney.stops;
+const behind = BPV.billJourney.behindEveryStop;
+
+type Entry = {
+  id: string;
+  kind: "zone" | "part";
+  name: string;
+  does: string;
+  how: string[];
+  note?: string;
+  why?: { label: string; text: string };
+  decisionIds: string[];
+  costs: string[];
+  chain: string[];
+  kicker: string;
+  links: string[];
+  inside: string[];
+  onJourney: number[];
+};
+
+const chainOf = (zone: string | null) => {
+  const out: string[] = [];
+  let z = zone;
+  while (z) {
+    out.unshift(z);
+    z = M.zones[z]!.parent;
+  }
+  return out;
+};
+const stopIndexes = (ids: string[]) =>
+  stops.map((st, i) => ({ i, parts: M.stops[st.id]!.parts })).filter((x) => x.parts.some((p) => ids.includes(p))).map((x) => x.i);
+
+const entries: Entry[] = [
+  ...Object.entries(M.zones)
+    .filter(([id]) => id !== "outside")
+    .map(([id, z]): Entry => {
+      const inside = membersOf(id);
+      return {
+        id,
+        kind: "zone",
+        name: z.name,
+        does: z.does,
+        how: z.how,
+        decisionIds: z.decisionIds,
+        costs: z.costs,
+        chain: chainOf(z.parent),
+        kicker: `${inside.length} ${mlabel("partsInside")}`,
+        links: [],
+        inside,
+        onJourney: stopIndexes(inside),
+      };
+    }),
+  ...Object.entries(M.parts).map(([id, p]): Entry => ({
+    id,
+    kind: "part",
+    name: p.name,
+    does: p.does,
+    how: p.how,
+    note: p.note,
+    why: p.why,
+    decisionIds: p.decisionIds,
+    costs: p.costs,
+    chain: chainOf(p.zone),
+    kicker: M.zones[p.zone]!.name,
+    links: M.pipes.filter((pp) => pipeEnds(pp).includes(id)).map((pp) => pipeEnds(pp).find((e) => e !== id)!),
+    inside: [],
+    onJourney: stopIndexes([id]),
+  })),
+];
+const nameOf = (id: string) => (M.parts[id] ?? M.zones[id])!.name;
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section class="section cs-sec cs-plan" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
+
+  <div class="mach" data-machine>
+    <div class="mach-controls" data-mach-controls hidden>
+      <div class="mach-modes" role="group" aria-label={`${M.modes.explore} / ${M.modes.bill}`}>
+        <button type="button" data-mode="explore" aria-pressed="true">{M.modes.explore}</button>
+        <button type="button" data-mode="bill" aria-pressed="false">{M.modes.bill}</button>
+      </div>
+      <p class="mach-hint" data-mach-hint data-explore={M.hints.explore} data-bill={M.hints.bill}>{M.hints.explore}</p>
+    </div>
+
+    <div class="mach-stage">
+      <div class="mach-view">
+        <ul class="mach-legend" aria-hidden="true">
+          <li class="l-part">{M.legend.part}</li>
+          <li class="l-out">{M.legend.outside}</li>
+          <li class="l-on">{M.legend.selected}</li>
+          <li class="l-flow">{M.legend.flow}</li>
+        </ul>
+        <div class="mach-draw">
+          <div class="mach-tip" data-mach-tip hidden aria-hidden="true"
+            data-open={mlabel("clickToOpen")} data-close={mlabel("clickToClose")} data-connected={mlabel("connectedTo")} data-inside={mlabel("partsInside")} data-whole={mlabel("wholeMachine")}></div>
+          <MachineSvg layout="wide" />
+          <MachineSvg layout="tall" />
+          <button type="button" class="mach-zoom-out btn btn-small" data-mach-zoomout hidden>
+            <span aria-hidden="true">⤢</span> {mlabel("zoomOut")}
+          </button>
+        </div>
+        <div class="mach-journey" data-mach-journey hidden>
+          <div class="mach-stepper">
+            <button type="button" class="mach-nav" data-step="-1"><span aria-hidden="true">←</span> {mlabel("back")}</button>
+            <ol class="mach-stopnums" aria-label={H.allStops}>
+              {stops.map((st, i) => (
+                <li><button type="button" class="mach-stopnum" data-goto={i} aria-label={`${mlabel("stop")} ${i + 1}: ${st.title}`}>{i + 1}</button></li>
+              ))}
+            </ol>
+            <button type="button" class="mach-nav" data-step="1">{mlabel("next")} <span aria-hidden="true">→</span></button>
+            <button type="button" class="mach-play btn btn-primary btn-small" data-play data-play-label={mlabel("play")} data-pause-label={mlabel("pause")}>
+              <span aria-hidden="true" data-play-icon>▶</span> <span data-play-text>{mlabel("play")}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mach-panel" data-mach-panel aria-live="polite">
+        <div class="mp-start" data-mach-start hidden>
+          <p class="mp-kicker">{M.start.kicker}</p>
+          <p class="mp-title">{M.start.title}</p>
+          <p class="mp-does">{M.start.text}</p>
+          <ul class="mp-all">
+            {Object.entries(M.parts).map(([id, p]) => (
+              <li><a class="mp-chip mp-chip-row" href={`#part-${id}`} data-go={id}><small>{M.zones[p.zone]!.name}</small>{p.name}</a></li>
+            ))}
+          </ul>
+        </div>
+
+        <p class="mach-list-title cs-mini" data-nojs>{H.allParts}</p>
+        <div class="mp-list">
+          {entries.map((e) => (
+            <article class="mp-card" id={`part-${e.id}`} data-panel={e.kind} data-id={e.id} tabindex="-1" aria-labelledby={`part-${e.id}-title`}>
+              <nav class="mp-crumbs" aria-label={H.where}>
+                <a href={`#${s.id}`} data-go="">{mlabel("wholeMachine")}</a>
+                {e.chain.map((z) => (z === "outside" ? <span>{nameOf(z)}</span> : <a href={`#part-${z}`} data-go={z}>{nameOf(z)}</a>))}
+                <span aria-current="location">{e.name}</span>
+              </nav>
+              <p class="mp-kicker">{e.kicker}</p>
+              <h3 id={`part-${e.id}-title`}>{e.name}</h3>
+              {e.does && <p class="mp-does">{e.does}</p>}
+              {e.how.length > 0 && (
+                <>
+                  <h4>{H.how}</h4>
+                  <ol class="mp-how">{e.how.map((t) => <li>{t}</li>)}</ol>
+                </>
+              )}
+              {e.note && <p class="mp-note">{e.note}</p>}
+              {e.why && (
+                <>
+                  <h4>{e.why.label}</h4>
+                  <p class="mp-note">{e.why.text}</p>
+                </>
+              )}
+              {e.inside.length > 0 && (
+                <>
+                  <h4>{H.inside}</h4>
+                  <ul class="mp-chips">{e.inside.map((p) => <li><a class="mp-chip" href={`#part-${p}`} data-go={p}>{nameOf(p)}</a></li>)}</ul>
+                </>
+              )}
+              {e.links.length > 0 && (
+                <>
+                  <h4>{H.connected}</h4>
+                  <ul class="mp-chips">{e.links.map((p) => <li><a class="mp-chip" href={`#part-${p}`} data-go={p}>{nameOf(p)}</a></li>)}</ul>
+                </>
+              )}
+              {e.decisionIds.length > 0 && (
+                <>
+                  <h4>{H.why}</h4>
+                  {e.decisionIds.map((d) => {
+                    const c = choiceSummary(d);
+                    return (
+                      <div class="mp-dec">
+                        <p class="mp-dec-t">{c.title}</p>
+                        <p class="mp-dec-c"><span class="ours">{L.ourChoice}</span><b>{c.choice}</b></p>
+                        <p>{c.line}</p>
+                        <p class="mp-also">{L.alsoConsidered}: {c.also.join(", ")}</p>
+                        <a class="mp-link" href={`#${c.anchor}`}>{L.seeDecision} <span aria-hidden="true">→</span></a>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+              {e.costs.length > 0 && (
+                <>
+                  <h4>{H.costs}</h4>
+                  <ul class="mp-costs">
+                    {e.costs.map((n) => {
+                      const c = COST_INDEX.get(n)!;
+                      return (
+                        <li>
+                          <span class="mp-cost-name">{n}</span>
+                          <span class:list={["cs-pill", `is-${c.type}`]}>{c.type === "fixed" ? legend.fixed : legend.usage}</span>
+                          {c.forgotten && <span class="cs-pill is-forgotten">{legend.forgotten}</span>}
+                          <span class="mp-cost-when">{c.stage}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+              {e.onJourney.length > 0 && (
+                <>
+                  <h4>{H.journey}</h4>
+                  <ul class="mp-chips">
+                    {e.onJourney.map((i) => (
+                      <li><a class="mp-chip" href={`#stop-${stops[i]!.id}`} data-stop={i}><small>{mlabel("stop")} {i + 1}</small>{stops[i]!.title}</a></li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+
+        <p class="mach-list-title cs-mini" data-nojs>{H.allStops}</p>
+        <ol class="mp-stops">
+          {stops.map((st, i) => {
+            const m = M.stops[st.id]!;
+            return (
+              <li>
+                <article class="mp-card mp-stop" id={`stop-${st.id}`} data-panel="stop" data-i={i} data-parts={m.parts.join(" ")} data-path={m.path.join(" ")} tabindex="-1" aria-labelledby={`stop-${st.id}-title`}>
+                  <p class="mp-kicker">{mlabel("stop")} {pad(i + 1)} {mlabel("of")} {pad(stops.length)}</p>
+                  <h3 id={`stop-${st.id}-title`}>{st.title}</h3>
+                  <p class="mp-does">{st.text}</p>
+                  <h4>{H.partsAtWork}</h4>
+                  <ul class="mp-chips">{m.parts.map((p) => <li><a class="mp-chip" href={`#part-${p}`} data-go={p}><small>{M.zones[M.parts[p]!.zone]!.name}</small>{nameOf(p)}</a></li>)}</ul>
+                  {st.decisionIds.length > 0 && (
+                    <>
+                      <h4>{H.decisionsBehind}</h4>
+                      <ul class="mp-chips">
+                        {st.decisionIds.map((d) => {
+                          const c = choiceSummary(d);
+                          return <li><a class="mp-chip" href={`#${c.anchor}`}><small>{c.title}</small>{L.seeDecision} <span aria-hidden="true">→</span></a></li>;
+                        })}
+                      </ul>
+                    </>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+
+    <aside class="mach-behind" aria-labelledby="behind-title">
+      <p class="cs-mini" id="behind-title">{behind.title}</p>
+      <p>{behind.text}</p>
+      {behind.decisionIds.map((d) => {
+        const c = choiceSummary(d);
+        return <a class="mp-link" href={`#${c.anchor}`}>{c.title}: {L.seeDecision} <span aria-hidden="true">→</span></a>;
+      })}
+    </aside>
+  </div>
+
+  <div class="cs-docs">
+    <h3>{s.documentsHeading}</h3>
+    <p class="cs-lead">{s.documentsIntro}</p>
+    <ul class="cs-doc-grid">
+      {BPV.documents.map((d, i) => (
+        <li class="cs-doc" data-reveal style={`--i:${i % 4}`}>
+          <span class="cs-doc-n" aria-hidden="true">{pad(i + 1)}</span>
+          <h4>{d.title}</h4>
+          <ul>{d.items.map((x) => <li>{x}</li>)}</ul>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

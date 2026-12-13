@@ -1,0 +1,152 @@
+---
+// 06 What it costs: every kind of cost by when it comes up, with filters
+// (fixed, grows with use, often forgotten), then the cost curve: relative
+// running cost per business as more businesses join. No amounts anywhere.
+// Without JavaScript the filters and slider stay hidden; the map, the full
+// curve and its table still show.
+import SectionHead from "../SectionHead.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+import { costIndex, fixedShare, showIndex } from "../../lib/cost-curve.ts";
+
+const s = section<{ intro: string }>("costs");
+const map = BPV.costMap;
+const curve = BPV.costCurve;
+const L = BPV.labels;
+const pad = (n: number) => String(n).padStart(2, "0");
+const fmt = (n: number) => n.toLocaleString("en-GB");
+
+// The chart: stops evenly spaced, index 0 to 100.
+const W = 640, H = 300, left = 56, right = 28, top = 22, bottom = 44;
+const pw = W - left - right, ph = H - top - bottom;
+const values = curve.stops.map((n) => costIndex(curve.model, n));
+const pts = values.map((v, i) => [left + (i * pw) / (curve.stops.length - 1), top + (1 - v / 100) * ph] as const);
+const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+const area = `${line} L${pts.at(-1)![0].toFixed(1)} ${top + ph} L${left} ${top + ph} Z`;
+const start = 0;
+const desc = curve.stops.map((n, i) => `${fmt(n)} ${L.curveBusinesses}: ${showIndex(values[i]!)}`).join("; ");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
+
+  <div class="cs-costmap" data-costmap>
+    <div class="cs-filters" role="group" aria-label={L.filterLabel} data-cost-filters hidden>
+      <span class="cs-mini" aria-hidden="true">{L.filterLabel}</span>
+      <button type="button" class="cs-filter" data-filter="all" aria-pressed="true">{L.filterAll}</button>
+      <button type="button" class="cs-filter" data-filter="fixed" aria-pressed="false"><i class="cs-key is-fixed" aria-hidden="true"></i>{map.legend.fixed}</button>
+      <button type="button" class="cs-filter" data-filter="usage" aria-pressed="false"><i class="cs-key is-usage" aria-hidden="true"></i>{map.legend.usage}</button>
+      <button type="button" class="cs-filter" data-filter="forgotten" aria-pressed="false"><i class="cs-key is-forgotten" aria-hidden="true"></i>{map.legend.forgotten}</button>
+    </div>
+    <ol class="cs-cost-groups">
+      {map.groups.map((g, i) => (
+        <li class="cs-cost-group" data-reveal style={`--i:${i}`}>
+          <h3><span class="cs-cost-n" aria-hidden="true">{pad(i + 1)}</span>{g.title}</h3>
+          <ul>
+            {g.items.map((it) => (
+              <li class="cs-cost" data-type={it.type} data-forgotten={it.forgotten ? "true" : "false"}>
+                <span class="cs-cost-name">{it.name}</span>
+                <span class="cs-cost-tags">
+                  <span class:list={["cs-pill", `is-${it.type}`]}>{it.type === "fixed" ? map.legend.fixed : map.legend.usage}</span>
+                  {it.forgotten && <span class="cs-pill is-forgotten">{map.legend.forgotten}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+    <div class="cs-cost-extra">
+      <div>
+        <h3>{map.possibleHeading}</h3>
+        <ul>{map.possible.map((x) => <li>{x}</li>)}</ul>
+      </div>
+      <div>
+        <h3>{map.outsideHeading}</h3>
+        <ul>{map.outside.map((x) => <li>{x}</li>)}</ul>
+      </div>
+    </div>
+  </div>
+
+  <div
+    class="cs-curve"
+    data-curve
+    data-fixed={curve.model.fixedUnits}
+    data-usage={curve.model.usageUnitsPerBusiness}
+    data-norm={curve.model.normalizeAtBusinesses}
+    data-stops={curve.stops.join(",")}
+    data-out-of={L.curveOutOf}
+    data-businesses={L.curveBusinesses}
+  >
+    <div class="cs-curve-copy">
+      <h3 id="curve-title">{curve.title}</h3>
+      <p>{curve.explanation}</p>
+      <div class="cs-curve-ctrl" data-curve-ctrl hidden>
+        <label for="curve-n">{curve.sliderLabel}: <output for="curve-n" data-curve-n>{fmt(curve.stops[start]!)}</output></label>
+        <input
+          type="range"
+          id="curve-n"
+          min="0"
+          max={curve.stops.length - 1}
+          step="1"
+          value={start}
+          aria-valuetext={`${fmt(curve.stops[start]!)} ${L.curveBusinesses}, ${showIndex(values[start]!)} ${L.curveOutOf}`}
+          style={`--fill:${(start / (curve.stops.length - 1)) * 100}%`}
+        />
+        <ol class="cs-ticks" aria-hidden="true">{curve.stops.map((n) => <li>{fmt(n)}</li>)}</ol>
+      </div>
+      <div class="cs-curve-readout" data-curve-readout hidden>
+        <p class="cs-curve-big"><b data-curve-index>{showIndex(values[start]!)}</b> <span>{L.curveOutOf}</span></p>
+        <div class="cs-split" aria-hidden="true">
+          <i class="cs-split-fixed" data-split-fixed style={`--w:${(fixedShare(curve.model, curve.stops[start]!) * 100).toFixed(1)}%`}></i>
+          <i class="cs-split-usage"></i>
+        </div>
+        <p class="cs-split-key">
+          <span><i class="cs-key is-fixed"></i>{curve.splitLabel.fixed} <b data-split-fixed-n>{Math.round(fixedShare(curve.model, curve.stops[start]!) * 100)}%</b></span>
+          <span><i class="cs-key is-usage"></i>{curve.splitLabel.usage} <b data-split-usage-n>{100 - Math.round(fixedShare(curve.model, curve.stops[start]!) * 100)}%</b></span>
+        </p>
+      </div>
+    </div>
+
+    <figure class="cs-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="curve-title curve-desc">
+        <desc id="curve-desc">{curve.axisLabel}. {desc}.</desc>
+        <defs>
+          <linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ff5b1f" stop-opacity=".28" />
+            <stop offset="1" stop-color="#ff5b1f" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        {[0, 25, 50, 75, 100].map((v) => {
+          const y = top + (1 - v / 100) * ph;
+          return (
+            <g class="cs-chart-grid">
+              <line x1={left} x2={W - right} y1={y} y2={y} />
+              <text x={left - 10} y={y + 4} text-anchor="end">{v}</text>
+            </g>
+          );
+        })}
+        {pts.map(([x], i) => <text class="cs-chart-x" x={x} y={H - 16} text-anchor="middle">{fmt(curve.stops[i]!)}</text>)}
+        <path class="cs-chart-area" d={area} fill="url(#curve-fill)" />
+        <path class="cs-chart-line" d={line} />
+        <line class="cs-chart-guide" data-curve-guide x1={pts[start]![0]} x2={pts[start]![0]} y1={top} y2={top + ph} />
+        {pts.map(([x, y], i) => <circle class:list={["cs-chart-pt", { "is-on": i === start }]} data-pt={i} cx={x} cy={y} r="5" />)}
+        <g class="cs-chart-flag" data-curve-flag transform={`translate(${pts[start]![0]} ${pts[start]![1]})`}>
+          <rect x="10" y="-36" width="104" height="28" rx="8" />
+          <text x="62" y="-17" text-anchor="middle" data-curve-flag-text>{showIndex(values[start]!)} {L.curveOutOf}</text>
+        </g>
+      </svg>
+      <figcaption>{curve.axisLabel}</figcaption>
+    </figure>
+
+    <p class="cs-note cs-curve-note">{curve.illustrativeNote}</p>
+    <details class="cs-curve-table">
+      <summary>{L.curveTable}</summary>
+      <table>
+        <thead><tr><th scope="col">{curve.sliderLabel}</th><th scope="col">{curve.axisLabel}</th></tr></thead>
+        <tbody>
+          {curve.stops.map((n, i) => <tr><td>{fmt(n)}</td><td>{showIndex(values[i]!)}</td></tr>)}
+        </tbody>
+      </table>
+    </details>
+  </div>
+</section>

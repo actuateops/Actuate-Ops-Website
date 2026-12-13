@@ -1,0 +1,46 @@
+---
+// 07 How we build: the seven stages split into "before any code" and
+// "building, testing and running", then how AI and people share the work.
+import SectionHead from "../SectionHead.astro";
+import { BPV, section } from "../../data/bill-proof-vault.ts";
+
+const s = section<{ intro: string; methodHeading: string; method: { title: string; text: string }[]; dateLine: string }>("build");
+const phases = (["before-code", "build"] as const).map((p) => ({
+  id: p,
+  label: BPV.stagePhaseLabels[p],
+  stages: BPV.stages.map((st, i) => ({ ...st, n: i + 1 })).filter((st) => st.phase === p),
+}));
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
+  <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
+  <div class="cs-stages">
+    {phases.map((p) => (
+      <div class:list={["cs-phase", `is-${p.id}`]} style={`--count:${p.stages.length}`}>
+        <p class="cs-phase-label cs-mini">{p.label}</p>
+        <ol>
+          {p.stages.map((st) => (
+            <li class="cs-stage" data-reveal style={`--i:${st.n}`}>
+              <span class="cs-stage-n" aria-hidden="true">{pad(st.n)}</span>
+              <h3>{st.name}</h3>
+              <p>{st.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    ))}
+  </div>
+  <div class="cs-ai">
+    <h3>{s.methodHeading}</h3>
+    <ul>
+      {s.method.map((m, i) => (
+        <li data-reveal style={`--i:${i}`}>
+          <h4>{m.title}</h4>
+          <p>{m.text}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="cs-dateline">{s.dateLine}</p>
+  </div>
+</section>
