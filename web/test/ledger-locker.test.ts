@@ -1,21 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { costIndex, fixedShare, showIndex } from "../src/lib/cost-curve.ts";
-import { BPV, COST_INDEX, HEADING_KEYS, LABEL_KEYS, MACHINE_LABEL_KEYS, choiceSummary, membersOf, pipeEnds } from "../src/data/bill-proof-vault.ts";
+import { CASE, COST_INDEX, HEADING_KEYS, LABEL_KEYS, MACHINE_LABEL_KEYS, choiceSummary, membersOf, pipeEnds } from "../src/data/ledger-locker.ts";
 import { LAYOUTS } from "../src/lib/machine-layout.ts";
 
-const m = BPV.costCurve.model;
-const decisionOrFlip = (id: string) => id in BPV.decisions || id in BPV.flipCards;
+const m = CASE.costCurve.model;
+const decisionOrFlip = (id: string) => id in CASE.decisions || id in CASE.flipCards;
 
 describe("cost curve", () => {
   it("gives the expected index at every stop", () => {
     const expected = [100, 44.4, 25.9, 16.7, 12.0, 9.3, 8.3, 7.9];
-    expect(BPV.costCurve.stops).toEqual([10, 25, 50, 100, 200, 500, 1000, 2000]);
-    BPV.costCurve.stops.forEach((n, i) => expect(costIndex(m, n)).toBeCloseTo(expected[i]!, 1));
+    expect(CASE.costCurve.stops).toEqual([10, 25, 50, 100, 200, 500, 1000, 2000]);
+    CASE.costCurve.stops.forEach((n, i) => expect(costIndex(m, n)).toBeCloseTo(expected[i]!, 1));
   });
   it("is 100 at the smallest setup and keeps falling", () => {
     expect(costIndex(m, m.normalizeAtBusinesses)).toBe(100);
-    const values = BPV.costCurve.stops.map((n) => costIndex(m, n));
+    const values = CASE.costCurve.stops.map((n) => costIndex(m, n));
     values.slice(1).forEach((v, i) => expect(v).toBeLessThan(values[i]!));
   });
   it("splits each business's cost into fixed and usage shares", () => {
@@ -33,24 +33,24 @@ describe("cost curve", () => {
 
 describe("decisions", () => {
   it("every choice is one of its own options", () => {
-    for (const [id, d] of Object.entries(BPV.decisions)) {
+    for (const [id, d] of Object.entries(CASE.decisions)) {
       expect(d.options.map((o) => o.id), id).toContain(d.choiceId);
     }
   });
   it("the decisions section lists real decisions and flip cards", () => {
-    const s = BPV.sections.find((x) => x.id === "decisions")!;
-    for (const id of s.featuredDecisionIds as string[]) expect(BPV.decisions[id], id).toBeDefined();
-    for (const id of s.flipCardIds as string[]) expect(BPV.flipCards[id], id).toBeDefined();
+    const s = CASE.sections.find((x) => x.id === "decisions")!;
+    for (const id of s.featuredDecisionIds as string[]) expect(CASE.decisions[id], id).toBeDefined();
+    for (const id of s.flipCardIds as string[]) expect(CASE.flipCards[id], id).toBeDefined();
   });
   it("every decision can be summarised for the machine", () => {
-    for (const id of [...Object.keys(BPV.decisions), ...Object.keys(BPV.flipCards)]) expect(choiceSummary(id).choice).toBeTruthy();
+    for (const id of [...Object.keys(CASE.decisions), ...Object.keys(CASE.flipCards)]) expect(choiceSummary(id).choice).toBeTruthy();
   });
 });
 
 describe("bill journey and machine", () => {
-  const { parts, zones, pipes, stops } = BPV.machine;
+  const { parts, zones, pipes, stops } = CASE.machine;
   it("every decisionIds reference in the bill journey points to a decision or flip card", () => {
-    const refs = [...BPV.billJourney.stops.flatMap((s) => s.decisionIds), ...BPV.billJourney.behindEveryStop.decisionIds];
+    const refs = [...CASE.billJourney.stops.flatMap((s) => s.decisionIds), ...CASE.billJourney.behindEveryStop.decisionIds];
     for (const id of refs) expect(decisionOrFlip(id), id).toBe(true);
   });
   it("every part and zone points to real decisions and real cost items", () => {
@@ -66,7 +66,7 @@ describe("bill journey and machine", () => {
   });
   it("pipes join real parts, and each stop follows them", () => {
     for (const p of pipes) for (const end of pipeEnds(p)) expect(parts[end], p).toBeDefined();
-    expect(Object.keys(stops)).toEqual(BPV.billJourney.stops.map((s) => s.id));
+    expect(Object.keys(stops)).toEqual(CASE.billJourney.stops.map((s) => s.id));
     for (const [id, s] of Object.entries(stops)) {
       expect(s.parts.length, id).toBeGreaterThan(0);
       for (const p of s.parts) expect(parts[p], `${id} -> ${p}`).toBeDefined();
@@ -83,14 +83,14 @@ describe("bill journey and machine", () => {
 
 describe("interface text", () => {
   it("every label the page uses is written in the content file", () => {
-    for (const k of LABEL_KEYS) expect(BPV.labels[k], k).toMatch(/\S/);
-    for (const k of HEADING_KEYS) expect(BPV.machine.headings[k], k).toMatch(/\S/);
-    for (const k of MACHINE_LABEL_KEYS) expect(String(BPV.machine[k] ?? ""), k).toMatch(/\S/);
+    for (const k of LABEL_KEYS) expect(CASE.labels[k], k).toMatch(/\S/);
+    for (const k of HEADING_KEYS) expect(CASE.machine.headings[k], k).toMatch(/\S/);
+    for (const k of MACHINE_LABEL_KEYS) expect(String(CASE.machine[k] ?? ""), k).toMatch(/\S/);
   });
 });
 
 describe("confidentiality and honesty", () => {
-  const text = readFileSync(new URL("../src/data/bill-proof-vault.json", import.meta.url), "utf8");
+  const text = readFileSync(new URL("../src/data/ledger-locker.json", import.meta.url), "utf8");
   it("shows no currency symbols or amounts", () => {
     expect(text).not.toMatch(/[₹$€£¥]|\b(INR|USD|EUR|GBP|lakh|crore|rupees?)\b/i);
   });

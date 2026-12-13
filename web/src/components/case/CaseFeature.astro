@@ -3,16 +3,16 @@
 // illustrative examples, so real client work never reads as one of them.
 import SectionHead from "../SectionHead.astro";
 import CaseArt from "./CaseArt.astro";
-import { BPV } from "../../data/bill-proof-vault.ts";
+import { CASE } from "../../data/ledger-locker.ts";
 
-const { meta, labels } = BPV;
+const { meta, labels } = CASE;
 const href = `/examples/${meta.slug}`;
 ---
 
 <section class="section cs-feature" id="case-study" aria-labelledby="case-study-title">
   <div class="cs-feature-grid">
     <div>
-      <SectionHead id="case-study" eyebrow={labels.caseStudy} title={meta.title} body={meta.subtitle}>
+      <SectionHead id="case-study" eyebrow={`${labels.caseStudy} · ${meta.name}`} title={meta.title} body={meta.subtitle}>
         <p class="cs-feature-note">{labels.examplesCard}</p>
         <ul class="cs-tags" aria-label="Topics">
           {meta.tags.map((t) => <li>{t}</li>)}

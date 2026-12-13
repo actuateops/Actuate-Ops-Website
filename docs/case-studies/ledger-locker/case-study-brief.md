@@ -1,7 +1,9 @@
-# Case study brief: Bill and proof vault
+# Case study brief: Ledger Locker
+
+> Built as `/examples/ledger-locker` (renamed from "bill and proof vault" on 13 Dec 2026). Page text now lives in `web/src/data/ledger-locker.json`; where this brief and the actuateops.com conventions differ, the site wins (see `.kiro/steering/case-study-rules.md`).
 
 **Page working title:** From a folder of bills to a product you can build
-**Suggested route:** follow the site's existing convention for work or case-study pages, using the slug `bill-proof-vault`
+**Suggested route:** follow the site's existing convention for work or case-study pages, using the slug `ledger-locker`
 **Content source:** `case-study-content.json` (all page text lives there; render it as written)
 **Rules:** `case-study-rules.md` (confidentiality, wording and build rules; they override anything else)
 

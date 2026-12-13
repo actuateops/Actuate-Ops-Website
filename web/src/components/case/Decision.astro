@@ -5,7 +5,7 @@
 // "See what we chose" appears. Every option gets a fair framing: no scores,
 // no right or wrong. Without JavaScript every option shows its text and the
 // choice sits in a plain <details>.
-import { BPV, type Decision } from "../../data/bill-proof-vault.ts";
+import { CASE, type Decision } from "../../data/ledger-locker.ts";
 
 interface Props {
   id: string;
@@ -13,8 +13,8 @@ interface Props {
   total: number;
 }
 const { id, n, total } = Astro.props;
-const d: Decision = BPV.decisions[id]!;
-const L = BPV.labels;
+const d: Decision = CASE.decisions[id]!;
+const L = CASE.labels;
 const chosen = d.options.find((o) => o.id === d.choiceId)!;
 const pad = (x: number) => String(x).padStart(2, "0");
 ---

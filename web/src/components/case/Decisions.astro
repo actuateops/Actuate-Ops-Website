@@ -4,7 +4,7 @@
 import SectionHead from "../SectionHead.astro";
 import Decision from "./Decision.astro";
 import FlipCard from "./FlipCard.astro";
-import { BPV, section } from "../../data/bill-proof-vault.ts";
+import { CASE, section } from "../../data/ledger-locker.ts";
 
 const s = section<{
   intro: string;
@@ -19,7 +19,7 @@ const s = section<{
 <section class="section cs-sec" id={s.id} aria-labelledby={`${s.id}-title`}>
   <SectionHead id={s.id} eyebrow={s.eyebrow} title={s.heading} body={s.intro} />
   <div class="cs-method" data-reveal>
-    <p class="cs-mini">{BPV.labels.methodLabel}</p>
+    <p class="cs-mini">{CASE.labels.methodLabel}</p>
     <ol>
       {s.method.map((m, i) => <li><span aria-hidden="true">{i + 1}</span>{m}</li>)}
     </ol>
@@ -33,7 +33,7 @@ const s = section<{
   <div class="cs-decs">
     {s.featuredDecisionIds.map((id, i) => <Decision id={id} n={i + 1} total={s.featuredDecisionIds.length} />)}
   </div>
-  <p class="cs-flips-label cs-mini">{BPV.labels.flipHeading}</p>
+  <p class="cs-flips-label cs-mini">{CASE.labels.flipHeading}</p>
   <div class="cs-flips">
     {s.flipCardIds.map((id) => <FlipCard id={id} />)}
   </div>

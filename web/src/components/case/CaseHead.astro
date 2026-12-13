@@ -3,14 +3,14 @@
 // the title, what we did, and the bar of its eight sections (the same bar as
 // the chapter pages, driven by scripts/wayfinding.ts).
 import { HOME, chapter, type SectionLink } from "../../data/chapters.ts";
-import { BPV } from "../../data/bill-proof-vault.ts";
+import { CASE } from "../../data/ledger-locker.ts";
 import CaseArt from "./CaseArt.astro";
 
 interface Props {
   sections: SectionLink[];
 }
 const { sections } = Astro.props;
-const { meta, labels } = BPV;
+const { meta, labels } = CASE;
 const examples = chapter("examples");
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
@@ -26,6 +26,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
     </nav>
     <p class="phead-kicker">
       <span class="sample-tag cs-tag">{labels.caseStudy}</span>
+      <span class="cs-name">{meta.name}</span>
       <span>{meta.readingTimeMinutes} {labels.readingTime} · {sections.length} {labels.sections}</span>
     </p>
     <h1>{meta.title}</h1>

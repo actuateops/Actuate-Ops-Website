@@ -3,7 +3,7 @@
 // matters. Without JavaScript every answer is already showing; the script
 // closes them and turns each question into a toggle.
 import SectionHead from "../SectionHead.astro";
-import { BPV, section } from "../../data/bill-proof-vault.ts";
+import { CASE, section } from "../../data/ledger-locker.ts";
 
 const s = section<{ intro: string; items: { question: string; whyItMatters: string }[] }>("questions");
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -20,7 +20,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
           <span class="cs-q-plus" aria-hidden="true"></span>
         </button>
         <div class="cs-q-why" id={`q-why-${i}`}>
-          <b>{BPV.labels.whyItMatters}</b>
+          <b>{CASE.labels.whyItMatters}</b>
           <p>{q.whyItMatters}</p>
         </div>
       </li>

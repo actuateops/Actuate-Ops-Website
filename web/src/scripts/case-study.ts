@@ -1,4 +1,4 @@
-// The case study's interactions (pages/examples/bill-proof-vault.astro).
+// The case study's interactions (pages/examples/ledger-locker.astro).
 // Everything on the page reads without this script; it only adds behaviour:
 // question toggles, count-up numbers, the decisions to try, flip cards, the
 // machine, the cost filters and the cost curve. All text comes from the page

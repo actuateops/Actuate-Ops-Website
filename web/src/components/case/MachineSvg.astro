@@ -2,7 +2,7 @@
 // The machine drawing, in one layout (lib/machine-layout.ts). Every part and
 // section label is a link to its description below the drawing, so it works
 // without JavaScript; the script turns them into buttons that open the part.
-import { BPV } from "../../data/bill-proof-vault.ts";
+import { CASE } from "../../data/ledger-locker.ts";
 import { ICONS, LAYOUTS, wrapWords } from "../../lib/machine-layout.ts";
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
 }
 const { layout } = Astro.props;
 const L = LAYOUTS[layout];
-const M = BPV.machine;
+const M = CASE.machine;
 const [W, H] = L.view;
 const grid = `mach-grid-${layout}`;
 const sweep = `mach-sweep-${layout}`;
@@ -43,7 +43,7 @@ const parts = Object.entries(L.parts).map(([id, [x, y, w, h]]) => {
 const gearTeeth = [0, 45, 90, 135, 180, 225, 270, 315];
 ---
 
-<svg class={`mach-svg mach-svg-${layout}`} viewBox={`0 0 ${W} ${H}`} data-machine-svg={layout} data-view={`0 0 ${W} ${H}`} role="group" aria-label={`${BPV.sections.find((s) => s.id === "plan")!.heading}. Each part opens its description.`}>
+<svg class={`mach-svg mach-svg-${layout}`} viewBox={`0 0 ${W} ${H}`} data-machine-svg={layout} data-view={`0 0 ${W} ${H}`} role="group" aria-label={`${CASE.sections.find((s) => s.id === "plan")!.heading}. Each part opens its description.`}>
   <defs>
     <pattern id={grid} width="10" height="10" patternUnits="userSpaceOnUse">
       <path d="M10 0H0V10" fill="none" stroke="rgb(0 0 0 / .05)" />

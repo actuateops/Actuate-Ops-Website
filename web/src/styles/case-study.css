@@ -1,4 +1,4 @@
-/* The bill and proof vault case study (/examples/bill-proof-vault). Built on
+/* The Ledger Locker case study (/examples/ledger-locker). Built on
    the site's tokens, type and rooms; the one accent is the site's orange,
    used for what's active, our choices, the machine's flow and the chart.
    Every interactive part reads without JavaScript: the script adds
@@ -96,6 +96,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+.phead-kicker .cs-name {
+  color: var(--accent-text);
+  font-weight: 600;
 }
 .phead-kicker .cs-tag {
   margin: 0;

@@ -5,13 +5,13 @@
 // Without JavaScript the filters and slider stay hidden; the map, the full
 // curve and its table still show.
 import SectionHead from "../SectionHead.astro";
-import { BPV, section } from "../../data/bill-proof-vault.ts";
+import { CASE, section } from "../../data/ledger-locker.ts";
 import { costIndex, fixedShare, showIndex } from "../../lib/cost-curve.ts";
 
 const s = section<{ intro: string }>("costs");
-const map = BPV.costMap;
-const curve = BPV.costCurve;
-const L = BPV.labels;
+const map = CASE.costMap;
+const curve = CASE.costCurve;
+const L = CASE.labels;
 const pad = (n: number) => String(n).padStart(2, "0");
 const fmt = (n: number) => n.toLocaleString("en-GB");
 

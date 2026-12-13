@@ -2,7 +2,7 @@
 // Case study: from a folder of bills to a product you can build. Real client
 // work told without the client's name, amounts or project status (rules in
 // .kiro/steering/case-study-rules.md). All text is in
-// data/bill-proof-vault.json. Eight sections, each in a room of its own,
+// data/ledger-locker.json. Eight sections, each in a room of its own,
 // with the section bar from the chapter pages.
 import "../../styles/case-study.css";
 import Base from "../../layouts/Base.astro";
@@ -18,13 +18,13 @@ import Costs from "../../components/case/Costs.astro";
 import Build from "../../components/case/Build.astro";
 import WorkWithUs from "../../components/case/WorkWithUs.astro";
 import { roomProps } from "../../data/chapters.ts";
-import { BPV } from "../../data/bill-proof-vault.ts";
+import { CASE } from "../../data/ledger-locker.ts";
 
-const sections = BPV.sections.map((s) => ({ id: s.id, label: s.eyebrow }));
+const sections = CASE.sections.map((s) => ({ id: s.id, label: s.eyebrow }));
 const parts = [Idea, Questions, Studied, Decisions, Plan, Costs, Build, WorkWithUs];
 ---
 
-<Base current="examples" title={BPV.meta.title} description={BPV.meta.subtitle}>
+<Base current="examples" title={`${CASE.meta.name}: ${CASE.meta.title}`} description={CASE.meta.subtitle}>
   <CaseHead sections={sections} />
   {parts.map((Part, i) => (
     <Room {...roomProps(sections, i)}><Part /></Room>

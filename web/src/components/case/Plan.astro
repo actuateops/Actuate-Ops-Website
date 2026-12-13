@@ -10,15 +10,15 @@
 // which show below it, followed by the seven stops as an ordered list.
 import SectionHead from "../SectionHead.astro";
 import MachineSvg from "./MachineSvg.astro";
-import { BPV, COST_INDEX, choiceSummary, membersOf, mlabel, pipeEnds, section } from "../../data/bill-proof-vault.ts";
+import { CASE, COST_INDEX, choiceSummary, membersOf, mlabel, pipeEnds, section } from "../../data/ledger-locker.ts";
 
 const s = section<{ intro: string; documentsHeading: string; documentsIntro: string }>("plan");
-const M = BPV.machine;
+const M = CASE.machine;
 const H = M.headings;
-const L = BPV.labels;
-const legend = BPV.costMap.legend;
-const stops = BPV.billJourney.stops;
-const behind = BPV.billJourney.behindEveryStop;
+const L = CASE.labels;
+const legend = CASE.costMap.legend;
+const stops = CASE.billJourney.stops;
+const behind = CASE.billJourney.behindEveryStop;
 
 type Entry = {
   id: string;
@@ -278,7 +278,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
     <h3>{s.documentsHeading}</h3>
     <p class="cs-lead">{s.documentsIntro}</p>
     <ul class="cs-doc-grid">
-      {BPV.documents.map((d, i) => (
+      {CASE.documents.map((d, i) => (
         <li class="cs-doc" data-reveal style={`--i:${i % 4}`}>
           <span class="cs-doc-n" aria-hidden="true">{pad(i + 1)}</span>
           <h4>{d.title}</h4>

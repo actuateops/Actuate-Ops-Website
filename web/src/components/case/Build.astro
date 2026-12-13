@@ -2,13 +2,13 @@
 // 07 How we build: the seven stages split into "before any code" and
 // "building, testing and running", then how AI and people share the work.
 import SectionHead from "../SectionHead.astro";
-import { BPV, section } from "../../data/bill-proof-vault.ts";
+import { CASE, section } from "../../data/ledger-locker.ts";
 
 const s = section<{ intro: string; methodHeading: string; method: { title: string; text: string }[]; dateLine: string }>("build");
 const phases = (["before-code", "build"] as const).map((p) => ({
   id: p,
-  label: BPV.stagePhaseLabels[p],
-  stages: BPV.stages.map((st, i) => ({ ...st, n: i + 1 })).filter((st) => st.phase === p),
+  label: CASE.stagePhaseLabels[p],
+  stages: CASE.stages.map((st, i) => ({ ...st, n: i + 1 })).filter((st) => st.phase === p),
 }));
 const pad = (n: number) => String(n).padStart(2, "0");
 ---

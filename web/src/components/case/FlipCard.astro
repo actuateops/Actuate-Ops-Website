@@ -3,14 +3,14 @@
 // choice, why and what else we weighed on the back. The script turns it into
 // a flip (click, tap, Enter or Space; a fade under reduced motion). Without
 // JavaScript both sides show, one under the other.
-import { BPV, type FlipCard } from "../../data/bill-proof-vault.ts";
+import { CASE, type FlipCard } from "../../data/ledger-locker.ts";
 
 interface Props {
   id: string;
 }
 const { id } = Astro.props;
-const f: FlipCard = BPV.flipCards[id]!;
-const L = BPV.labels;
+const f: FlipCard = CASE.flipCards[id]!;
+const L = CASE.labels;
 ---
 
 <article class="cs-flip" id={`decision-${id}`} data-flip aria-labelledby={`decision-${id}-title`} data-reveal>
