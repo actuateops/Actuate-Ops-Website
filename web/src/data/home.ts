@@ -7,8 +7,8 @@ export const HERO = {
   eyebrow: "AI-first rebuilds for small and mid-size businesses",
   title: { lead: "The right AI, in the ", em: "right places", tail: "." },
   lede: "We sit with your team, find the few places AI really belongs, and build it into the tools you already use. A person approves anything that matters.",
-  primary: { href: "/#talk", label: "Talk to us" },
-  secondary: { href: "/#how", label: "See how it works" },
+  primary: { href: "/talk", label: "Talk to us" },
+  secondary: { href: "/how", label: "See how it works" },
   promise: {
     value: "2 weeks",
     caption: "to a workflow audit of one team. Free for our founding clients.",

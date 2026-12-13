@@ -27,12 +27,12 @@ const lanesLabel = (owners: Lane[]) =>
 
   <header class="ind-head" data-wa-hide>
     <div class="ind-head-copy">
-      <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span><a href="/for">Industries</a><span aria-hidden="true">/</span>{d.name}</p>
+      <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span><a href="/">Home</a><span aria-hidden="true">/</span><a href="/for">Who we help</a><span aria-hidden="true">/</span>{d.name}</p>
       <h1>{d.title}</h1>
       <p class="ind-lede">{d.lede}</p>
       <p class="ind-who">Who it's for: {d.who}</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="/#talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-primary" href="/talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
         <WhatsAppLink class="btn" text={whatsapp} aria-describedby="ind-wa-note" />
         <a class="btn btn-quiet" href="#worth">What it's worth</a>
       </div>
@@ -139,7 +139,7 @@ const lanesLabel = (owners: Lane[]) =>
         </li>
       ))}
     </ol>
-    <p class="ind-start-more"><a href="/#how">How it works</a><a href="/#ways">Ways to work</a></p>
+    <p class="ind-start-more"><a href="/how">How it works</a><a href="/how#ways">Ways to work</a></p>
   </section>
 
   <section class="section faq" aria-labelledby="ind-faq-title">

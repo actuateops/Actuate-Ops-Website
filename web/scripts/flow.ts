@@ -1,7 +1,8 @@
 // End-to-end check of the visitor's path, in headless Chrome against
 // `npm run preview` (wrangler dev on port 8787, local D1):
-//   sort the inbox → approve a message → payoff panel → the X-ray teaser →
-//   pause the hero → "Talk to us" with only the required fields →
+//   sort the inbox → approve a message → payoff panel → pause the hero →
+//   an old /#talk link lands on /talk → the X-ray note on /examples →
+//   "Talk to us" from the header with only the required fields →
 //   confirmation, then the row is read back from local D1, with the time
 //   its email alert went to the (simulated) send_email binding.
 //
@@ -107,21 +108,29 @@ try {
   const payoff = await run<string>(`(() => { const p = document.querySelector("[data-inbox-done]"); return p.hidden ? "hidden" : p.textContent.replace(/\\s+/g, " ").trim(); })()`);
   check(/3 for plain software, 3 for AI, 2 for you/.test(payoff), `inbox: payoff panel ("${payoff.slice(0, 80)}…")`);
 
-  // 3. X-ray is "coming soon": an example, no form.
-  const soon = await run<{ form: boolean; steps: number; kicker: string }>(`({
-    form: !!document.querySelector("[data-xray-form]"),
-    steps: document.querySelectorAll("#xray .xray-step").length,
-    kicker: document.querySelector("#xray .section-eyebrow").textContent.trim(),
-  })`);
-  check(!soon.form && soon.steps >= 3 && /Coming soon/.test(soon.kicker), `x-ray: coming soon with an example (${soon.steps} steps)`);
-
-  // 4. Hero motion can be paused.
+  // 3. Hero motion can be paused.
   const paused = await run<string>(`(() => { const b = document.querySelector("[data-motion-toggle]"); b.click(); const r = b.getAttribute("aria-pressed") + " " + document.querySelector("[data-hero]").classList.contains("motion-paused"); b.click(); return r; })()`);
   check(paused === "true true", `hero: motion pauses ("${paused}")`);
 
-  // 5. Talk to us: only four fields are required.
+  // 4. Old links to the one-page site open the page their section moved to.
+  await send("Page.navigate", { url: `${base}/?task=Quotes#talk` });
+  const moved = await waitFor(`location.pathname === "/talk" && document.querySelector('textarea[name="task"]').value === "Quotes"`, 8000);
+  check(moved, "moved: /?task=…#talk opens /talk with the task filled in");
+
+  // 5. X-ray is "coming soon": a note on the Examples page, no form.
+  await send("Page.navigate", { url: `${base}/examples` });
+  await sleep(1500);
+  const soon = await run<{ form: boolean; kicker: string }>(`({
+    form: !!document.querySelector("[data-xray-form]"),
+    kicker: document.querySelector("#xray .section-eyebrow").textContent.trim(),
+  })`);
+  check(!soon.form && /Coming soon/.test(soon.kicker), `x-ray: coming soon on /examples ("${soon.kicker}")`);
+
+  // 6. Talk to us, from the header: only four fields are required.
+  await run(`document.querySelector(".cmast-cta").click()`);
+  await waitFor(`location.pathname === "/talk" && !!document.querySelector("[data-apply-form]")`, 8000);
+  await sleep(800);
   await run(`(() => {
-    document.querySelector('.masthead-cta').click();
     const f = document.querySelector("[data-apply-form]");
     const set = (n, v) => { const el = f.elements.namedItem(n); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); };
     set("name", "Flow Test");

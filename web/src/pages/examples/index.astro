@@ -1,0 +1,26 @@
+---
+// Chapter: Examples. The worked examples, and the X-ray: a short note while
+// it's on its way, the live tool once XRAY_LIVE_ON_SITE is on.
+import Base from "../../layouts/Base.astro";
+import Examples from "../../components/Examples.astro";
+import XRay from "../../components/XRay.astro";
+import PageHead from "../../components/shell/PageHead.astro";
+import Room from "../../components/shell/Room.astro";
+import XRayNote from "../../components/shell/XRayNote.astro";
+import NextChapter from "../../components/shell/NextChapter.astro";
+import { chapter, roomProps } from "../../data/chapters.ts";
+import { XRAY_LIVE_ON_SITE } from "../../data/site.ts";
+
+const c = chapter("examples");
+const sections = [
+  { id: "examples", label: "The examples" },
+  { id: "xray", label: XRAY_LIVE_ON_SITE ? "X-ray a workflow" : "Coming soon" },
+];
+---
+
+<Base current="examples" title={c.label} description={c.lede}>
+  <PageHead chapterKey="examples" sections={sections} />
+  <Room {...roomProps(sections, 0)}><Examples /></Room>
+  <Room {...roomProps(sections, 1)}>{XRAY_LIVE_ON_SITE ? <XRay /> : <XRayNote />}</Room>
+  <NextChapter after="examples" />
+</Base>

@@ -1,19 +1,18 @@
 // The site as chapters: a short home page, then one page per question a
-// visitor brings. Used by the prototype shells (lib/proto.ts) for the menu,
-// breadcrumbs, the "Next chapter" card and the home page's chapter cards.
+// visitor brings. Drives the header menu, breadcrumbs, "Chapter 02 of 05",
+// the "Next chapter" card, the home page's chapter cards and the footer.
 
 import { TALK, WAYS } from "./home.ts";
 import { INDUSTRIES_PAGE } from "./industries.ts";
 
 export type ChapterKey = "for" | "how" | "examples" | "about" | "talk";
-export type Current = ChapterKey | "home";
+/** Which menu item a page marks as current; "none" for pages outside the chapters (privacy, 404). */
+export type Current = ChapterKey | "home" | "none";
 
 export interface Chapter {
   key: ChapterKey;
   /** In the menu and breadcrumbs. */
   label: string;
-  /** In the phone tab bar, where space is tight. */
-  short: string;
   /** One line under the label: what the visitor finds there. */
   sub: string;
   path: string;
@@ -24,8 +23,7 @@ export interface Chapter {
 
 export const HOME = {
   label: "Home",
-  appLabel: "Start here",
-  short: "Start",
+  path: "/",
   sub: "What we do and why it works",
 };
 
@@ -33,7 +31,6 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "for",
     label: "Who we help",
-    short: "Industries",
     sub: "The busywork we fix, by line of work",
     path: "/for",
     title: INDUSTRIES_PAGE.title,
@@ -42,7 +39,6 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "how",
     label: "How we work",
-    short: "Process",
     sub: "The steps, the Sprint and the pilot",
     path: "/how",
     title: "How we work.",
@@ -51,7 +47,6 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "examples",
     label: "Examples",
-    short: "Examples",
     sub: "Worked examples, start to finish",
     path: "/examples",
     title: "Examples.",
@@ -60,7 +55,6 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "about",
     label: "About us",
-    short: "Team",
     sub: "The three people you'll work with",
     path: "/about",
     title: "The people you'll work with.",
@@ -69,7 +63,6 @@ export const CHAPTERS: Chapter[] = [
   {
     key: "talk",
     label: "Talk to us",
-    short: "Talk",
     sub: "Four quick fields, or a WhatsApp message",
     path: "/talk",
     title: "Talk to us.",
@@ -79,6 +72,12 @@ export const CHAPTERS: Chapter[] = [
 
 /** The chapters shown in the menu; "Talk to us" has its own button. */
 export const MENU = CHAPTERS.filter((c) => c.key !== "talk");
+
+/** The header's menu: Home first, so it's always one click back. */
+export const NAV_ITEMS: { key: "home" | ChapterKey; label: string; path: string }[] = [
+  { key: "home", label: HOME.label, path: HOME.path },
+  ...MENU.map((c) => ({ key: c.key, label: c.label, path: c.path })),
+];
 
 export const chapter = (key: ChapterKey) => CHAPTERS.find((c) => c.key === key)!;
 
@@ -111,3 +110,15 @@ export const FAQ_BY_CHAPTER = {
   how: ["What does it cost?", "What happens when it gets something wrong?", "Which AI do you use?", "Do we have to change our software?"],
   about: ["Will this replace my team?", "What about our data?", "Do you work outside Bengaluru?"],
 };
+
+export interface SectionLink {
+  id: string;
+  label: string;
+}
+
+/** Props for the i-th Room on a chapter page: its section, number and surface (alternating). */
+export const roomProps = (sections: SectionLink[], i: number) => ({
+  id: sections[i]!.id,
+  n: i + 1,
+  tone: (i % 2 === 0 ? "paper" : "grid") as "paper" | "grid",
+});

@@ -1,14 +1,8 @@
-/* The two prototype shells (lib/proto.ts), loaded only by their pages
-   (layouts/ShellLayout.astro).
-
-   Shared: rooms (each section on its own surface), the page head with its
+/* The site's frame: the header (components/shell/ChapterHeader.astro),
+   rooms (each section on its own surface), the page head with its
    breadcrumb and section bar, the "Next chapter" card, the home page's
-   chapter cards and the way into each kind of visitor ("doors"), and smooth
-   page-to-page transitions.
-   .shell-chapters (C): a header that never hides, a section bar that fills
-   as you read.
-   .shell-app (D): a fixed sidebar (a tab bar on phones), and sections shown
-   one at a time. */
+   chapter cards and its ways in ("doors"), and smooth page-to-page
+   transitions. */
 
 /* ==========================================================================
    Page-to-page transitions
@@ -120,12 +114,12 @@
    the compositor, tied to scrolling, so it's smooth on cheaper phones. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .shell-chapters .room {
+    .room {
       animation: room-in linear both;
     }
     /* Kept apart from the shorthand above, so the minifier can't fold the
        timeline into it (browsers reject a timeline inside "animation"). */
-    html.shell-chapters .room {
+    html .room {
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
     }
@@ -142,24 +136,6 @@
     translate: none;
     scale: none;
   }
-}
-
-/* The way on, in the app shell where sections show one at a time. */
-.room-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin: 0 calc(var(--page-x) + 26px);
-  padding: 24px 0 clamp(32px, 4vw, 48px);
-  border-top: 1px solid rgb(0 0 0 / 0.08);
-}
-.room-step {
-  font: 500 0.74rem/1.4 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 /* ==========================================================================
@@ -817,16 +793,16 @@
 }
 
 /* ==========================================================================
-   Prototype C: Chapters
+   The header
    ========================================================================== */
 
-.shell-chapters {
+html {
   scroll-padding-top: 170px;
 }
-.shell-chapters.is-home {
+html.is-home {
   scroll-padding-top: 96px;
 }
-.shell-chapters:not(.is-home) main {
+html:not(.is-home) main {
   padding-top: 88px;
 }
 /* The header: always there. Clear over the hero, glass once you scroll. */
@@ -852,10 +828,10 @@
   view-transition-name: site-header;
 }
 @supports (animation-timeline: scroll()) {
-  .shell-chapters.is-home .cmast {
+  .is-home .cmast {
     animation: cmast-glass linear both;
   }
-  html.shell-chapters.is-home .cmast {
+  html.is-home .cmast {
     animation-timeline: scroll(root);
     animation-range: 0 120px;
   }
@@ -989,17 +965,13 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* The home hero sits under the header, which already floats over it. */
-.shell-chapters .hero {
-  margin: 0;
-}
 /* The WhatsApp button stays out of the text on phones: just the icon. */
 @media (max-width: 700px) {
-  .shell-chapters .wa-float {
+  .wa-float {
     min-height: 52px;
     padding: 0 10px;
   }
-  .shell-chapters .wa-float > span:not(.visually-hidden, .wa-glyph) {
+  .wa-float > span:not(.visually-hidden, .wa-glyph) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1011,19 +983,11 @@
 
 /* The inbox's message card sticks below the header on phones, not under it. */
 @media (max-width: 900px) {
-  .shell-chapters .inbox-stream {
+  .inbox-stream {
     top: 84px;
-  }
-  .shell-app .inbox-stream {
-    top: 66px;
   }
 }
 
-/* Inner pages that bring their own top (industry and example pages). */
-.shell-chapters .ind-head,
-.shell-chapters .case {
-  margin-top: 0;
-}
 
 @media (max-width: 1100px) {
   .cmast-nav a {
@@ -1052,7 +1016,7 @@
   .cmast-here span {
     color: var(--control);
   }
-  .shell-chapters .menu-toggle {
+  .menu-toggle {
     display: grid;
   }
 }
@@ -1071,7 +1035,7 @@
   .cmast-cta .arrow {
     display: none;
   }
-  .shell-chapters .lnav {
+  .lnav {
     top: 80px;
   }
 }
@@ -1082,320 +1046,7 @@
 }
 
 /* ==========================================================================
-   Prototype D: App
-   ========================================================================== */
-
-.app {
-  display: grid;
-  grid-template-columns: 292px minmax(0, 1fr);
-  min-height: 100svh;
-}
-.app-main {
-  min-width: 0;
-  padding: 12px 12px 0 0;
-}
-.app-top {
-  display: none;
-}
-.app-side {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  height: 100svh;
-  padding: 24px 14px 14px;
-  overflow-y: auto;
-  view-transition-name: app-side;
-}
-.app-brand {
-  padding: 4px 12px 8px;
-}
-.side-nav ul {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.side-nav a {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  color: var(--body);
-  text-decoration: none;
-  transition: background-color 0.25s var(--ease-out);
-}
-.side-nav a:hover {
-  background: rgb(255 255 255 / 0.6);
-}
-.side-pill {
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgb(0 0 0 / 0.06);
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 14px 30px -22px rgb(0 0 0 / 0.5);
-  view-transition-name: side-pill;
-}
-.side-ico,
-.side-text {
-  position: relative;
-}
-.side-text {
-  display: grid;
-  gap: 1px;
-}
-.side-text b {
-  color: var(--ink);
-  font-size: 0.96rem;
-  font-weight: 600;
-  font-stretch: 104%;
-}
-.side-short {
-  display: none;
-}
-.side-text small {
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--muted);
-}
-/* Icons, drawn with three bars each: one shape per chapter. */
-.side-ico {
-  display: grid;
-  place-content: center;
-  gap: 3px;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgb(0 0 0 / 0.07);
-  border-radius: 12px;
-  background: var(--surface);
-  transition:
-    background-color 0.3s,
-    border-color 0.3s;
-}
-.side-ico i {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--ink);
-}
-.ico-home i:nth-child(1) { width: 16px; }
-.ico-home i:nth-child(2) { width: 10px; }
-.ico-home i:nth-child(3) { width: 13px; }
-.ico-for { grid-template-columns: repeat(3, 5px); grid-auto-rows: 5px; }
-.ico-for i { height: 5px; border-radius: 50%; }
-.ico-how i:nth-child(1) { width: 6px; }
-.ico-how i:nth-child(2) { width: 11px; }
-.ico-how i:nth-child(3) { width: 16px; }
-.ico-examples i { width: 16px; height: 4px; }
-.ico-examples i:nth-child(2) { background: var(--accent); }
-.ico-about { grid-template-columns: repeat(3, 7px); gap: 2px; }
-.ico-about i { height: 7px; border-radius: 50%; }
-.side-nav a[aria-current] .side-ico {
-  border-color: var(--ink);
-  background: var(--ink);
-}
-.side-nav a[aria-current] .side-ico i {
-  background: #fff;
-}
-.side-nav a[aria-current] .ico-examples i:nth-child(2) {
-  background: var(--accent);
-}
-.side-talk {
-  display: grid;
-  gap: 10px;
-  margin-top: auto;
-  padding: 18px;
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse 80% 70% at 100% 120%, rgb(255 91 31 / 0.45), rgb(255 91 31 / 0) 70%),
-    var(--night);
-  color: var(--on-night-muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-.side-talk-title {
-  color: var(--on-night);
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-.side-talk .btn {
-  width: 100%;
-  min-height: 44px;
-}
-
-/* The content: a large window to the right of the sidebar. */
-.shell-app main {
-  min-height: calc(100svh - 12px);
-  padding-bottom: 12px;
-  border: 1px solid rgb(0 0 0 / 0.05);
-  border-radius: 28px;
-  background: var(--bg2);
-  view-transition-name: app-window;
-}
-.shell-app .room {
-  margin: 0 12px;
-}
-.shell-app .phead {
-  padding-top: clamp(36px, 5vw, 72px);
-}
-.shell-app .hero {
-  min-height: min(100svh - 24px, 900px);
-  padding-top: calc(7vh + 20px);
-  border-radius: 28px 28px 0 0;
-}
-@media (min-width: 981px) {
-  /* Beside the sidebar the hero is narrower: a smaller stage, no flow line or
-     test card (the same story is in "How we work"), and the copy kept clear
-     of the agent card. */
-  .shell-app .art-day .day-stage {
-    width: min(540px, 38vw);
-  }
-  .shell-app .art-day .day-flow,
-  .shell-app .day-card-tests {
-    display: none;
-  }
-  :root .shell-app .hero-copy {
-    max-width: min(36rem, 52%);
-  }
-  :root .shell-app .hero-title {
-    font-size: clamp(2.6rem, 1rem + 3.4vw, 5rem);
-  }
-}
-.shell-app .site-foot {
-  padding-inline: 26px;
-}
-/* Switching between sections is a gentle swap inside the window. */
-::view-transition-old(app-window) {
-  animation: vt-out 0.24s var(--ease-out) both;
-}
-::view-transition-new(app-window) {
-  animation: vt-in 0.45s var(--ease-out) both;
-}
-
-/* The section bar as an app's segmented control. */
-.shell-app .lnav {
-  top: 12px;
-  justify-content: flex-start;
-  margin: 4px 0 16px;
-  padding: 0 12px;
-}
-.wf-tabs .room-next {
-  display: flex;
-}
-.room-next {
-  display: none;
-}
-/* The window fills the screen even when a section is short. */
-.wf-tabs .room {
-  min-height: 60svh;
-}
-
-@media (max-width: 980px) {
-  .app {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .app-main {
-    padding: 0 8px calc(92px + env(safe-area-inset-bottom));
-  }
-  .app-top {
-    position: sticky;
-    z-index: 40;
-    top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px;
-    background: rgb(238 238 235 / 0.88);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    view-transition-name: app-top;
-  }
-  .app-top .brand-name {
-    font-size: 1.05rem;
-  }
-  .app-side {
-    position: fixed;
-    z-index: 40;
-    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
-    flex-direction: row;
-    gap: 0;
-    height: auto;
-    padding: 6px;
-    overflow: visible;
-    border: 1px solid rgb(0 0 0 / 0.08);
-    border-radius: 22px;
-    background: rgb(255 255 255 / 0.9);
-    -webkit-backdrop-filter: blur(18px) saturate(1.2);
-    backdrop-filter: blur(18px) saturate(1.2);
-    box-shadow: 0 20px 44px -22px rgb(0 0 0 / 0.5);
-  }
-  .app-brand,
-  .side-talk,
-  .side-text small {
-    display: none;
-  }
-  .side-nav {
-    width: 100%;
-  }
-  .side-nav ul {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
-  }
-  .side-nav a {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 4px;
-    padding: 6px 2px 7px;
-    border-radius: 16px;
-    text-align: center;
-  }
-  .side-ico {
-    width: 34px;
-    height: 30px;
-    border-radius: 10px;
-  }
-  .side-long {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .side-text b.side-short {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-  .shell-app main {
-    min-height: 0;
-    border-radius: 22px;
-  }
-  .shell-app .room {
-    margin: 0 6px;
-  }
-  .shell-app .lnav {
-    top: 62px;
-  }
-  .shell-app .hero {
-    min-height: 0;
-    padding-top: 32px;
-  }
-  .shell-app .wa-float {
-    display: none;
-  }
-}
-
-/* ==========================================================================
-   Narrow screens, both shells
+   Narrow screens
    ========================================================================== */
 
 @media (max-width: 1100px) {

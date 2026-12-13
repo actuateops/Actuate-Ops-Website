@@ -31,15 +31,8 @@ export const WHATSAPP = {
 export const whatsappHref = (text: string = WHATSAPP.text) =>
   `https://wa.me/${BRAND.whatsapp.digits}?text=${encodeURIComponent(text)}`;
 
-export const NAV = [
-  { href: "/#how", label: "How it works" },
-  { href: "/#ways", label: "Ways to work" },
-  { href: "/#examples", label: "Examples" },
-  { href: "/#about", label: "About" },
-];
-
-/** The one main action everywhere: a short message to start a conversation. */
-export const CONTACT = { href: "/#talk", label: "Talk to us" };
+/** The one main action everywhere: a short message to start a conversation. The menu is in data/chapters.ts. */
+export const CONTACT = { href: "/talk", label: "Talk to us" };
 
 /**
  * The workflow X-ray is built (worker/xray.ts) but not live yet. While this

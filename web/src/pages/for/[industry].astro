@@ -20,6 +20,6 @@ interface Props {
 const { industry: d } = Astro.props;
 ---
 
-<Base title={d.seoTitle} description={d.description} inner whatsapp={industryWhatsApp(d)}>
+<Base current="for" title={d.seoTitle} description={d.description} whatsapp={industryWhatsApp(d)}>
   <IndustryBody industry={d} />
 </Base>

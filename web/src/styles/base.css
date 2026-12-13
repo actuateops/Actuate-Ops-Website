@@ -1,4 +1,4 @@
-/* Shared structure: reset, type, buttons, masthead, hero skeleton and simple
+/* Shared structure: reset, type, buttons, brand, hero skeleton and simple
    pages. Colours come from the palette custom properties generated from
    styles/tokens.css; the hero is in hero.css and the other sections in
    sections.css. */
@@ -155,19 +155,7 @@ main:focus {
   transform: translateX(3px);
 }
 
-/* ---------- Masthead ---------- */
-.masthead {
-  position: absolute;
-  z-index: 20;
-  inset: 0 0 auto;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 24px;
-  height: var(--header-h);
-  padding: 0 var(--page-x);
-  color: var(--ink);
-}
+/* ---------- Brand ---------- */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -183,38 +171,6 @@ main:focus {
 .mark {
   color: var(--ink);
   overflow: visible;
-}
-.nav ul {
-  display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.nav a {
-  display: block;
-  padding: 9px 14px;
-  border-radius: 999px;
-  font-size: 0.92rem;
-  text-decoration: none;
-  color: var(--body);
-  transition: color 0.2s, background-color 0.2s;
-}
-.nav a:hover {
-  color: var(--ink);
-}
-.masthead-cta {
-  justify-self: end;
-  min-height: 40px;
-}
-
-@media (max-width: 860px) {
-  .masthead {
-    grid-template-columns: 1fr auto;
-  }
-  .nav {
-    display: none;
-  }
 }
 
 /* ---------- Hero skeleton ---------- */

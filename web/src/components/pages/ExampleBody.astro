@@ -22,7 +22,7 @@ const industry = INDUSTRIES.find((i) => i.example === entry.id);
   <article class="case">
     <header class="case-head">
       <p class="section-eyebrow">
-        <a href="/#examples">Examples</a>
+        <a href="/">Home</a><span aria-hidden="true">/</span><a href="/examples">Examples</a>
         {isExample && <span class="sample-tag">Example</span>}
       </p>
       <h1>{d.title}</h1>
@@ -101,6 +101,6 @@ const industry = INDUSTRIES.find((i) => i.example === entry.id);
         <span>Next example</span>
         <b>{next.data.title}</b>
       </a>
-      <a class="btn btn-primary" href="/#talk">Talk to us about yours <span class="arrow" aria-hidden="true">→</span></a>
+      <a class="btn btn-primary" href="/talk">Talk to us about yours <span class="arrow" aria-hidden="true">→</span></a>
     </nav>
   </article>

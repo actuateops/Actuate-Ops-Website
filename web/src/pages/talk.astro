@@ -1,0 +1,19 @@
+---
+// Chapter: Talk to us. What happens after you write, then the form, with
+// WhatsApp and email beside it. Messages started elsewhere (the calculator)
+// arrive as /talk?task=…, which scripts/apply.ts puts in the task field.
+import Base from "../layouts/Base.astro";
+import Talk from "../components/Talk.astro";
+import PageHead from "../components/shell/PageHead.astro";
+import Room from "../components/shell/Room.astro";
+import TalkSteps from "../components/shell/TalkSteps.astro";
+import { chapter } from "../data/chapters.ts";
+
+const c = chapter("talk");
+---
+
+<Base current="talk" title={c.label} description={c.lede}>
+  <PageHead chapterKey="talk" />
+  <Room id="next-steps" n={1} tone="grid"><TalkSteps /></Room>
+  <Room id="talk" n={2} tone="paper"><Talk eyebrow="Your message" title="Tell us about one task." body={false} /></Room>
+</Base>

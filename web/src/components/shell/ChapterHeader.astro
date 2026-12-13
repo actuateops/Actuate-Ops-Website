@@ -1,35 +1,35 @@
 ---
-// Prototype C's header: always on screen, the current chapter marked, the
-// main action on the right, and a thin line along the bottom that fills as
-// the visitor reads down the page. On phones: the chapter you're in next to
-// the name, and a menu with what each chapter holds.
+// The site header: always on screen, with Home and each chapter in the
+// menu, the page you're on marked, the main action on the right, and a thin
+// line along the bottom that fills as you read down the page. On phones:
+// the page you're on next to the name, and a menu with what each chapter
+// holds.
 import Mark from "../Mark.astro";
 import { BRAND, WHATSAPP, whatsappHref } from "../../data/site.ts";
-import { CHAPTERS, HOME, MENU, chapter, type Current } from "../../data/chapters.ts";
+import { CHAPTERS, HOME, NAV_ITEMS, chapter, type Current } from "../../data/chapters.ts";
 
 interface Props {
   current: Current;
-  prefix: string;
 }
-const { current, prefix } = Astro.props;
-const here = current === "home" ? HOME.label : chapter(current).label;
+const { current } = Astro.props;
+const here = current === "home" ? HOME.label : current === "none" ? "" : chapter(current).label;
 const talk = chapter("talk");
 ---
 
 <header class="cmast">
-  <a class="brand" href={prefix} aria-label={`${BRAND.name}, home`}>
+  <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
     <Mark class="brand-mark" />
     <span class="brand-name">{BRAND.name}</span>
   </a>
-  <p class="cmast-here" aria-hidden="true"><span>/</span>{here}</p>
+  {here && <p class="cmast-here" aria-hidden="true"><span>/</span>{here}</p>}
 
   <nav class="cmast-nav" aria-label="Main">
     <ul>
-      {MENU.map((c) => (
+      {NAV_ITEMS.map((item) => (
         <li>
-          <a href={`${prefix}${c.path}`} aria-current={current === c.key ? "page" : undefined}>
-            {current === c.key && <span class="cmast-pill" aria-hidden="true"></span>}
-            <span class="cmast-label">{c.label}</span>
+          <a href={item.path} aria-current={current === item.key ? "page" : undefined}>
+            {current === item.key && <span class="cmast-pill" aria-hidden="true"></span>}
+            <span class="cmast-label">{item.label}</span>
           </a>
         </li>
       ))}
@@ -37,7 +37,7 @@ const talk = chapter("talk");
   </nav>
 
   <div class="cmast-end">
-    <a class:list={["btn", "btn-primary", "cmast-cta", { "is-here": current === "talk" }]} href={`${prefix}${talk.path}`} aria-current={current === "talk" ? "page" : undefined}>
+    <a class:list={["btn", "btn-primary", "cmast-cta", { "is-here": current === "talk" }]} href={talk.path} aria-current={current === "talk" ? "page" : undefined}>
       {talk.label} <span class="arrow" aria-hidden="true">→</span>
     </a>
     <button class="menu-toggle" type="button" popovertarget="cmenu" aria-label="Menu">
@@ -51,13 +51,13 @@ const talk = chapter("talk");
     <nav aria-label="Main">
       <ul>
         <li>
-          <a href={prefix} aria-current={current === "home" ? "page" : undefined} data-menu-link>
+          <a href={HOME.path} aria-current={current === "home" ? "page" : undefined} data-menu-link>
             <b>{HOME.label}</b><span>{HOME.sub}</span>
           </a>
         </li>
         {CHAPTERS.map((c) => (
           <li>
-            <a href={`${prefix}${c.path}`} aria-current={current === c.key ? "page" : undefined} data-menu-link>
+            <a href={c.path} aria-current={current === c.key ? "page" : undefined} data-menu-link>
               <b>{c.label}</b><span>{c.sub}</span>
             </a>
           </li>

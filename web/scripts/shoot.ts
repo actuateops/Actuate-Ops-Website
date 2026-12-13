@@ -24,9 +24,13 @@ const wait = Number(args.find((a) => a.startsWith("--wait="))?.slice(7) ?? 2600)
 const only = args.find((a) => a.startsWith("--pages="))?.slice(8);
 const defaultPages = [
   { name: "home", path: "/" },
+  { name: "how", path: "/how" },
   { name: "industries", path: "/for" },
   { name: "industry", path: "/for/clinics" },
+  { name: "examples", path: "/examples" },
   { name: "example", path: "/examples/distributor-quotes" },
+  { name: "about", path: "/about" },
+  { name: "talk", path: "/talk" },
   { name: "privacy", path: "/privacy" },
   { name: "404", path: "/no-such-page" },
 ];

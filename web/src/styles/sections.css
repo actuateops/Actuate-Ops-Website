@@ -13,12 +13,6 @@ html {
 }
 
 /* ---------- Header additions ---------- */
-.masthead-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-self: end;
-}
 .menu-toggle {
   display: none;
   place-content: center;
@@ -2189,11 +2183,6 @@ input:focus-visible {
 }
 
 /* ---------- Inner pages: examples, privacy, 404 ---------- */
-.inner .masthead {
-  position: relative;
-  top: 0;
-  margin-top: 12px;
-}
 .case,
 .prose-page {
   max-width: 980px;
@@ -2556,41 +2545,6 @@ input:focus-visible {
   background: var(--accent);
   box-shadow: 10px 0 0 rgb(255 91 31 / 0.4);
   margin-right: 10px;
-}
-
-/* The header comes back when scrolling up on a long page (M7). */
-.masthead.is-floating {
-  position: fixed;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  height: 64px;
-  padding: 0 calc(var(--page-x) - 4px);
-  border: 1px solid rgb(0 0 0 / 0.06);
-  border-radius: 18px;
-  background: rgb(246 246 244 / 0.86);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  box-shadow: 0 16px 40px -28px rgb(0 0 0 / 0.45);
-  animation: masthead-in 0.35s var(--ease-out);
-}
-.masthead.is-floating .nav ul {
-  background: transparent;
-  border-color: transparent;
-}
-@keyframes masthead-in {
-  from {
-    translate: 0 -120%;
-  }
-}
-/* Small phones keep the main action in the header (L7). */
-@media (max-width: 420px) {
-  .masthead-cta {
-    display: inline-flex;
-    min-height: 38px;
-    padding: 0 12px;
-    font-size: 0.86rem;
-  }
 }
 
 /* Readable inactive steps in the scroll story (H5): colour, not opacity. */

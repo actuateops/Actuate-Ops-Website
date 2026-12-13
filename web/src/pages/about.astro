@@ -1,0 +1,26 @@
+---
+// Chapter: About us. The three people you'll work with, and the questions
+// about trust: your team, your data, where we work.
+import Base from "../layouts/Base.astro";
+import About from "../components/About.astro";
+import Faq from "../components/Faq.astro";
+import PageHead from "../components/shell/PageHead.astro";
+import Room from "../components/shell/Room.astro";
+import NextChapter from "../components/shell/NextChapter.astro";
+import { FAQ_BY_CHAPTER, chapter, roomProps } from "../data/chapters.ts";
+
+const c = chapter("about");
+const sections = [
+  { id: "about", label: "The team" },
+  { id: "about-faq", label: "Questions" },
+];
+---
+
+<Base current="about" title={c.label} description={c.lede}>
+  <PageHead chapterKey="about" sections={sections} />
+  <Room {...roomProps(sections, 0)}><About /></Room>
+  <Room {...roomProps(sections, 1)}>
+    <Faq id="about-faq" title="What owners ask before they trust us." only={FAQ_BY_CHAPTER.about} />
+  </Room>
+  <NextChapter after="about" />
+</Base>

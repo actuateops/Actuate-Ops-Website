@@ -8,10 +8,6 @@ import { ABOUT, WAYS } from "../../data/home.ts";
 import { INDUSTRIES } from "../../data/industries.ts";
 import { MENU, chapterNumber } from "../../data/chapters.ts";
 
-interface Props {
-  prefix: string;
-}
-const { prefix } = Astro.props;
 const examples = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order).slice(0, 2);
 const stages = [
   { when: WAYS.sprint.when, label: WAYS.sprint.label },
@@ -31,7 +27,7 @@ const go: Record<string, string> = {
   <ul class="ch-grid">
     {MENU.map((c, i) => (
       <li class={`ch-card ch-${c.key}`} data-reveal style={`--i:${i}`}>
-        <a href={`${prefix}${c.path}`}>
+        <a href={c.path}>
           <span class="ch-kicker">Chapter {chapterNumber(c.key)}</span>
           <h3 style={`view-transition-name: ch-${c.key}`}>{c.title}</h3>
           <p class="ch-sub">{c.sub}</p>

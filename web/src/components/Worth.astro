@@ -103,7 +103,7 @@ const label = (unit: string) => `${unit.charAt(0).toUpperCase()}${unit.slice(1)}
       <p class="visually-hidden" aria-live="polite" data-out="live"></p>
 
       <div class="worth-actions" data-wa-hide>
-        <a class="btn btn-accent" href="/#talk" aria-describedby="worth-send-note" data-worth-send>Send these numbers <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn-accent" href="/talk" aria-describedby="worth-send-note" data-worth-send>Send these numbers <span class="arrow" aria-hidden="true">→</span></a>
         <WhatsAppLink class="btn btn-on-dark" label="WhatsApp them" text={view.whatsapp} aria-describedby="worth-send-note" data-worth-wa />
       </div>
       <p class="worth-send-note" id="worth-send-note">{WORTH.sendNote}</p>

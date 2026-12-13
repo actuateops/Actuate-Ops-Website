@@ -1,0 +1,32 @@
+---
+// Chapter: How we work. The steps, the Sprint and the pilot, what you get,
+// and the questions about the work itself.
+import Base from "../layouts/Base.astro";
+import Process from "../components/Process.astro";
+import Ways from "../components/Ways.astro";
+import Deliverables from "../components/Deliverables.astro";
+import Faq from "../components/Faq.astro";
+import PageHead from "../components/shell/PageHead.astro";
+import Room from "../components/shell/Room.astro";
+import NextChapter from "../components/shell/NextChapter.astro";
+import { FAQ_BY_CHAPTER, chapter, roomProps } from "../data/chapters.ts";
+
+const c = chapter("how");
+const sections = [
+  { id: "how", label: "The six steps" },
+  { id: "ways", label: "Sprint and pilot" },
+  { id: "deliverables", label: "What you get" },
+  { id: "how-faq", label: "Questions" },
+];
+---
+
+<Base current="how" title={c.label} description={c.lede}>
+  <PageHead chapterKey="how" sections={sections} />
+  <Room {...roomProps(sections, 0)}><Process /></Room>
+  <Room {...roomProps(sections, 1)}><Ways /></Room>
+  <Room {...roomProps(sections, 2)}><Deliverables /></Room>
+  <Room {...roomProps(sections, 3)}>
+    <Faq id="how-faq" title="What owners ask about the work." only={FAQ_BY_CHAPTER.how} />
+  </Room>
+  <NextChapter after="how" />
+</Base>
