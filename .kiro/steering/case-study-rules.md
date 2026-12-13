@@ -4,7 +4,9 @@ inclusion: always
 
 # Rules for the "bill and proof vault" case study
 
-These rules apply to every file, spec, commit message, alt text and meta tag for this case study. They override any other instruction.
+Scope: these rules apply only when working on the bill and proof vault case study (its page, components, data, tests, alt text, meta tags and commit messages). Ignore them for any other work in this workspace.
+
+Where these rules and the existing actuateops.com conventions differ (button names, colors, components, layout, navigation), the website's conventions win. The confidentiality and honesty rules below always apply.
 
 ## Confidentiality: never include
 - The client's name, the original product name, or any name from the client's documents. Use only "an accounting firm" and "a bill and proof vault".
@@ -16,15 +18,15 @@ These rules apply to every file, spec, commit message, alt text and meta tag for
 ## Honesty
 - Never say or imply the product was built, launched, piloted, shipped or has users. No "results", "metrics", "users love", or project status.
 - Claims stop at what was done: questions, research, decisions, architecture, cost model and plans.
+- Words like "pilot", "launch" and "users" may appear only when they describe the plan (for example, the Pilot stage of the build plan), never as something that happened.
 
 ## Wording
-- Use the text in `case-study-content.json` exactly as written. Don't invent, expand or "improve" copy. If text is missing for a UI need (e.g., a button label), propose it in the spec for approval.
-- American English (color, behavior, organize).
-- First person singular ("I"), unless told the site speaks as "we".
+- The page speaks as Actuate Ops: "we", "our", "us", never "I" or "my".
+- Use the text in the case study content file as written. Don't invent or expand copy; propose any new UI text (button labels, tags) before adding it.
 
 ## Build
 - Astro components plus plain TypeScript. No new UI framework or runtime dependency without approval.
 - Progressive enhancement: everything is readable without scripts.
 - WCAG 2.2 AA; respect `prefers-reduced-motion`.
-- Reuse the site's existing styles and components; add only one accent color (not teal).
-- Don't change other pages or the form, Worker, database or deploy setup.
+- Reuse the site's existing styles, tokens and components.
+- Don't change the contact form, Worker, database or deploy setup. Other pages change only to link to the case study.
