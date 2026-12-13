@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: the machine, opened up</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("../../../../web/public/fonts/archivo-wdth.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: "Geist Mono"; src: url("../../../../web/public/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #eeeeeb; --bg2: #f6f6f4; --surface: #fff; --ink: #121212; --body: #3a3a38; --muted: #5c5c59;
+  --accent: #ff5b1f; --accent-text: #b83a0b; --accent-soft: #fff1e9; --line: #d4d4cf; --control: #858581;
+  --mono: "Geist Mono", ui-monospace, Menlo, monospace; --sans: "Archivo", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; color: var(--body); font: 1.0625rem/1.6 var(--sans); -webkit-font-smoothing: antialiased;
+  background:
+    linear-gradient(rgb(0 0 0 / .035) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgb(0 0 0 / .035) 1px, transparent 1px) 0 0 / 12px 12px, var(--bg);
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 6px; }
+.proto-bar {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;
+  padding: 10px clamp(16px, 4vw, 56px); background: var(--ink); color: #f6f6f4; font: 500 .8rem/1.4 var(--mono);
+}
+.proto-bar b { color: var(--accent); font-weight: 600; }
+.wrap { max-width: 1360px; margin: 0 auto; padding: clamp(28px, 5vw, 64px) clamp(16px, 4vw, 56px) 80px; }
+.crumbs { font: 500 .8rem var(--mono); color: var(--muted); margin-bottom: 26px; }
+.eyebrow { font: 600 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); }
+h2 { margin: 8px 0 12px; font: 760 clamp(2rem, 4.4vw, 3.4rem)/1.02 var(--sans); font-stretch: 112%; color: var(--ink); letter-spacing: -.015em; max-width: 18ch; }
+.intro { max-width: 62ch; margin: 0 0 26px; }
+.draft { border-bottom: 2px dotted var(--accent); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 14px; }
+.modes { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.modes button {
+  border: 0; background: none; padding: 10px 18px; border-radius: 999px; font-weight: 600; cursor: pointer; color: var(--body);
+}
+.modes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.hint { margin: 0; font-size: .95rem; color: var(--muted); max-width: 60ch; }
+.hint strong { color: var(--ink); font-weight: 600; }
+
+.stage { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 1100px) { .stage { grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); } }
+.card {
+  border-radius: 24px; border: 1px solid rgb(255 255 255 / .8); background: rgb(255 255 255 / .62);
+  backdrop-filter: blur(16px); box-shadow: 0 40px 80px -50px rgb(0 0 0 / .45), 0 1px 0 rgb(255 255 255 / .9) inset;
+}
+.machine { padding: clamp(10px, 2vw, 22px); }
+.machine svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 8px 12px; font: 500 .74rem var(--mono); color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border-radius: 3px; border: 1.5px solid var(--control); background: #fff; }
+.legend .l-out::before { border-style: dashed; background: transparent; }
+.legend .l-flow::before { border: 0; height: 4px; vertical-align: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 10px); }
+.legend .l-on::before { border-color: var(--accent); background: var(--accent-soft); }
+
+/* SVG parts */
+.part { cursor: pointer; transition: opacity .35s; outline: none; }
+.part .box { fill: #fff; stroke: #c3c3be; stroke-width: 1.5; transition: fill .3s, stroke .3s, stroke-width .3s; }
+.part.inner .box { fill: var(--bg2); }
+.part.outside .box { fill: rgb(255 255 255 / .5); stroke-dasharray: 7 6; }
+.part .name { fill: var(--ink); font: 650 18px var(--sans); font-stretch: 104%; }
+.idle .pipe .oil { stroke-dasharray: 4 10; animation: flow 2.6s linear infinite; }
+.idle .gear { animation: spin 14s linear infinite; }
+.machine-view { position: relative; }
+.zoom-out {
+  position: absolute; right: 10px; bottom: 10px; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--ink); background: rgb(255 255 255 / .92); font-weight: 600; font-size: .9rem;
+}
+.part .cap { fill: var(--muted); font: 500 11.5px var(--mono); }
+.part .ico { fill: none; stroke: var(--body); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.part:hover .box, .part:focus-visible .box { stroke: var(--ink); stroke-width: 2; }
+.part:focus-visible .box { stroke: var(--accent-text); stroke-width: 3; }
+.part.is-active .box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+.part.is-active .ico { stroke: var(--accent-text); }
+.part.is-linked .box { stroke: var(--ink); }
+.is-dim { opacity: .32; }
+.part.is-hint .box { animation: hint 1.4s ease-in-out infinite alternate; }
+@keyframes hint { from { stroke: #c3c3be; } to { stroke: var(--accent); stroke-width: 3; } }
+
+.grp { fill: rgb(255 255 255 / .28); stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; transition: opacity .35s, stroke .3s, fill .3s; }
+.grp.is-active { stroke: var(--accent); stroke-dasharray: none; stroke-width: 2.5; fill: rgb(255 241 233 / .5); }
+.region { fill: url(#grid); stroke: #b4b4ae; stroke-width: 2; transition: stroke .3s, opacity .35s; }
+.region.is-active { stroke: var(--accent); stroke-width: 3; }
+.tag { cursor: pointer; outline: none; transition: opacity .35s; }
+.tag rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; transition: fill .3s, stroke .3s; }
+.tag text { fill: var(--muted); font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.tag:hover rect, .tag:focus-visible rect { stroke: var(--ink); }
+.tag:focus-visible rect { stroke: var(--accent-text); stroke-width: 2.5; }
+.tag.is-active rect { fill: var(--ink); stroke: var(--ink); }
+.tag.is-active text { fill: #fff; }
+.zone-label { fill: var(--muted); font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+
+.gear { transform-box: fill-box; transform-origin: center; }
+.running .gear { animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.pipe { transition: opacity .35s; }
+.pipe .bed { fill: none; stroke: #dcdcd7; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.pipe .oil { fill: none; stroke: #a9a9a4; stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; transition: stroke .3s; }
+.pipe.is-flow .bed { stroke: #ffd6c2; }
+.pipe.is-flow .oil { stroke: var(--accent); stroke-dasharray: 7 9; animation: flow .9s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+
+#token { pointer-events: none; transition: opacity .3s; }
+
+/* Bill journey stepper */
+.journey { margin-top: 14px; padding: 14px; border-top: 1px solid var(--line); }
+.stepper { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stepper .nav, .stepper .stop, .play {
+  min-height: 44px; border-radius: 12px; border: 1.5px solid var(--control); background: var(--surface); cursor: pointer; font-weight: 600;
+}
+.stepper .nav { padding: 0 16px; }
+.stepper .nav:disabled { opacity: .4; cursor: default; }
+.stops { display: flex; gap: 6px; flex-wrap: wrap; }
+.stepper .stop { min-width: 44px; font-family: var(--mono); }
+.stepper .stop[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.stepper .stop.done { border-color: var(--ink); }
+.play { padding: 0 16px; margin-left: auto; background: var(--ink); color: #fff; border-color: var(--ink); }
+.behind { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--bg2); border: 1px dashed var(--control); font-size: .95rem; }
+.behind b { display: block; font: 600 .74rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+
+/* Panel */
+.panel { padding: clamp(18px, 2.4vw, 28px); min-height: 420px; }
+@media (min-width: 1100px) { .panel { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; } }
+.p-crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font: 500 .76rem var(--mono); color: var(--muted); margin-bottom: 10px; }
+.p-crumbs button { border: 0; background: none; padding: 2px 4px; border-radius: 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--muted); }
+.p-crumbs span[aria-current] { color: var(--ink); font-weight: 600; padding: 2px 4px; }
+.panel h3 { margin: 0 0 6px; font: 750 1.7rem/1.1 var(--sans); font-stretch: 108%; color: var(--ink); }
+.panel .kicker { font: 600 .74rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent-text); }
+.panel .does { margin: 0 0 18px; font-size: 1.05rem; color: var(--ink); }
+.panel h4 { margin: 22px 0 8px; font: 600 .74rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.how { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.how li { position: relative; padding: 8px 0 8px 40px; counter-increment: s; opacity: .3; transition: opacity .45s; }
+.how li.on { opacity: 1; }
+.how li::before {
+  content: counter(s); position: absolute; left: 0; top: 7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font: 600 .78rem var(--mono); border: 1.5px solid var(--control); background: #fff;
+}
+.how li.on::before { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.how li:not(:last-child)::after { content: ""; position: absolute; left: 12.5px; top: 36px; bottom: -6px; width: 1.5px; background: var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--control); background: #fff; cursor: pointer; font-size: .9rem; font-weight: 550;
+}
+.chip:hover { border-color: var(--ink); }
+.chip small { font: 500 .7rem var(--mono); color: var(--muted); margin-right: 6px; }
+.decision { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); margin-bottom: 8px; }
+.decision .dt { font: 600 .72rem var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.decision .choice { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 4px 0; font-weight: 650; color: var(--ink); }
+.ours { font: 600 .68rem var(--mono); text-transform: uppercase; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--ink); }
+.decision p { margin: 0; font-size: .95rem; }
+.decision .also { margin-top: 6px; font-size: .85rem; color: var(--muted); }
+.note { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: .92rem; }
+.costs { list-style: none; margin: 0; padding: 0; }
+.costs li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .95rem; }
+.costs .cn { flex: 1 1 180px; color: var(--ink); }
+.pill { font: 600 .68rem var(--mono); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--control); color: var(--body); background: #fff; }
+.pill.usage { border-style: dashed; }
+.pill.forgot { border-color: var(--accent-text); color: var(--accent-text); }
+.costs .when { font: 500 .72rem var(--mono); color: var(--muted); width: 100%; }
+.empty .all { display: grid; gap: 6px; margin-top: 10px; }
+.empty .all .chip { text-align: left; border-radius: 12px; }
+.muted { color: var(--muted); font-size: .9rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="proto-bar">
+  <span><b>Prototype</b> · bill and proof vault case study · section 5</span>
+  <span>Text with a <span class="draft">dotted underline</span> and all text inside the parts is new draft text for your OK</span>
+</div>
+
+<main class="wrap">
+  <div class="crumbs">Home › Examples › From a folder of bills to a product you can build</div>
+  <div class="eyebrow">05 · The plan you get</div>
+  <h2><span class="draft">Open up the machine</span></h2>
+  <p class="intro"><span class="draft">Instead of a wall of boxes, here is the product as a machine you can open. Click any part to see what it does, how it works and where it fits. Then run one bill through it and watch each part do its job.</span></p>
+
+  <div class="controls">
+    <div class="modes" role="group" aria-label="How to explore">
+      <button type="button" data-mode="explore" aria-pressed="true">Explore the parts</button>
+      <button type="button" data-mode="bill" aria-pressed="false">Follow one bill</button>
+    </div>
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <div class="stage">
+    <div class="card machine" id="machine">
+      <div class="legend" aria-hidden="true">
+        <span>A part</span><span class="l-out">Outside our system</span><span class="l-on">Selected</span><span class="l-flow">What flows between parts</span>
+      </div>
+      <div class="machine-view">
+        <svg id="svg" role="group" aria-label="The bill and proof vault as a machine. Each part is a button."></svg>
+        <button type="button" class="zoom-out" id="zoomOut" hidden>⤢ Show the whole machine</button>
+      </div>
+      <div class="journey" id="journey" hidden>
+        <div class="stepper">
+          <button type="button" class="nav" id="back">← Back</button>
+          <div class="stops" id="stops" role="group" aria-label="Stops on the bill's journey"></div>
+          <button type="button" class="nav" id="next">Next →</button>
+          <button type="button" class="play" id="play">▶ Play the whole journey</button>
+        </div>
+        <div class="behind"><b>Behind every stop</b>Everything runs in one cloud provider's in-country region. The back end runs only when called, so it costs close to nothing while idle, and heavy work such as reading and exports runs in a background queue.</div>
+      </div>
+    </div>
+    <aside class="card panel" id="panel" aria-live="polite"></aside>
+  </div>
+</main>
+
+<script>
+/* ---------- Content. Stop texts, decisions, costs: from case-study-content.json. Part texts: draft. ---------- */
+const DECISIONS = {
+  reading: { title: "Reading the bill", choice: "Layered reading", line: "Free plans read on the phone; paid plans add AI; rules check every bill.", also: ["Phone reading only", "AI for every bill", "Ready-made invoice reader"] },
+  proof: { title: "Proof that can't be altered", choice: "Lock with a logged override", line: "Files are locked in storage; mistakes get a 'void' stamp; rare legal removals are allowed and always recorded.", also: ["A rule in the app", "Strict lock"] },
+  apps: { title: "One app or two", choice: "React Native, with a React dashboard", line: "One language (TypeScript) across the phone app, dashboard and server.", also: ["Separate native apps", "Flutter", "Mobile website"] },
+  separation: { title: "Keeping each business's data apart", choice: "Shared database with a built-in block", line: "Every record is tagged with its business, and the database itself refuses reads across businesses.", also: ["A database per business", "A section per business"] },
+  dashboard: { title: "Dashboard or desktop app", choice: "A phone app to capture bills, a web dashboard to review them", line: "Bills are captured where they happen. Reviewing and exporting need a big screen.", also: ["Phone app only", "Web dashboard only", "Installed desktop software"] },
+  cloud: { title: "Which cloud", choice: "Amazon Web Services, in a cloud region inside the country", line: "Files can be locked so that even the account owner can't delete them. Data stays in the country.", also: ["Google Cloud", "A ready-made back end plus separate storage", "A ready-made back end only"] },
+  signin: { title: "Sign-in", choice: "Phone number and a one-time code by WhatsApp or SMS, then fingerprint or face; a second step on the dashboard for everyone", line: "Staff already know phone codes, and a code is needed only on a new phone.", also: ["SMS code at every sign-in", "Email sign-in", "Second step for accountants only"] },
+};
+const COSTS = {
+  "Test cloud setup": ["fixed", false, "While building"], "Test phones": ["fixed", false, "While building"],
+  "App store accounts": ["fixed", false, "Before launch"], "App store developer account": ["fixed", false, "Every year"],
+  "Domain name": ["fixed", false, "Every year"], "Bill storage and archive": ["usage", false, "Every month"],
+  "AI bill reading": ["usage", false, "Every month"], "Servers, data transfer and sign-in": ["usage", false, "Every month"],
+  "Sign-in codes, emails and tax ID checks": ["usage", false, "Every month"], "Database with a standby copy": ["fixed", true, "Every month"],
+  "Security firewall and monitoring": ["fixed", false, "Every month"], "Cloud support plan": ["fixed", false, "Every month"],
+  "Messaging provider plan": ["fixed", false, "Every month"], "SMS sender registration": ["fixed", true, "Every year"],
+  "Code-signing certificate for the desktop connector": ["fixed", true, "Every year"],
+};
+const STOPS = [
+  { id: "capture", title: "Capture", text: "A staff member photographs the bill in the phone app, signed in with a phone code and fingerprint.", decisions: ["apps", "signin"], parts: ["phone", "signin"], path: [] },
+  { id: "upload", title: "Upload the original", text: "The full-quality original is uploaded. The back end makes a small copy for quick viewing and exports.", decisions: ["proof"], parts: ["upload"], path: ["phone-upload"] },
+  { id: "read", title: "Read and check", text: "The details are read on the phone, or by AI on paid plans. Rules check totals, tax IDs and duplicates.", decisions: ["reading"], parts: ["queue", "reading"], path: ["upload-queue", "queue-reading"] },
+  { id: "lock", title: "Lock as proof", text: "The original is locked in storage and archived. A mistake gets a 'void' stamp, never a delete.", decisions: ["proof"], parts: ["vault"], path: ["upload-vault"] },
+  { id: "record", title: "Record", text: "The bill's details are saved, tagged to its business. The database refuses to show them to anyone else.", decisions: ["separation"], parts: ["database"], path: ["reading-database"] },
+  { id: "review", title: "Review", text: "The owner, the in-house accountant and the accounting firm review and approve it on the web dashboard.", decisions: ["dashboard", "signin"], parts: ["dashboard", "signin"], path: ["database-dashboard"] },
+  { id: "sync", title: "Send to accounting", text: "Approved entries go to the accounting software the business already uses, through a small connector on the office computer.", decisions: [], parts: ["connector", "accounting"], path: ["database-connector", "connector-accounting"] },
+];
+
+// Containers: what each part sits inside, so every part can say where it fits.
+const ZONES = {
+  devices: { name: "Where people work", parent: null, kind: "zone", does: "The three places people touch the product: a phone, a browser and the office computer.", decisions: ["dashboard"], costs: [] },
+  region: { name: "In-country cloud region", parent: null, kind: "zone", does: "Everything we run lives here, with one cloud provider, inside the country.",
+    how: ["Data is stored and processed in a local cloud region.", "The back end runs only when called, so it costs close to nothing while idle.", "Heavy work such as reading and exports runs in a background queue."],
+    decisions: ["cloud"], costs: ["Test cloud setup", "Security firewall and monitoring", "Cloud support plan"] },
+  backend: { name: "Back end", parent: "region", kind: "zone", does: "The engine. It lets people in, takes in each bill, reads and checks it, and hands the results to storage.",
+    how: ["It runs only when called, so it costs close to nothing while idle.", "Heavy work such as reading and exports runs in a background queue.", "Shared definitions, such as a bill or a role, are written once and used everywhere."],
+    decisions: ["apps", "cloud"], costs: ["Servers, data transfer and sign-in"] },
+  data: { name: "Where data is kept", parent: "region", kind: "zone", does: "Two stores that work as a pair: one for every bill's details, one for the original photos.",
+    how: ["The details go to the database, tagged to their business.", "The original photo is archived next to a small copy for viewing, so the strongest evidence is never lost."],
+    decisions: ["separation", "proof"], costs: [] },
+  outside: { name: "Outside our system", parent: null, kind: "zone", does: "", decisions: [], costs: [] },
+};
+const PARTS = {
+  phone: { name: "Phone app", cap: "Android and iPhone", zone: "devices", icon: "phone",
+    does: "Staff photograph bills where they happen.",
+    how: ["Sign in once with a phone code by WhatsApp or SMS, then fingerprint or face.", "Photograph the bill. On free plans, the details are read right on the phone.", "The full-quality original goes to the back end."],
+    decisions: ["apps", "signin", "reading"], costs: ["Test phones", "App store accounts", "App store developer account"] },
+  dashboard: { name: "Web dashboard", cap: "In the browser", zone: "devices", icon: "screen",
+    does: "The owner, the in-house accountant and the accounting firm review and approve bills on a big screen.",
+    how: ["Open it in a browser. Nothing to install on office computers.", "Sign in with a second step, for everyone.", "Review, approve and export. Accountants see all their clients in one view."],
+    decisions: ["dashboard", "signin", "separation"], costs: ["Domain name"] },
+  connector: { name: "Office connector", cap: "On the office computer", zone: "devices", icon: "plug",
+    does: "A small program on the office computer that sends approved entries to the accounting software.",
+    how: ["It picks up entries once they are approved.", "It passes them to the accounting software the business already uses.", "Nobody types a bill in twice."],
+    decisions: [], costs: ["Code-signing certificate for the desktop connector"] },
+  accounting: { name: "Accounting software", cap: "Already in use", zone: "outside", icon: "book", outside: true,
+    does: "The software the business already uses. We send it entries; we don't replace it.",
+    why: { label: "Why we connect to it instead of replacing it", text: "A full accounting product is many times the effort and competes with tools clients already use." },
+    decisions: [], costs: [] },
+  signin: { name: "Sign-in", cap: "Phone code, then fingerprint or face", zone: "backend", icon: "shield", inner: true,
+    does: "Checks who someone is before they see anything.",
+    how: ["A one-time code by WhatsApp or SMS, needed only on a new phone.", "Then fingerprint or face on the phone.", "A second step on the dashboard, because it shows a whole business's records."],
+    decisions: ["signin"], costs: ["Sign-in codes, emails and tax ID checks", "Messaging provider plan", "SMS sender registration"] },
+  upload: { name: "Upload", cap: "Original in", zone: "backend", icon: "up", inner: true,
+    does: "Takes in the full-quality original and makes a small copy for quick viewing and exports.",
+    how: ["The original arrives exactly as photographed.", "The original goes straight to locked storage.", "A small copy is made for viewing and exports."],
+    decisions: ["proof"], costs: ["Servers, data transfer and sign-in"] },
+  queue: { name: "Background queue", cap: "Heavy work waits here", zone: "backend", icon: "queue", inner: true,
+    does: "Holds heavy work, such as reading and exports, and runs it in the background.",
+    how: ["A new bill joins the queue.", "Reading runs when its turn comes.", "Exports run the same way."],
+    decisions: ["cloud"], costs: [] },
+  reading: { name: "Reading and checks", cap: "Phone or AI, then rules", zone: "backend", icon: "scan", inner: true,
+    does: "Reads the bill's details and checks them.",
+    how: ["Free plans: the details were already read on the phone.", "Paid plans: AI reads the bill as well.", "Rules check totals, tax IDs and duplicates on every bill, whichever reader ran."],
+    note: "The exact AI model is picked only after a side-by-side test on real bills.",
+    decisions: ["reading"], costs: ["AI bill reading", "Sign-in codes, emails and tax ID checks"] },
+  vault: { name: "Locked file storage", cap: "Originals, locked", zone: "data", icon: "lock",
+    does: "Keeps the original photos as proof that can't be quietly changed or deleted.",
+    how: ["The original is locked in storage and archived.", "A mistake gets a 'void' stamp, never a delete.", "Rare legal removals are possible, and always leave a trail."],
+    decisions: ["proof"], costs: ["Bill storage and archive"] },
+  database: { name: "Database", cap: "Details, tagged by business", zone: "data", icon: "db",
+    does: "Keeps every bill's details, tagged to its business.",
+    how: ["Every record is tagged with its business.", "The database itself refuses reads across businesses.", "Even a bug in the code can't leak another business's data."],
+    decisions: ["separation"], costs: ["Database with a standby copy"] },
+};
+const PIPES = ["phone-signin", "dashboard-signin", "phone-upload", "upload-queue", "queue-reading", "upload-vault", "reading-database", "database-dashboard", "database-connector", "connector-accounting"];
+const ICONS = {
+  phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+  screen: "M3 4h18v12H3zM8 20h8M12 16v4",
+  plug: "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5",
+  book: "M5 4h10a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h10M9 8h5",
+  shield: "M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM9 12l2 2 4-4",
+  up: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  queue: "M4 6h16M4 12h16M4 18h10",
+  scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+  db: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",
+};
+
+/* ---------- Layouts: wide (laptop) and tall (phone). ---------- */
+const LAYOUTS = {
+  wide: {
+    view: [1000, 724], caps: true,
+    zones: { region: [290, 16, 696, 694], backend: [312, 64, 652, 300], data: [312, 400, 652, 262] },
+    labels: { devices: [20, 34], outside: [20, 556] },
+    parts: {
+      phone: [20, 64, 220, 118], dashboard: [20, 226, 220, 118], connector: [20, 404, 220, 110], accounting: [20, 572, 220, 110],
+      signin: [334, 104, 608, 74], upload: [334, 206, 190, 136], queue: [543, 206, 190, 136], reading: [752, 206, 190, 136],
+      vault: [334, 446, 294, 192], database: [648, 446, 294, 192],
+    },
+    pipes: {
+      "phone-signin": "M240 110 C 290 110, 290 141, 334 141",
+      "dashboard-signin": "M240 262 C 300 262, 300 160, 334 160",
+      "phone-upload": "M240 150 C 290 150, 300 274, 334 274",
+      "upload-queue": "M524 274 L 543 274",
+      "queue-reading": "M733 274 L 752 274",
+      "upload-vault": "M429 342 L 429 446",
+      "reading-database": "M847 342 L 847 446",
+      "database-dashboard": "M700 638 L 700 676 L 272 676 C 262 676, 262 310, 240 310",
+      "database-connector": "M760 638 L 760 694 L 282 694 C 268 694, 268 460, 240 460",
+      "connector-accounting": "M130 514 L 130 572",
+    },
+  },
+  tall: {
+    view: [500, 1010], caps: false,
+    zones: { region: [8, 196, 484, 644], backend: [22, 242, 456, 300], data: [22, 572, 456, 238] },
+    labels: { devices: [14, 30], outside: [264, 870] },
+    parts: {
+      phone: [14, 46, 226, 112], dashboard: [260, 46, 226, 112], connector: [14, 886, 226, 108], accounting: [260, 886, 226, 108],
+      signin: [38, 282, 424, 66], upload: [38, 376, 130, 146], queue: [185, 376, 130, 146], reading: [332, 376, 130, 146],
+      vault: [38, 612, 206, 180], database: [256, 612, 206, 180],
+    },
+    pipes: {
+      "phone-signin": "M127 158 L 127 282",
+      "dashboard-signin": "M373 158 L 373 282",
+      "phone-upload": "M40 158 L 40 250 C 40 262, 30 262, 30 276 L 30 440 L 38 440",
+      "upload-queue": "M168 449 L 185 449",
+      "queue-reading": "M315 449 L 332 449",
+      "upload-vault": "M103 522 L 103 612",
+      "reading-database": "M397 522 L 397 612",
+      "database-dashboard": "M462 700 L 484 700 L 484 176 C 484 166, 470 166, 440 166 L 440 158",
+      "database-connector": "M330 792 L 330 850 C 330 866, 127 862, 127 886",
+      "connector-accounting": "M240 940 L 260 940",
+    },
+  },
+};
+
+/* ---------- State ---------- */
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = { mode: "explore", sel: null, stop: 0, playing: false, touched: false, layout: null };
+const svg = document.getElementById("svg");
+const panel = document.getElementById("panel");
+const NS = "http://www.w3.org/2000/svg";
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const all = { ...ZONES, ...PARTS };
+const zoneOf = (id) => (PARTS[id] ? PARTS[id].zone : null);
+const membersOf = (z) => Object.keys(PARTS).filter((p) => PARTS[p].zone === z || (ZONES[PARTS[p].zone] && ZONES[PARTS[p].zone].parent === z));
+
+/* ---------- Render the machine ---------- */
+function wrap(name, max) {
+  const words = name.split(" "), lines = [""];
+  for (const w of words) { const l = lines[lines.length - 1]; if (l && (l + " " + w).length > max) lines.push(w); else lines[lines.length - 1] = l ? l + " " + w : w; }
+  return lines;
+}
+function draw() {
+  const L = LAYOUTS[state.layout];
+  const [W, H] = L.view;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  vb = null;
+  let s = `<defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="rgb(0 0 0 / .05)"/></pattern></defs>`;
+  // Zones
+  for (const [id, [x, y, w, h]] of Object.entries(L.zones)) {
+    s += `<rect class="${id === "region" ? "region" : "grp"}" data-zone="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${id === "region" ? 26 : 18}"/>`;
+  }
+  // Pipes under the parts
+  for (const id of PIPES) s += `<g class="pipe" data-pipe="${id}"><path class="bed" d="${L.pipes[id]}"/><path class="oil" id="pipe-${id}" d="${L.pipes[id]}"/></g>`;
+  // Zone tags (buttons)
+  const tag = (id, x, y, gear) => {
+    const label = ZONES[id].name.toUpperCase(), w = label.length * 7.6 + (gear ? 44 : 24);
+    return `<g class="tag" data-sel="${id}" role="button" tabindex="0" aria-label="${esc(ZONES[id].name)}: open">
+      <rect x="${x}" y="${y - 15}" width="${w}" height="26" rx="13"/>
+      ${gear ? `<g class="gear" transform="translate(${x + 18} ${y - 2})"><circle r="5" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--muted)"/>${[0,45,90,135,180,225,270,315].map((a) => `<line x1="0" y1="-6" x2="0" y2="-8.5" stroke="var(--muted)" stroke-width="2" transform="rotate(${a})"/>`).join("")}</g>` : ""}
+      <text x="${x + (gear ? 32 : 12)}" y="${y + 2}">${esc(label)}</text></g>`;
+  };
+  s += tag("region", L.zones.region[0] + 18, L.zones.region[1] + 26);
+  s += tag("backend", L.zones.backend[0] + 14, L.zones.backend[1] + 22, true);
+  s += tag("data", L.zones.data[0] + 14, L.zones.data[1] + 24);
+  s += tag("devices", L.labels.devices[0], L.labels.devices[1]);
+  s += `<text class="zone-label" x="${L.labels.outside[0]}" y="${L.labels.outside[1]}">Outside our system</text>`;
+  // Parts
+  for (const [id, [x, y, w, h]] of Object.entries(L.parts)) {
+    const p = PARTS[id];
+    const max = Math.max(8, Math.floor((w - 32) / 9.4));
+    const lines = wrap(p.name, max);
+    const cls = ["part", p.inner ? "inner" : "", p.outside ? "outside" : ""].join(" ");
+    s += `<g class="${cls}" data-sel="${id}" role="button" tabindex="0" aria-label="${esc(p.name)}: see what it does">
+      <title>${esc(p.name)}: click to see how it works</title>
+      <rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/>
+      <path class="ico" d="${ICONS[p.icon]}" transform="translate(${x + 16} ${y + 16})"/>
+      ${h < 90
+        ? `<text class="name" x="${x + 52}" y="${y + 34}">${esc(p.name)}</text>${L.caps ? `<text class="cap" x="${x + 52}" y="${y + 54}">${esc(p.cap)}</text>` : ""}`
+        : lines.map((l, i) => `<text class="name" x="${x + 16}" y="${y + 66 + i * 21}">${esc(l)}</text>`).join("")}
+      ${L.caps && h >= 90 && w > 180 ? `<text class="cap" x="${x + 16}" y="${y + h - 16}">${esc(p.cap)}</text>` : ""}
+    </g>`;
+  }
+  // The bill token
+  s += `<g id="token" opacity="0"><g transform="translate(-13 -16)"><rect width="26" height="32" rx="3" fill="#fff" stroke="#121212" stroke-width="1.8"/><path d="M6 9h14M6 14h14M6 19h9" stroke="#121212" stroke-width="1.6"/><rect x="6" y="23" width="8" height="4" fill="#ff5b1f"/></g></g>`;
+  svg.innerHTML = s;
+  svg.querySelectorAll("[data-sel]").forEach((el) => {
+    el.addEventListener("click", () => select(el.dataset.sel));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(el.dataset.sel); } });
+  });
+  apply();
+}
+
+/* ---------- Highlighting ---------- */
+function focusSet() {
+  // Returns { active: Set, linked: Set, pipes: Set, zone: id|null }
+  const active = new Set(), linked = new Set(), pipes = new Set();
+  let zone = null;
+  if (state.mode === "bill") {
+    const st = STOPS[state.stop];
+    st.parts.forEach((p) => active.add(p));
+    st.path.forEach((p) => pipes.add(p));
+  } else if (state.sel) {
+    if (ZONES[state.sel]) {
+      zone = state.sel;
+      membersOf(zone).forEach((p) => active.add(p));
+      PIPES.forEach((pp) => { const [a, b] = pp.split("-"); if (active.has(a) || active.has(b)) pipes.add(pp); });
+    } else {
+      active.add(state.sel);
+      PIPES.forEach((pp) => { const [a, b] = pp.split("-"); if (a === state.sel || b === state.sel) { pipes.add(pp); linked.add(a === state.sel ? b : a); } });
+    }
+  }
+  return { active, linked, pipes, zone };
+}
+function apply() {
+  const { active, linked, pipes, zone } = focusSet();
+  const any = active.size > 0;
+  svg.querySelectorAll(".part").forEach((el) => {
+    const id = el.dataset.sel;
+    el.classList.toggle("is-active", active.has(id));
+    el.classList.toggle("is-linked", linked.has(id));
+    el.classList.toggle("is-dim", any && !active.has(id) && !linked.has(id));
+    el.classList.toggle("is-hint", !state.touched && id === "phone");
+    el.setAttribute("aria-pressed", active.has(id) ? "true" : "false");
+  });
+  svg.querySelectorAll(".pipe").forEach((el) => {
+    const on = pipes.has(el.dataset.pipe);
+    el.classList.toggle("is-flow", on);
+    el.classList.toggle("is-dim", any && !on);
+  });
+  const zoneChain = new Set();
+  if (zone) { zoneChain.add(zone); }
+  else if (state.mode === "explore" && state.sel && PARTS[state.sel]) { let z = PARTS[state.sel].zone; while (z) { zoneChain.add(z); z = ZONES[z].parent; } }
+  svg.querySelectorAll("[data-zone]").forEach((el) => el.classList.toggle("is-active", el.dataset.zone === zone));
+  svg.querySelectorAll(".tag").forEach((el) => el.classList.toggle("is-active", zoneChain.has(el.dataset.sel)));
+  svg.classList.toggle("running", any);
+  svg.classList.toggle("idle", !any);
+  zoom(state.mode === "explore" ? [...active, ...linked] : [], zone);
+}
+
+/* ---------- Zoom: open up the selected part, like an engine cutaway ---------- */
+let vb = null, zRaf = 0;
+function zoom(ids, zone) {
+  const L = LAYOUTS[state.layout], [W, H] = L.view;
+  let target = [0, 0, W, H];
+  const rects = ids.map((id) => L.parts[id]).filter(Boolean);
+  if (zone && L.zones[zone]) rects.push(L.zones[zone]);
+  if (rects.length) {
+    let x0 = Math.min(...rects.map((r) => r[0])), y0 = Math.min(...rects.map((r) => r[1]));
+    let x1 = Math.max(...rects.map((r) => r[0] + r[2])), y1 = Math.max(...rects.map((r) => r[1] + r[3]));
+    const pad = 40; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+    let w = Math.max(x1 - x0, W * 0.74), h = w * (H / W);
+    if (y1 - y0 > h) { h = y1 - y0; w = h * (W / H); }
+    w = Math.min(w, W); h = Math.min(h, H);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    target = [Math.max(0, Math.min(W - w, cx - w / 2)), Math.max(0, Math.min(H - h, cy - h / 2)), w, h];
+  }
+  document.getElementById("zoomOut").hidden = target[2] >= W - 1;
+  const from = vb || [0, 0, W, H];
+  cancelAnimationFrame(zRaf);
+  const set = (v) => { vb = v; svg.setAttribute("viewBox", v.map((n) => n.toFixed(1)).join(" ")); };
+  if (reduced) return set(target);
+  const t0 = performance.now(), dur = 650;
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+    set(from.map((f, i) => f + (target[i] - f) * e));
+    if (t < 1) zRaf = requestAnimationFrame(step);
+  };
+  zRaf = requestAnimationFrame(step);
+}
+
+/* ---------- Panel ---------- */
+function crumbs(id) {
+  const chain = [];
+  let z = PARTS[id] ? PARTS[id].zone : ZONES[id].parent;
+  while (z) { chain.unshift(z); z = ZONES[z].parent; }
+  return `<nav class="p-crumbs" aria-label="Where this part sits">
+    <button type="button" data-go="">The whole machine</button>›
+    ${chain.map((c) => (c === "outside" ? `<span>${esc(ZONES[c].name)}</span>›` : `<button type="button" data-go="${c}">${esc(ZONES[c].name)}</button>›`)).join("")}
+    <span aria-current="location">${esc(all[id].name)}</span></nav>`;
+}
+function decisionCards(ids) {
+  return ids.map((d) => { const x = DECISIONS[d]; return `<div class="decision"><div class="dt">${esc(x.title)}</div>
+    <div class="choice"><span class="ours">Our choice</span>${esc(x.choice)}</div><p>${esc(x.line)}</p>
+    <div class="also">Also considered: ${x.also.map(esc).join(", ")}</div></div>`; }).join("");
+}
+function costList(names) {
+  return `<ul class="costs">${names.map((n) => { const [t, f, when] = COSTS[n]; return `<li><span class="cn">${esc(n)}</span>
+    <span class="pill ${t}">${t === "fixed" ? "Fixed" : "Grows with use"}</span>${f ? `<span class="pill forgot">Often forgotten</span>` : ""}
+    <span class="when">${esc(when)}</span></li>`; }).join("")}</ul>`;
+}
+const chip = (id, small) => `<button type="button" class="chip" data-go="${id}">${small ? `<small>${esc(small)}</small>` : ""}${esc(all[id].name)}</button>`;
+let howTimer = [];
+function playHow() {
+  howTimer.forEach(clearTimeout); howTimer = [];
+  const lis = panel.querySelectorAll(".how li");
+  if (reduced) { lis.forEach((li) => li.classList.add("on")); return; }
+  lis.forEach((li, i) => howTimer.push(setTimeout(() => li.classList.add("on"), 250 + i * 700)));
+}
+function renderExplore() {
+  const id = state.sel;
+  if (!id) {
+    panel.innerHTML = `<div class="empty"><div class="kicker">Start anywhere</div><h3>Pick a part of the machine</h3>
+      <p class="does">Each part shows what it does, how it works, where it fits, why we built it that way and what it costs to run.</p>
+      <div class="all">${Object.keys(PARTS).map((p) => chip(p, ZONES[PARTS[p].zone].name)).join("")}</div></div>`;
+    return wire();
+  }
+  const x = all[id];
+  const isZone = !!ZONES[id];
+  const stopsHere = STOPS.map((s, i) => ({ s, i })).filter(({ s }) => (isZone ? s.parts.some((p) => membersOf(id).includes(p)) : s.parts.includes(id)));
+  const { linked } = focusSet();
+  let h = crumbs(id);
+  h += `<div class="kicker">${isZone ? "A section of the machine" : "A part of " + esc(ZONES[x.zone].name.toLowerCase())}</div><h3>${esc(x.name)}</h3>`;
+  if (x.does) h += `<p class="does">${esc(x.does)}</p>`;
+  if (x.how) h += `<h4>How it works</h4><ol class="how">${x.how.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`;
+  if (x.note) h += `<p class="note">${esc(x.note)}</p>`;
+  if (x.why) h += `<h4>${esc(x.why.label)}</h4><p class="note">${esc(x.why.text)}</p>`;
+  if (isZone) h += `<h4>Inside it</h4><div class="chips">${membersOf(id).map((p) => chip(p)).join("")}</div>`;
+  else if (linked.size) h += `<h4>Connected to</h4><div class="chips">${[...linked].map((p) => chip(p)).join("")}</div>`;
+  if (x.decisions && x.decisions.length) h += `<h4>Why it's built this way</h4>${decisionCards(x.decisions)}`;
+  if (x.costs && x.costs.length) h += `<h4>Costs to plan for</h4>${costList(x.costs)}`;
+  if (stopsHere.length) h += `<h4>On the bill's journey</h4><div class="chips">${stopsHere.map(({ s, i }) => `<button type="button" class="chip" data-stop="${i}"><small>Stop ${i + 1}</small>${esc(s.title)}</button>`).join("")}</div>`;
+  panel.innerHTML = h;
+  wire(); playHow();
+}
+function renderBill() {
+  const st = STOPS[state.stop];
+  let h = `<div class="kicker">Stop ${state.stop + 1} of ${STOPS.length}</div><h3>${esc(st.title)}</h3><p class="does">${esc(st.text)}</p>`;
+  h += `<h4>Parts at work</h4><div class="chips">${st.parts.map((p) => chip(p, ZONES[PARTS[p].zone].name)).join("")}</div>`;
+  if (st.decisions.length) h += `<h4>Decisions behind this stop</h4>${decisionCards(st.decisions)}`;
+  panel.innerHTML = h;
+  wire();
+  document.querySelectorAll("#stops .stop").forEach((b, i) => {
+    b.setAttribute("aria-current", i === state.stop ? "step" : "false");
+    b.classList.toggle("done", i < state.stop);
+  });
+  document.getElementById("back").disabled = state.stop === 0;
+  document.getElementById("next").disabled = state.stop === STOPS.length - 1;
+}
+function wire() {
+  panel.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { setMode("explore"); select(b.dataset.go || null, true); }));
+  panel.querySelectorAll("[data-stop]").forEach((b) => b.addEventListener("click", () => { setMode("bill"); goStop(+b.dataset.stop); }));
+}
+
+/* ---------- Actions ---------- */
+function select(id, fromPanel) {
+  state.touched = true;
+  if (state.mode === "bill") setMode("explore");
+  state.sel = id && state.sel === id && !fromPanel ? null : id;
+  apply(); renderExplore();
+  if (state.sel && innerWidth < 1100) panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+}
+function setMode(m) {
+  if (state.mode === m) return;
+  state.mode = m; stopPlay();
+  document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false"));
+  document.getElementById("journey").hidden = m !== "bill";
+  document.getElementById("hint").innerHTML = m === "bill"
+    ? "<strong>Use Next and Back</strong>, or pick a stop by number. The bill moves through the parts that handle it."
+    : "<strong>Click any part</strong> to open it. The machine zooms in and the orange pipes show what it's connected to. Click the part again, or “Show the whole machine”, to zoom back out.";
+  if (m === "bill") { state.touched = true; goStop(state.stop, true); } else { tokenHide(); apply(); renderExplore(); }
+}
+function goStop(i, instant) {
+  state.stop = Math.max(0, Math.min(STOPS.length - 1, i));
+  apply(); renderBill(); moveToken(STOPS[state.stop], instant);
+}
+
+/* ---------- Bill token ---------- */
+const token = () => document.getElementById("token");
+let raf = 0;
+function tokenAt(x, y) { token().setAttribute("transform", `translate(${x} ${y})`); token().setAttribute("opacity", "1"); }
+function tokenHide() { cancelAnimationFrame(raf); const t = token(); if (t) t.setAttribute("opacity", "0"); }
+function partCenter(id) { const [x, y, w, h] = LAYOUTS[state.layout].parts[id]; return [x + w - 30, y + 30]; }
+function moveToken(st, instant) {
+  cancelAnimationFrame(raf);
+  if (!st.path.length) { const [x, y] = partCenter(st.parts[0]); tokenAt(x, y); return; }
+  const segs = st.path.map((p) => document.getElementById("pipe-" + p));
+  const lens = segs.map((s) => s.getTotalLength()), total = lens.reduce((a, b) => a + b, 0);
+  const end = () => { const s = segs[segs.length - 1], pt = s.getPointAtLength(lens[lens.length - 1]); tokenAt(pt.x, pt.y); };
+  if (instant || reduced) return end();
+  const dur = Math.min(2200, 500 + total * 2.2), t0 = performance.now();
+  const step = (now) => {
+    let d = Math.min(1, (now - t0) / dur);
+    d = d < 0.5 ? 2 * d * d : 1 - Math.pow(-2 * d + 2, 2) / 2;
+    let dist = d * total, k = 0;
+    while (k < segs.length - 1 && dist > lens[k]) { dist -= lens[k]; k++; }
+    const pt = segs[k].getPointAtLength(Math.min(dist, lens[k]));
+    tokenAt(pt.x, pt.y);
+    if (d < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+let playT = 0;
+function stopPlay() { state.playing = false; clearTimeout(playT); document.getElementById("play").textContent = "▶ Play the whole journey"; }
+function play() {
+  if (state.playing) return stopPlay();
+  state.playing = true; document.getElementById("play").textContent = "❚❚ Pause";
+  if (state.stop === STOPS.length - 1) goStop(0); 
+  const tick = () => { if (!state.playing) return; if (state.stop >= STOPS.length - 1) return stopPlay(); goStop(state.stop + 1); playT = setTimeout(tick, 3200); };
+  playT = setTimeout(tick, 2600);
+}
+
+/* ---------- Boot ---------- */
+document.getElementById("stops").innerHTML = STOPS.map((s, i) => `<button type="button" class="stop" aria-label="Stop ${i + 1}: ${esc(s.title)}" title="${esc(s.title)}">${i + 1}</button>`).join("");
+document.querySelectorAll("#stops .stop").forEach((b, i) => b.addEventListener("click", () => { stopPlay(); goStop(i); }));
+document.getElementById("back").addEventListener("click", () => { stopPlay(); goStop(state.stop - 1); });
+document.getElementById("next").addEventListener("click", () => { stopPlay(); goStop(state.stop + 1); });
+document.getElementById("play").addEventListener("click", play);
+document.getElementById("zoomOut").addEventListener("click", () => select(null, true));
+document.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+document.getElementById("hint").innerHTML = "<strong>Click any part</strong> to open it. The machine zooms in and the orange pipes show what it's connected to. Click the part again, or “Show the whole machine”, to zoom back out.";
+function pickLayout() {
+  const l = innerWidth < 720 ? "tall" : "wide";
+  if (l !== state.layout) { state.layout = l; draw(); if (state.mode === "bill") moveToken(STOPS[state.stop], true); }
+}
+addEventListener("resize", pickLayout);
+pickLayout();
+const q = new URLSearchParams(location.search);
+if (q.get("part")) select(q.get("part"));
+else if (q.get("stop")) { setMode("bill"); goStop(+q.get("stop") - 1, true); }
+else renderExplore();
+</script>
+</body>
+</html>
