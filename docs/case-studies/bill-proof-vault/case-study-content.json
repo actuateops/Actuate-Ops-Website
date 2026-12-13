@@ -1,0 +1,762 @@
+{
+  "meta": {
+    "slug": "bill-proof-vault",
+    "title": "From a folder of bills to a product you can build",
+    "subtitle": "How I turned an accounting firm's idea into a costed, buildable product plan",
+    "role": "Product and technology partner",
+    "roleDetail": "Requirements, product decisions, architecture, cost model and delivery plan",
+    "tags": [
+      "Product strategy",
+      "UX",
+      "System architecture",
+      "Cost modeling"
+    ],
+    "readingTimeMinutes": 8,
+    "voice": "First person singular (I). Switch to 'we' only if the site speaks as a studio."
+  },
+  "sections": [
+    {
+      "id": "idea",
+      "number": 1,
+      "eyebrow": "The idea",
+      "heading": "An accounting firm wanted to help its small-business clients keep bills and proofs in order",
+      "body": [
+        "Small businesses lose time and money to paper: bills get misplaced, typed in twice, and questioned months later with no proof to show.",
+        "The firm wanted one place where a business could capture a bill on the phone, have it checked, keep it safe as evidence, and send it to the accounting software without re-typing.",
+        "They brought four documents describing the idea. My job was to turn them into a product that could be built, run and paid for."
+      ],
+      "roleLine": "My role: product and technology partner, from the first question to a costed plan."
+    },
+    {
+      "id": "questions",
+      "number": 2,
+      "eyebrow": "What I asked first",
+      "heading": "Questions before solutions",
+      "intro": "Before choosing any technology, I asked the questions that change what gets built. Each answer removed a whole branch of work.",
+      "items": [
+        {
+          "question": "Who opens the account: the accounting firm, the business, or both?",
+          "whyItMatters": "It changes the very first screens, the invite flow and who sees what."
+        },
+        {
+          "question": "Should the product only keep documents, or also do the accounting?",
+          "whyItMatters": "A full accounting product is many times the effort and competes with tools clients already use."
+        },
+        {
+          "question": "How should a 3-person business and a 100-person business pay?",
+          "whyItMatters": "Pricing has to follow real use, without a paywall at every turn."
+        },
+        {
+          "question": "Who owns the data if a business changes its accountant?",
+          "whyItMatters": "It decides how data is organized and whether the product earns loyalty or forces it."
+        },
+        {
+          "question": "How strong is the 'never deleted' promise, and for how long?",
+          "whyItMatters": "It sets the storage design and the long-term running cost."
+        },
+        {
+          "question": "Where must the data live?",
+          "whyItMatters": "It narrows the choice of cloud provider and region."
+        }
+      ]
+    },
+    {
+      "id": "studied",
+      "number": 3,
+      "eyebrow": "What I studied",
+      "heading": "The homework behind every decision",
+      "stats": [
+        {
+          "value": 4,
+          "label": "client documents read line by line"
+        },
+        {
+          "value": 8,
+          "label": "competing products reviewed"
+        },
+        {
+          "value": 20,
+          "label": "decisions made"
+        },
+        {
+          "value": 61,
+          "label": "options compared"
+        }
+      ],
+      "findingsHeading": "Where the documents disagreed",
+      "findingsIntro": "Reading the documents side by side surfaced gaps that would have cost weeks if found during coding.",
+      "findings": [
+        {
+          "found": "Two documents described an auditor's access in different ways.",
+          "suggested": "One read-only role for accountants and auditors, invited by the business."
+        },
+        {
+          "found": "The brief asked the AI to read a tax amount that is never printed on a bill.",
+          "suggested": "Calculate it with rules from the vendor type and amount; the accountant confirms."
+        },
+        {
+          "found": "Access levels were named in technical terms users would not understand.",
+          "suggested": "Plain names: 'Full access' and 'Own entries only'."
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "number": 4,
+      "eyebrow": "Options I weigh",
+      "heading": "Try the decisions yourself",
+      "intro": "Every decision went through the same four steps: the question, two to four real options, the trade-offs, then a choice with reasons. Pick an option to see where it works, then see what I chose.",
+      "method": [
+        "Question",
+        "Options",
+        "Trade-offs",
+        "Choice"
+      ],
+      "principlesHeading": "What guided every choice",
+      "principles": [
+        {
+          "title": "Proof you can trust",
+          "text": "Evidence that can't be quietly changed or deleted"
+        },
+        {
+          "title": "Data stays in the country",
+          "text": "Stored and processed in a local cloud region"
+        },
+        {
+          "title": "Low cost while growing",
+          "text": "Close to zero running cost until customers arrive"
+        },
+        {
+          "title": "Simple to build and run",
+          "text": "Fewer moving parts for a small team"
+        },
+        {
+          "title": "Room to grow",
+          "text": "A path from document vault to accounting sync and beyond"
+        },
+        {
+          "title": "Fair for customers",
+          "text": "Clear plans, no paywall at every turn"
+        }
+      ],
+      "featuredDecisionIds": [
+        "reading",
+        "proof",
+        "apps",
+        "separation"
+      ],
+      "flipCardIds": [
+        "dashboard",
+        "cloud",
+        "signin"
+      ]
+    },
+    {
+      "id": "plan",
+      "number": 5,
+      "eyebrow": "The plan you get",
+      "heading": "Follow one bill through the system",
+      "intro": "Instead of a wall of boxes, here is the architecture as one bill travels through it. Each stop links back to the decision behind it.",
+      "journeyId": "billJourney",
+      "documentsHeading": "What gets produced before any code",
+      "documentsIntro": "Coding starts only after these are agreed. Changes are cheapest on paper.",
+      "documentsId": "documents"
+    },
+    {
+      "id": "costs",
+      "number": 6,
+      "eyebrow": "What it costs",
+      "heading": "Every cost on the table, before it surprises you",
+      "intro": "I list every kind of cost up front, including the ones that are easy to forget, and show how costs behave as the product grows. Amounts depend on each project, so none are shown here.",
+      "costMapId": "costMap",
+      "curveId": "costCurve"
+    },
+    {
+      "id": "build",
+      "number": 7,
+      "eyebrow": "How we build",
+      "heading": "Design first, then code, with a review at every gate",
+      "intro": "A common assumption is that a tech partner starts coding on day one. The first two stages produce the agreed designs and blueprints the code is built from.",
+      "stagesId": "stages",
+      "methodHeading": "AI speeds up the work; people decide",
+      "method": [
+        {
+          "title": "AI drafts",
+          "text": "Requirements, screens, code, tests and documents are drafted with AI assistance, in hours instead of weeks."
+        },
+        {
+          "title": "Review at every gate",
+          "text": "Each stage ends with a review. Nothing moves on until it is approved or sent back."
+        },
+        {
+          "title": "Independent checks",
+          "text": "Automated tests on every change, an expert code review before the pilot, and an independent security test before launch."
+        }
+      ],
+      "dateLine": "I measure the real build pace on the core flow before promising a date."
+    },
+    {
+      "id": "work-with-me",
+      "number": 8,
+      "eyebrow": "Work with me",
+      "heading": "Bring me your idea, and leave with a plan you can trust",
+      "deliverables": [
+        "The questions that shape the product, answered together",
+        "A decision record: every option, trade-off and reason",
+        "An architecture you can explain to anyone",
+        "A full map of one-time, monthly and yearly costs",
+        "A build plan with review gates and clear deliverables"
+      ],
+      "cta": {
+        "label": "Start a conversation",
+        "target": "Use the site's existing contact or application form. Do not create a new form."
+      }
+    }
+  ],
+  "decisions": {
+    "reading": {
+      "title": "Reading the bill",
+      "question": "How should the product read the details from a photo of a bill?",
+      "options": [
+        {
+          "id": "phone",
+          "name": "Phone reading only",
+          "whereItWorks": "No running cost at all, and fine for clean, printed bills.",
+          "tradeOff": "Weak on crumpled, faded or handwritten bills."
+        },
+        {
+          "id": "ai-all",
+          "name": "AI for every bill",
+          "whereItWorks": "The best reading quality on every bill.",
+          "tradeOff": "A cost on every bill, on every plan, including free ones."
+        },
+        {
+          "id": "service",
+          "name": "Ready-made invoice reader",
+          "whereItWorks": "Purpose-built for receipts and quick to plug in.",
+          "tradeOff": "Several times the cost per bill, and it misses local tax fields."
+        },
+        {
+          "id": "layered",
+          "name": "Layered reading",
+          "whereItWorks": "Free plans read on the phone; paid plans add AI; rules check every bill.",
+          "tradeOff": "Two reading paths to build and maintain."
+        }
+      ],
+      "choiceId": "layered",
+      "why": [
+        "The free tier costs almost nothing to serve",
+        "AI is used only where it earns its cost",
+        "Rules check totals, tax IDs and duplicates on every bill, whichever reader ran"
+      ],
+      "chooseDifferently": "If nearly every document arrived as a digital PDF, phone reading plus rules would be enough, and I would drop AI entirely.",
+      "note": "The exact AI model is picked only after a side-by-side test on real bills."
+    },
+    "proof": {
+      "title": "Proof that can't be altered",
+      "question": "How strong should the 'never deleted' promise be?",
+      "options": [
+        {
+          "id": "app-rule",
+          "name": "A rule in the app",
+          "whereItWorks": "The simplest to build; the app just hides the delete button.",
+          "tradeOff": "The proof rests on trusting whoever runs the system."
+        },
+        {
+          "id": "strict",
+          "name": "Strict lock",
+          "whereItWorks": "Not even the provider can delete a file during the retention period.",
+          "tradeOff": "Real mistakes and legal erasure requests can't be handled."
+        },
+        {
+          "id": "logged",
+          "name": "Lock with a logged override",
+          "whereItWorks": "Files are locked in storage; mistakes get a 'void' stamp; rare legal removals are allowed and always recorded.",
+          "tradeOff": "A deletion path exists, though every use is logged."
+        }
+      ],
+      "choiceId": "logged",
+      "why": [
+        "Everyday mistakes are voided, never deleted",
+        "Rare legal removals are possible, and always leave a trail",
+        "The original photo is archived next to a small copy for viewing, so the strongest evidence is never lost"
+      ],
+      "chooseDifferently": "If legal advice confirmed that no erasure request could ever apply, I would switch to a strict lock. The design can tighten later, but never loosen.",
+      "note": ""
+    },
+    "apps": {
+      "title": "One app or two",
+      "question": "How do we build the phone app for both Android and iPhone?",
+      "options": [
+        {
+          "id": "native",
+          "name": "Separate native apps",
+          "whereItWorks": "The best performance and feel on each platform.",
+          "tradeOff": "Two apps to build, test and maintain."
+        },
+        {
+          "id": "flutter",
+          "name": "Flutter",
+          "whereItWorks": "Fast, polished apps from one codebase.",
+          "tradeOff": "A different language from the dashboard and the server."
+        },
+        {
+          "id": "web",
+          "name": "Mobile website",
+          "whereItWorks": "Nothing to install, one codebase.",
+          "tradeOff": "Weaker camera and offline support, which bill capture depends on."
+        },
+        {
+          "id": "rn",
+          "name": "React Native, with a React dashboard",
+          "whereItWorks": "One language (TypeScript) across the phone app, dashboard and server.",
+          "tradeOff": "Slightly slower app start-up in one benchmark."
+        }
+      ],
+      "choiceId": "rn",
+      "why": [
+        "Android and iPhone from day one, from one codebase",
+        "Shared definitions (a bill, a role) are written once and used everywhere",
+        "A large pool of developers if the team grows"
+      ],
+      "chooseDifferently": "If the app depended on heavy on-device processing or rich graphics, I would invest in separate native apps.",
+      "note": ""
+    },
+    "separation": {
+      "title": "Keeping each business's data apart",
+      "question": "How do we make sure no business ever sees another business's data?",
+      "options": [
+        {
+          "id": "db-each",
+          "name": "A database per business",
+          "whereItWorks": "The strongest separation possible.",
+          "tradeOff": "The highest running cost and upkeep, multiplied by every customer."
+        },
+        {
+          "id": "section-each",
+          "name": "A section per business",
+          "whereItWorks": "Strong separation inside one database.",
+          "tradeOff": "Every change has to be repeated thousands of times."
+        },
+        {
+          "id": "shared-block",
+          "name": "Shared database with a built-in block",
+          "whereItWorks": "Every record is tagged with its business, and the database itself refuses reads across businesses.",
+          "tradeOff": "Needs careful setup once."
+        }
+      ],
+      "choiceId": "shared-block",
+      "why": [
+        "Strong protection at a low running cost",
+        "A second layer of safety: even a bug in the code can't leak another business's data",
+        "Accountants still get one view across all their clients"
+      ],
+      "chooseDifferently": "If a large customer needed physical separation written into a contract, I would offer a dedicated database as a premium option.",
+      "note": ""
+    }
+  },
+  "flipCards": {
+    "dashboard": {
+      "title": "Dashboard or desktop app",
+      "question": "Which screens does each kind of user get?",
+      "choice": "A phone app to capture bills, a web dashboard to review them",
+      "why": "Bills are captured where they happen. Reviewing and exporting need a big screen. A browser dashboard needs no installation on every office computer.",
+      "alsoConsidered": [
+        "Phone app only",
+        "Web dashboard only",
+        "Installed desktop software"
+      ]
+    },
+    "cloud": {
+      "title": "Which cloud",
+      "question": "Where should the product run?",
+      "choice": "Amazon Web Services, in a cloud region inside the country",
+      "why": "Files can be locked so that even the account owner can't delete them. Data stays in the country. Storage, AI reading and sign-in come from one provider.",
+      "alsoConsidered": [
+        "Google Cloud",
+        "A ready-made back end plus separate storage",
+        "A ready-made back end only"
+      ]
+    },
+    "signin": {
+      "title": "Sign-in",
+      "question": "How do people sign in?",
+      "choice": "Phone number and a one-time code by WhatsApp or SMS, then fingerprint or face; a second step on the dashboard for everyone",
+      "why": "Staff already know phone codes, and a code is needed only on a new phone. The dashboard shows a whole business's records, so one stolen password must never be enough.",
+      "alsoConsidered": [
+        "SMS code at every sign-in",
+        "Email sign-in",
+        "Second step for accountants only"
+      ]
+    }
+  },
+  "billJourney": {
+    "stops": [
+      {
+        "id": "capture",
+        "title": "Capture",
+        "text": "A staff member photographs the bill in the phone app, signed in with a phone code and fingerprint.",
+        "decisionIds": [
+          "apps",
+          "signin"
+        ]
+      },
+      {
+        "id": "upload",
+        "title": "Upload the original",
+        "text": "The full-quality original is uploaded. The back end makes a small copy for quick viewing and exports.",
+        "decisionIds": [
+          "proof"
+        ]
+      },
+      {
+        "id": "read",
+        "title": "Read and check",
+        "text": "The details are read on the phone, or by AI on paid plans. Rules check totals, tax IDs and duplicates.",
+        "decisionIds": [
+          "reading"
+        ]
+      },
+      {
+        "id": "lock",
+        "title": "Lock as proof",
+        "text": "The original is locked in storage and archived. A mistake gets a 'void' stamp, never a delete.",
+        "decisionIds": [
+          "proof"
+        ]
+      },
+      {
+        "id": "record",
+        "title": "Record",
+        "text": "The bill's details are saved, tagged to its business. The database refuses to show them to anyone else.",
+        "decisionIds": [
+          "separation"
+        ]
+      },
+      {
+        "id": "review",
+        "title": "Review",
+        "text": "The owner, the in-house accountant and the accounting firm review and approve it on the web dashboard.",
+        "decisionIds": [
+          "dashboard",
+          "signin"
+        ]
+      },
+      {
+        "id": "sync",
+        "title": "Send to accounting",
+        "text": "Approved entries go to the accounting software the business already uses, through a small connector on the office computer.",
+        "decisionIds": []
+      }
+    ],
+    "behindEveryStop": {
+      "title": "Behind every stop",
+      "text": "Everything runs in one cloud provider's in-country region. The back end runs only when called, so it costs close to nothing while idle, and heavy work such as reading and exports runs in a background queue.",
+      "decisionIds": [
+        "cloud"
+      ]
+    }
+  },
+  "documents": [
+    {
+      "title": "Requirements and scope",
+      "items": [
+        "Confirmed requirements",
+        "Roles and permissions",
+        "Acceptance criteria"
+      ]
+    },
+    {
+      "title": "User experience",
+      "items": [
+        "User journeys",
+        "User flows for each role",
+        "Wireframes for phone and dashboard"
+      ]
+    },
+    {
+      "title": "Information architecture",
+      "items": [
+        "Sitemap and navigation",
+        "Content and data inventory",
+        "Names and labels users see"
+      ]
+    },
+    {
+      "title": "Visual design",
+      "items": [
+        "Colors and typography",
+        "Design system and UI kit",
+        "Clickable prototype, tested with users"
+      ]
+    },
+    {
+      "title": "System architecture",
+      "items": [
+        "Architecture diagrams",
+        "Module map",
+        "Decision record"
+      ]
+    },
+    {
+      "title": "Data design",
+      "items": [
+        "Database schema",
+        "Data dictionary",
+        "Retention and archiving rules"
+      ]
+    },
+    {
+      "title": "Security and privacy",
+      "items": [
+        "Threat model",
+        "Access and encryption design",
+        "Data protection checklist"
+      ]
+    },
+    {
+      "title": "Integrations and plans",
+      "items": [
+        "Interface specifications",
+        "Test strategy",
+        "Cost model"
+      ]
+    }
+  ],
+  "costMap": {
+    "legend": {
+      "fixed": "Fixed",
+      "usage": "Grows with use",
+      "forgotten": "Often forgotten"
+    },
+    "groups": [
+      {
+        "id": "before",
+        "title": "Before building",
+        "items": [
+          {
+            "name": "Company registration",
+            "type": "fixed"
+          },
+          {
+            "name": "Contracts and legal agreements",
+            "type": "fixed"
+          },
+          {
+            "name": "Trademark for the product name",
+            "type": "fixed",
+            "forgotten": true
+          },
+          {
+            "name": "Privacy policy and terms of use",
+            "type": "fixed",
+            "forgotten": true
+          }
+        ]
+      },
+      {
+        "id": "during",
+        "title": "While building",
+        "items": [
+          {
+            "name": "AI coding tool subscription",
+            "type": "fixed"
+          },
+          {
+            "name": "Design tool",
+            "type": "fixed"
+          },
+          {
+            "name": "AI usage while testing",
+            "type": "usage"
+          },
+          {
+            "name": "Test cloud setup",
+            "type": "fixed"
+          },
+          {
+            "name": "Test phones",
+            "type": "fixed"
+          },
+          {
+            "name": "Expert code review",
+            "type": "fixed",
+            "forgotten": true
+          }
+        ]
+      },
+      {
+        "id": "launch",
+        "title": "Before launch",
+        "items": [
+          {
+            "name": "Independent security test",
+            "type": "fixed",
+            "forgotten": true
+          },
+          {
+            "name": "App store accounts",
+            "type": "fixed"
+          }
+        ]
+      },
+      {
+        "id": "monthly",
+        "title": "Every month",
+        "items": [
+          {
+            "name": "Bill storage and archive",
+            "type": "usage"
+          },
+          {
+            "name": "AI bill reading",
+            "type": "usage"
+          },
+          {
+            "name": "Servers, data transfer and sign-in",
+            "type": "usage"
+          },
+          {
+            "name": "Sign-in codes, emails and tax ID checks",
+            "type": "usage"
+          },
+          {
+            "name": "Database with a standby copy",
+            "type": "fixed",
+            "forgotten": true
+          },
+          {
+            "name": "Security firewall and monitoring",
+            "type": "fixed"
+          },
+          {
+            "name": "Cloud support plan",
+            "type": "fixed"
+          },
+          {
+            "name": "Messaging provider plan",
+            "type": "fixed"
+          },
+          {
+            "name": "AI development tool",
+            "type": "fixed"
+          }
+        ]
+      },
+      {
+        "id": "yearly",
+        "title": "Every year",
+        "items": [
+          {
+            "name": "App store developer account",
+            "type": "fixed"
+          },
+          {
+            "name": "Domain name",
+            "type": "fixed"
+          },
+          {
+            "name": "Company filings",
+            "type": "fixed"
+          },
+          {
+            "name": "SMS sender registration",
+            "type": "fixed",
+            "forgotten": true
+          },
+          {
+            "name": "Code-signing certificate for the desktop connector",
+            "type": "fixed",
+            "forgotten": true
+          },
+          {
+            "name": "Repeat security test",
+            "type": "fixed",
+            "forgotten": true
+          }
+        ]
+      }
+    ],
+    "possibleHeading": "Possible, depending on choices",
+    "possible": [
+      "Outside brand design",
+      "A build service or a Mac for iPhone releases",
+      "Cyber insurance",
+      "Support helpdesk tool"
+    ],
+    "outsideHeading": "Usually outside the build budget",
+    "outside": [
+      "Development effort",
+      "Sales, marketing and customer support",
+      "Payment processing fees on each subscription"
+    ]
+  },
+  "costCurve": {
+    "title": "Why the first customers look expensive",
+    "explanation": "Most running costs are fixed. With a handful of businesses, each one carries a large share. As more join, that share shrinks fast, then levels off at the usage cost.",
+    "axisLabel": "Relative running cost per business (smallest setup = 100)",
+    "sliderLabel": "Number of businesses",
+    "stops": [
+      10,
+      25,
+      50,
+      100,
+      200,
+      500,
+      1000,
+      2000
+    ],
+    "model": {
+      "fixedUnits": 1000,
+      "usageUnitsPerBusiness": 8,
+      "normalizeAtBusinesses": 10
+    },
+    "formula": "index(n) = ((fixedUnits / n) + usageUnitsPerBusiness) / ((fixedUnits / normalizeAtBusinesses) + usageUnitsPerBusiness) * 100",
+    "splitLabel": {
+      "fixed": "Fixed share",
+      "usage": "Usage share"
+    },
+    "illustrativeNote": "Illustrative shape only. No real prices are shown."
+  },
+  "stages": [
+    {
+      "name": "Discover",
+      "phase": "before-code",
+      "text": "Confirm requirements, scope and who owns what"
+    },
+    {
+      "name": "Design",
+      "phase": "before-code",
+      "text": "Experience, prototype, architecture, data and security"
+    },
+    {
+      "name": "Build",
+      "phase": "build",
+      "text": "Infrastructure and product, in short cycles"
+    },
+    {
+      "name": "Test",
+      "phase": "build",
+      "text": "Fix defects; security and performance tests"
+    },
+    {
+      "name": "Pilot",
+      "phase": "build",
+      "text": "Real users from a few businesses and accountants"
+    },
+    {
+      "name": "Launch",
+      "phase": "build",
+      "text": "App stores, help guides and support ready"
+    },
+    {
+      "name": "Run",
+      "phase": "build",
+      "text": "Monitoring, backups, updates and new features"
+    }
+  ],
+  "stagePhaseLabels": {
+    "before-code": "Before any code",
+    "build": "Building, testing and running"
+  }
+}
