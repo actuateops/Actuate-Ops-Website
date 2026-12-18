@@ -11,6 +11,7 @@ import { COMMON, type ProductPack } from "../kit.ts";
 import { JEWELLERY_ENTITIES, JEWELLERY_PAY_MODES, JEWELLERY_PROTECTED } from "./entities.ts";
 import { JEWELLERY_TEMPLATES } from "./templates.ts";
 import { ERP_ENTITIES, ERP_FIELDS, ERP_PROTECTED } from "./erp.ts";
+import { ERP_TEMPLATES } from "./erp-templates/index.ts";
 import type { EntityDef } from "../../schema.ts";
 
 /** The studio's records with the fields the ERP modules add, then the ERP's own records. */
@@ -104,7 +105,7 @@ export const jewellery: ProductPack = {
   // Payments can be old gold or a savings plan as well as the usual ways.
   words: { payment: { fields: { mode: { options: JEWELLERY_PAY_MODES } } } },
   protected: { ...JEWELLERY_PROTECTED, ...ERP_PROTECTED },
-  templates: JEWELLERY_TEMPLATES,
+  templates: [...JEWELLERY_TEMPLATES, ...ERP_TEMPLATES],
   workflows: [
     { id: "replies", label: "WhatsApp replies", about: "Replies to customers' messages: today's rates, prices, where an order or repair is, old gold, ring sizes and consultations.", auto: "Rates, prices worked out from today's rates, order and repair updates and consultation times go out on their own. Design enquiries and anything unclear wait for a person." },
     { id: "updates", label: "Order and repair updates", about: "Designs to approve, and messages when an order or repair is ready to collect.", auto: "Sent as soon as they're made, without a person." },

@@ -39,6 +39,30 @@ export const jewellery: ShootProduct = {
     ["queue", "/queue"],
     ["inbox", "/messages/{conversation}"],
     ["settings", "/settings/studio"],
+    // ERP modules (src/pages/jewellery/erp/).
+    ["shop", "/shop"],
+    ["shop-returns", "/shop?tab=returns"],
+    ["shop-order", "/shop/{shoporder}"],
+    ["settings-shop", "/settings/shop"],
+    ["stores", "/stores"],
+    ["stores-transfers", "/stores?tab=transfers"],
+    ["store", "/stores/{branch}"],
+    ["purchases", "/purchases"],
+    ["purchases-suppliers", "/purchases?tab=suppliers"],
+    ["purchase", "/purchases/{purchase}"],
+    ["purchase-new", "/purchases/new"],
+    ["supplier", "/purchases/suppliers/{supplier}"],
+    ["stock-check", "/stock-check"],
+    ["stock-check-open", "/stock-check/{stockcheck}"],
+    ["tags", "/stock-check/tags"],
+    ["accounts", "/accounts"],
+    ["accounts-close", "/accounts?tab=close"],
+    ["accounts-metal", "/accounts?tab=metal"],
+    ["accounts-gst", "/accounts?tab=gst"],
+    ["campaigns", "/campaigns"],
+    ["campaign", "/campaigns/{campaign}"],
+    ["loyalty", "/campaigns?tab=loyalty"],
+    ["settings-loyalty", "/settings/loyalty"],
     ["public-approval", "/p/approval/{approvalToken}"],
     ...sitePages("rates"),
     // The website's other screens, and the assistant's answers (?ask= asks on load).
@@ -55,6 +79,11 @@ export const jewellery: ShootProduct = {
     ["site-ask-hallmark", "/site?clean&ask=Is%20my%20gold%20hallmarked%3F"],
     ["site-ask-rates", "/site?clean&ask=What%20is%20the%20gold%20rate%20today%3F"],
     ["site-ask-pan", "/site?clean&ask=Do%20you%20need%20my%20PAN%3F"],
+    // The online shop on the website.
+    ["site-shop", "/site/shop?clean"],
+    ["site-shop-piece", "/site/shop?clean&piece={shopPiece}"],
+    ["site-cart", "/site/cart?clean"],
+    ["site-checkout", "/site/checkout?clean"],
   ],
   find: `(async () => {
     ${ME_TOKEN}
@@ -73,6 +102,15 @@ export const jewellery: ShootProduct = {
     out.craftsman = first(await j('/r/craftsman?q=stone%20setters'));
     out.customer = first(await j('/r/customer?q=sneha%20reddy'));
     out.bill = first(await j('/r/invoice?status=issued,part_paid,paid&sort=-amount&limit=1'));
+    // ERP modules: the first record of each, if the module is on.
+    out.shoporder = first(await j('/r/shoporder?status=paid&limit=1')) ?? first(await j('/r/shoporder?limit=1'));
+    out.branch = first(await j('/r/branch?limit=1'));
+    out.purchase = first(await j('/r/purchase?limit=1'));
+    out.supplier = first(await j('/r/supplier?limit=1'));
+    out.stockcheck = first(await j('/r/stockcheck?status=open&limit=1')) ?? first(await j('/r/stockcheck?limit=1'));
+    out.campaign = first(await j('/r/campaign?limit=1'));
+    const shopPieces = await j('/r/piece?status=in_stock&limit=200');
+    out.shopPiece = shopPieces?.items?.find((p) => p.data.on_shop)?.id;
     const convs = await j('/conversations');
     out.conversation = convs?.items?.find((c) => c.drafts > 0)?.id ?? convs?.items?.[0]?.id;
     // Sneha Reddy: her bridal set's design is waiting for her approval.
