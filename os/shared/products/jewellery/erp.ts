@@ -274,7 +274,7 @@ const dayclose: EntityDef = {
     { key: "cash_out", label: "Cash paid out", type: "money" },
     { key: "expected", label: "Cash expected", type: "money", readOnly: true, list: true },
     { key: "counted", label: "Cash counted", type: "money", required: true, list: true },
-    { key: "difference", label: "Difference", type: "money", readOnly: true, list: true },
+    { key: "difference", label: "Difference", type: "money", readOnly: true, list: true, min: -100_000_000_000, hint: "Counted less expected: below zero means short." },
     { key: "by_mode", label: "Takings by way of paying", type: "json", hidden: true },
     { key: "closed_by", label: "Closed by", type: "user", readOnly: true },
     { key: "note", label: "Note", type: "textarea" },

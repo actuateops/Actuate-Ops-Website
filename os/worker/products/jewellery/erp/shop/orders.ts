@@ -37,6 +37,7 @@ import {
   type ShopPaymentState,
   type ShopRefundRow,
   type ShopSeller,
+  type ShopReturnWindow,
   type ShopStep,
   type ShopStore,
   type ShopTimelineItem,
@@ -54,7 +55,8 @@ import { siteOf } from "../../../../site.ts";
 import { clean } from "../../../../website.ts";
 import { customerByPhone, day, netOf, settingsOf, usersOf, userName, type Cust, type Piece } from "../../core.ts";
 import { rowsFor, saleData } from "../../money.ts";
-import { pieceCard, pickupStores, quoteCart, SAC_DELIVERY, shopCtx, mainStoreId, type ShopCtx } from "./catalogue.ts";
+import { pieceCard, pickupStores, piecesOnTheWay, quoteCart, SAC_DELIVERY, shopCtx, mainStoreId, type ShopCtx } from "./catalogue.ts";
+import { branchesOn, storesOf } from "../branches/stores.ts";
 import { gatewayOf, methodWords, payMode, razorpayOrder } from "./pay.ts";
 import { returnRow } from "./returns.ts";
 
@@ -154,6 +156,9 @@ export async function timelineRows(env: Env, id: string, entity = "shoporder"): 
 
 /** Holds pieces for a buyer: each one only if it's still in stock, in one write each. All or nothing. */
 export async function claimPieces(env: Env, ids: string[], c: Rec<Cust>): Promise<boolean> {
+  // A piece on the way between stores (stores module) can't be held until it's received.
+  const way = await piecesOnTheWay(env);
+  if (ids.some((id) => way.has(id))) return false;
   const got: string[] = [];
   for (const id of ids) {
     const r = await env.DB.prepare(
@@ -453,6 +458,18 @@ export async function markPaid(env: Env, id: string, p: { gateway: ShopGateway; 
 }
 
 /**
+ * The store an online order's sale belongs to, with the stores module on:
+ * the store it's collected from, else the main store (where online orders
+ * are packed and sent from). "" with the module off.
+ */
+export async function orderStore(env: Env, o: Pick<ShopOrder, "delivery" | "branch_id">): Promise<string> {
+  if (!(await branchesOn(env))) return "";
+  const stores = await storesOf(env);
+  if (o.delivery === "pickup" && o.branch_id && stores.byId.has(o.branch_id)) return o.branch_id;
+  return stores.main?.id ?? "";
+}
+
+/**
  * The order's bill, from the prices the buyer paid (the order's own
  * breakdowns at the rates of the day it was placed, not today's), issued
  * through billing.ts so the jewellery rules run (the PAN check above the
@@ -463,13 +480,14 @@ export async function markPaid(env: Env, id: string, p: { gateway: ShopGateway; 
 async function billOrder(env: Env, order: Rec<ShopOrder>, p: { gateway: ShopGateway; payment_ref: string; method: string }): Promise<Rec<Inv>> {
   const customer = await mustGet<Cust>(env.DB, order.data.customer_id, "customer");
   const today = todayOf(env);
+  const branch = await orderStore(env, order.data);
   const rows: Inv["items"] = [];
   const sales: { id: string; data: Record<string, unknown> }[] = [];
   for (const l of order.data.lines) {
     const saleId = uid("s_");
     const desc = `${l.name} (${l.tag})`;
     rows.push(...rowsFor(saleId, desc, l.breakdown));
-    sales.push({ id: saleId, data: saleData(l.breakdown, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "piece", piece_id: l.piece_id, desc, category: l.category }) as Record<string, unknown> });
+    sales.push({ id: saleId, data: saleData(l.breakdown, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "piece", piece_id: l.piece_id, desc, category: l.category, branch_id: branch || undefined }) as Record<string, unknown> });
   }
   if (order.data.shipping > 0) rows.push({ id: uid("r_").slice(0, 20), desc: `Insured delivery, online order ${order.data.number}`, hsn: SAC_DELIVERY, qty: 1, rate: order.data.shipping, tax: order.data.rates?.gst ?? (await settingsOf(env)).gst.jewellery });
   const address = order.data.delivery === "ship" ? `${order.data.address} ${order.data.pincode}`.trim() : customer.data.address;
@@ -479,6 +497,8 @@ async function billOrder(env: Env, order: Rec<ShopOrder>, p: { gateway: ShopGate
     { party_entity: "customer", party_id: customer.id, party_name: customer.data.name, party_phone: order.data.phone, party_address: address, party_gstin: "", link_id: order.id, date: today, due_date: today, items: rows, notes: `Online order ${order.data.number}, paid by ${methodWords(p.method)}${p.gateway === "test" ? " (a test payment)" : ""}, reference ${p.payment_ref}.`, status: "draft" },
     { user: null, today },
   );
+  // The store the sale is counted at (stores module), on the bill as money.ts puts it on the store's own bills.
+  if (branch) await env.DB.prepare("UPDATE records SET data = json_set(data, '$.branch_id', ?) WHERE id = ? AND entity = 'invoice'").bind(branch, inv.id).run();
   for (const s of sales) await createRec(env.DB, "sale", { ...s.data, invoice_id: inv.id }, { id: s.id, quiet: true });
   if ((inv.amount ?? 0) !== order.data.total) throw new HttpError(409, `the bill came to ${money(inv.amount ?? 0)}, not the ${money(order.data.total)} paid.`);
   await issueInvoice(env, inv.id, null);
@@ -511,7 +531,7 @@ export function grievanceOf(ctx: ShopCtx): ShopGrievanceView {
   return { name, email, phone, named, text: `For a complaint about an online order, write to ${name}${email ? ` at ${email}` : ""}${phone ? ` or call ${phoneText(phone)}` : ""}. We reply within 48 hours and settle it within a month.` };
 }
 
-export const lineView = (l: OrderLine): ShopOrderLineView => ({ piece_id: l.piece_id, tag: l.tag, name: l.name, detail: `${purityOf(l.purity).label}, ${gramsShort(l.net)}`, photo_url: l.photo ? `/api/public/site/jewellery/photos/${l.photo}` : null, price: { amount: l.price, label: money(l.price) } });
+export const lineView = (l: OrderLine): ShopOrderLineView => ({ piece_id: l.piece_id, tag: l.tag, name: l.name, category: l.category, purity: l.purity, detail: `${purityOf(l.purity).label}, ${gramsShort(l.net)}`, photo_url: l.photo ? `/api/public/site/jewellery/photos/${l.photo}` : null, price: { amount: l.price, label: money(l.price) } });
 
 /** The order's lines, with a photo only while the website still serves the piece's (on the website, not yet sold). */
 async function shownLines(env: Env, lines: OrderLine[]): Promise<ShopOrderLineView[]> {
@@ -576,6 +596,59 @@ export function windowsOf(ctx: ShopCtx, o: ShopOrder, times: Record<string, stri
 /** The windows of an order, read from its timeline. */
 export const windowsFor = async (env: Env, ctx: ShopCtx, order: Rec<ShopOrder>) => windowsOf(ctx, order.data, await stepTimes(env, order, await timelineRows(env, order.id)));
 
+/** Returns and exchanges still being dealt with (as returns.ts OPEN_RETURNS). */
+const OPEN_REQUESTS = ["requested", "approved", "received"];
+
+/** The return and exchange windows as both the buyer and the team see them: the last days, and whether each can still be asked for today. */
+export async function windowView(env: Env, ctx: ShopCtx, order: Rec<ShopOrder>, times: Record<string, string>): Promise<ShopReturnWindow | null> {
+  const w = windowsOf(ctx, order.data, times);
+  if (!w) return null;
+  const today = ctx.today;
+  const open = (await listAll<{ status: string }>(env.DB, "returnreq", { parent: order.id })).some((r) => OPEN_REQUESTS.includes(r.data.status));
+  const label = (d: string) => (d ? day(d, today) : "");
+  const canReturn = !!w.return_until && today <= w.return_until && !open;
+  const canExchange = !!w.exchange_until && today <= w.exchange_until && !open;
+  const until = [w.return_until, w.exchange_until].filter(Boolean).sort().pop() ?? "";
+  const text = open
+    ? "A return or exchange is already being dealt with on this order."
+    : !until
+      ? "Online orders can't be returned or exchanged."
+      : today > until
+        ? `The window for returns and exchanges ended on ${label(until)}.`
+        : canReturn && canExchange
+          ? `A return can be asked for until ${label(w.return_until)}, an exchange until ${label(w.exchange_until)}.`
+          : canReturn
+            ? `A return can be asked for until ${label(w.return_until)}.${w.exchange_until ? "" : " No exchanges."}`
+            : `An exchange can be asked for until ${label(w.exchange_until)}.${w.return_until ? ` The return window ended on ${label(w.return_until)}.` : " No returns for a refund."}`;
+  return { from: w.from, return_until: w.return_until, return_until_label: label(w.return_until), exchange_until: w.exchange_until, exchange_until_label: label(w.exchange_until), until, until_label: label(until), can_return: canReturn, can_exchange: canExchange, open_request: open, text };
+}
+
+/** The steps an order goes through, each done or not, with when (local time). */
+function stepsOf(o: ShopOrder, times: Record<string, string>, today: string): ShopStep[] {
+  const rank = RANK[o.status] ?? -1;
+  return FLOW[o.delivery === "pickup" ? "pickup" : "ship"].map((k, i) => {
+    const at = times[STEP_AUDIT[k]] ?? "";
+    const done = k === "placed" || !!at || rank >= i;
+    return { key: k, label: STEP_LABEL[k], done, at: done ? at : "", at_label: done && at ? atLabel(at, today) : "" };
+  });
+}
+
+/** While waiting for payment: when the hold ends and how many minutes are left. */
+export const holdOf = (o: ShopOrder, now: string) => (o.status === "pending_payment" && o.hold_until ? { until: o.hold_until, until_label: formatTime(o.hold_until.slice(11, 16)), minutes_left: Math.max(0, minutesUntil(now, o.hold_until)) } : null);
+
+/** "Just now", "25 minutes ago", "3 hours ago", "2 days ago". */
+export function ageLabel(placedAt: string, now: string): string {
+  if (!placedAt) return "";
+  const m = Math.max(0, minutesUntil(placedAt.slice(0, 16), now));
+  if (m < 2) return "Just now";
+  if (m < 60) return `${m} minutes ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return h === 1 ? "1 hour ago" : `${h} hours ago`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "1 day ago" : `${d} days ago`;
+}
+
+
 function nextLine(o: ShopOrder, ctx: ShopCtx, store: ShopStore | null, windows: ReturnType<typeof windowsOf>): string {
   const ship = o.delivery !== "pickup";
   const p = paymentOf(o);
@@ -614,12 +687,7 @@ export async function statusView(env: Env, order: Rec<ShopOrder>, ctx?: ShopCtx)
   const store = await storeOf(env, c, o);
   const p = paymentOf(o);
   const now = nowOf(env).at;
-  const rank = RANK[o.status] ?? -1;
-  const steps: ShopStep[] = FLOW[o.delivery === "pickup" ? "pickup" : "ship"].map((k, i) => {
-    const at = times[STEP_AUDIT[k]] ?? "";
-    const done = k === "placed" || !!at || rank >= i;
-    return { key: k, label: STEP_LABEL[k], done, at: done ? at : "", at_label: done && at ? atLabel(at, c.today) : "" };
-  });
+  const steps = stepsOf(o, times, c.today);
   const inv = o.invoice_id ? await getRec<Inv>(env.DB, o.invoice_id, "invoice") : null;
   let bill: ShopOrderStatus["bill"] = null;
   if (inv && inv.data.status !== "draft") {
@@ -646,11 +714,12 @@ export async function statusView(env: Env, order: Rec<ShopOrder>, ctx?: ShopCtx)
     tax: { amount: o.tax, label: money(o.tax) },
     total: { amount: o.total, label: money(o.total) },
     payment: { gateway: p.gateway, test: p.gateway === "test", state: p.state, state_label: paymentStateLabel(p.state), method: p.method ? methodWords(p.method) : "" },
-    hold: o.status === "pending_payment" && o.hold_until ? { until: o.hold_until, until_label: formatTime(o.hold_until.slice(11, 16)), minutes_left: Math.max(0, minutesUntil(now, o.hold_until)) } : null,
+    hold: holdOf(o, now),
     tracking: o.awb || o.courier ? { courier: o.courier, awb: o.awb, url: o.tracking_url } : null,
     steps,
     bill,
     next: nextLine(o, c, store, windows),
+    window: await windowView(env, c, order, times),
     seller: sellerOf(c),
     grievance: grievanceOf(c),
   };
@@ -687,10 +756,13 @@ export async function detailView(env: Env, order: Rec<ShopOrder>, ctx?: ShopCtx)
   for (const l of o.lines) {
     const piece = await getRec<Piece>(env.DB, l.piece_id, "piece");
     const status = piece?.data.status ?? "";
-    lines.push({ ...lineView(l), status, status_label: status === "in_stock" ? "In stock" : status === "reserved" ? "Reserved for this order" : status === "sold" ? "Sold" : "Not found", breakdown: pieceCard(c, { ...(piece?.data ?? ({} as Piece)), name: l.name, style: piece?.data.style ?? "studio", purity: l.purity } as Piece, l.breakdown, o.rates?.date || o.placed_on) });
+    const mine = piece?.data.reserved_for === o.customer_id;
+    const status_label = status === "in_stock" ? "Back in stock" : status === "reserved" ? (mine ? "Held for this order" : "Held for someone else") : status === "sold" ? (mine ? "Sold on this order" : "Sold") : "Not found";
+    lines.push({ ...lineView(l), photo: piece?.data.photo || l.photo || "", status, status_label, breakdown: pieceCard(c, { ...(piece?.data ?? ({} as Piece)), name: l.name, style: piece?.data.style ?? "studio", purity: l.purity } as Piece, l.breakdown, o.rates?.date || o.placed_on) });
   }
   const refunded = refundedOf(o);
   const now = nowOf(env).at;
+  const times = await stepTimes(env, order, rows);
   const attention =
     o.status === "cancelled" && p.state === "paid" && refunded < o.total
       ? `This order was paid. Send the refund of ${money(o.total - refunded)} ${p.gateway === "razorpay" ? "from Razorpay" : "to the buyer"}, then record it here with its reference.`
@@ -721,6 +793,11 @@ export async function detailView(env: Env, order: Rec<ShopOrder>, ctx?: ShopCtx)
     store,
     pan: o.pan,
     lines,
+    steps: stepsOf(o, times, c.today),
+    next: nextLine(o, c, store, windowsOf(c, o, times)),
+    hold: holdOf(o, now),
+    window: await windowView(env, c, order, times),
+    pickup_stores: o.delivery === "pickup" ? await pickupStores(env, c) : [],
     totals: { subtotal: { amount: o.subtotal, label: money(o.subtotal) }, shipping: { amount: o.shipping, label: money(o.shipping) }, tax: { amount: o.tax, label: money(o.tax) }, total: { amount: o.total, label: money(o.total) } },
     rates: { date: o.rates?.date ?? "", text: purities.length ? `${purities.map(([k, v]) => `${purityOf(k as PurityKey).label} at ${money(v)} a gram`).join(", ")}, the rates of ${day(o.rates.date, c.today)}` : "" },
     payment: { gateway: p.gateway, test: p.gateway === "test", state: p.state, state_label: paymentStateLabel(p.state), method: p.method ? methodWords(p.method) : "", order_ref: p.order_ref, payment_ref: p.payment_ref, at: localAt(env, p.at), attempts: p.attempts ?? 0, refunds: p.refunds ?? [], refunded: { amount: refunded, label: money(refunded) } },

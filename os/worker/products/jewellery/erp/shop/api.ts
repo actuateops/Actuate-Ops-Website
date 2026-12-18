@@ -10,22 +10,24 @@ import { Hono } from "hono";
 import type { Rec } from "../../../../../shared/schema.ts";
 import { money } from "../../../../../shared/format.ts";
 import { RETURN_STATUSES, SHOP_ORDER_STATUSES } from "../../../../../shared/products/jewellery/erp.ts";
-import { deliveryLabel, shopStatusLabel, shopStatusTone, type ShopActionResult, type ShopOrderList, type ShopOrderRow, type ShopOrderStatusKey, type ShopReturnActionResult, type ShopReturnList, type ShopReturnStatusKey } from "../../../../../shared/products/jewellery/shop.ts";
+import { deliveryLabel, shopStatusLabel, shopStatusTone, type ShopActionResult, type ShopOrderLink, type ShopSetup, type ShopOrderList, type ShopOrderRow, type ShopOrderStatusKey, type ShopReturnActionResult, type ShopReturnList, type ShopReturnStatusKey } from "../../../../../shared/products/jewellery/shop.ts";
 import { returnStatusLabel, returnStatusTone } from "../../../../../shared/products/jewellery/shop.ts";
 import { listAll, mustGet } from "../../../../db.ts";
-import { need, todayOf, type AppEnv, type Ctx } from "../../../../context.ts";
+import { need, nowOf, todayOf, type AppEnv, type Ctx } from "../../../../context.ts";
 import { body } from "../../../../http.ts";
 import { day } from "../../core.ts";
-import { shopCtx } from "./catalogue.ts";
+import { shopCtx, shopPieces } from "./catalogue.ts";
 import { cancelOrder, collectedOrder, deliveredOrder, packOrder, readyOrder, refundOrder, shipOrder, type ActionDone } from "./actions.ts";
-import { detailView, mustOrder, paymentOf, refundedOf, releaseExpired, type ShopOrder } from "./orders.ts";
+import { ageLabel, detailView, holdOf, mustOrder, orderLink, orderToken, paymentOf, refundedOf, releaseExpired, type ShopOrder } from "./orders.ts";
+import { gatewayOf } from "./pay.ts";
+import { originOf } from "../../../../settings.ts";
 import { approveReturn, declineReturn, exchangeReturn, OPEN_RETURNS, receiveReturn, refundReturn, returnDetail, returnRow, type ReturnReq, type ReturnStep } from "./returns.ts";
 
 export const shopApi = new Hono<AppEnv>();
 
 const STATUS_KEYS = SHOP_ORDER_STATUSES.map((s) => s.value);
 
-function rowOf(o: Rec<ShopOrder>, today: string): ShopOrderRow {
+function rowOf(o: Rec<ShopOrder>, today: string, now: string): ShopOrderRow {
   const p = paymentOf(o.data);
   const first = o.data.lines[0]?.name ?? "";
   const more = o.data.lines.length - 1;
@@ -48,22 +50,39 @@ function rowOf(o: Rec<ShopOrder>, today: string): ShopOrderRow {
     payment_state: p.state,
     awb: o.data.awb,
     refund_due: o.data.status === "cancelled" && p.state === "paid" && refundedOf(o.data) < o.data.total,
+    age_label: ageLabel(o.data.placed_at, now),
+    hold: holdOf(o.data, now),
   };
 }
+
+/** What Settings → Online shop shows beside the settings: the gateway's state (never its keys), the webhook address, and the pieces on the shop. */
+shopApi.get("/setup", async (c) => {
+  need(c, "shop");
+  const env = c.env;
+  const pieces = await shopPieces(env, true);
+  const out: ShopSetup = {
+    gateway: gatewayOf(env),
+    webhook_ready: !!env.RAZORPAY_WEBHOOK_SECRET,
+    webhook_url: `${await originOf(env)}/api/public/jewellery/shop/razorpay/webhook`,
+    pieces: { on_shop: pieces.length, for_sale: pieces.filter((p) => p.data.status === "in_stock").length },
+  };
+  return c.json(out);
+});
 
 /** Online orders, newest first, with how many are in each status. Filter by status (comma-separated), delivery or words. */
 shopApi.get("/orders", async (c) => {
   need(c, "shop");
   await releaseExpired(c.env);
   const today = todayOf(c.env);
+  const now = nowOf(c.env).at;
   const want = (c.req.query("status") ?? "").split(",").filter((s) => STATUS_KEYS.includes(s));
   const delivery = c.req.query("delivery");
   const q = (c.req.query("q") ?? "").slice(0, 80);
   const all = await listAll<ShopOrder>(c.env.DB, "shoporder", { sort: "-start" });
   const list = await listAll<ShopOrder>(c.env.DB, "shoporder", { sort: "-start", status: want.length ? want : undefined, q: q || undefined });
-  const items = list.filter((o) => !delivery || o.data.delivery === delivery).map((o) => rowOf(o, today));
+  const items = list.filter((o) => !delivery || o.data.delivery === delivery).map((o) => rowOf(o, today, now));
   const openReturns = await listAll<ReturnReq>(c.env.DB, "returnreq", { status: OPEN_RETURNS });
-  const rows = all.map((o) => rowOf(o, today));
+  const rows = all.map((o) => rowOf(o, today, now));
   const out: ShopOrderList = {
     items,
     counts: SHOP_ORDER_STATUSES.map((s) => ({ status: s.value as ShopOrderStatusKey, label: s.label, tone: s.tone ?? "neutral", count: all.filter((o) => o.data.status === s.value).length })),
@@ -76,6 +95,15 @@ shopApi.get("/orders", async (c) => {
 shopApi.get("/orders/:id", async (c) => {
   need(c, "shop");
   return c.json(await detailView(c.env, await mustOrder(c.env, c.req.param("id"))));
+});
+
+/** The buyer's own order page, signed as checkout signs it (45 days from today), for the team to send them. */
+shopApi.get("/orders/:id/link", async (c) => {
+  need(c, "shop", "edit");
+  const o = await mustOrder(c.env, c.req.param("id"));
+  const { token, expires } = await orderToken(c.env, o.id);
+  const out: ShopOrderLink = { link: await orderLink(c.env, token), expires, expires_label: day(expires, todayOf(c.env)) };
+  return c.json(out);
 });
 
 /** Runs a step on an order and answers with the order as it is now. */

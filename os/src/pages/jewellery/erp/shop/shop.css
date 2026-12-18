@@ -1,0 +1,127 @@
+/* The online shop's back office: the few pieces jewellery.css and app.css
+   don't already have. Same tokens as the rest of the app. */
+
+/* An order's or a request's two-line cell: the main word, a muted line under it. */
+.sh-two {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.sh-two > .small {
+  white-space: normal;
+}
+
+/* The status filter: chips with their counts. */
+.sh-chips .chip .sh-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-weight: 500;
+}
+.sh-chips .chip[aria-pressed="true"] .sh-count {
+  color: inherit;
+}
+
+/* Pieces on an order or a request. */
+.sh-pieces {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-pieces > li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.sh-pieces .jw-pic {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.sh-pieces .jw-pic__note {
+  display: none;
+}
+.sh-pieces__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.sh-pieces__end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: end;
+}
+
+/* The order's timeline. */
+.sh-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-timeline > li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--line);
+}
+.sh-timeline > li:last-child {
+  border-block-end: 0;
+}
+@media (max-width: 700px) {
+  .sh-timeline > li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* A customer's photos on a return request. */
+.sh-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sh-photos img {
+  display: block;
+  inline-size: 112px;
+  block-size: 112px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+
+/* A row's next step: kept to one line on a wide screen. */
+.sh-next {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .sh-next {
+    white-space: normal;
+  }
+}
+
+/* The payment gateway's state and the webhook address in Settings. */
+.sh-gateway {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.sh-gateway code {
+  overflow-wrap: anywhere;
+}
+.sh-policy textarea {
+  min-block-size: 9em;
+}

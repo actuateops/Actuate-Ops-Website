@@ -32,8 +32,10 @@
 //   POST /:token/jewellery/shop/returns               ShopReturnRequest (JSON, or multipart with up to 3 "photo" files) → ShopReturnResponse
 //
 // Back office, under /api/jewellery/shop (need "shop": "view" to read, "edit" for actions):
+//   GET  /setup                                       → ShopSetup (the gateway's state, the webhook address, pieces on the shop)
 //   GET  /orders?status=&q=&delivery=                 → ShopOrderList
 //   GET  /orders/:id                                  → ShopOrderDetail
+//   GET  /orders/:id/link                             → ShopOrderLink (the buyer's signed order page, to send them)
 //   POST /orders/:id/pack                             {}                     → ShopActionResult
 //   POST /orders/:id/ship                             ShopShipRequest        → ShopActionResult
 //   POST /orders/:id/ready                            ShopReadyRequest       → ShopActionResult
@@ -276,6 +278,10 @@ export interface ShopLine {
   piece_id: string;
   tag: string;
   name: string;
+  /** The kind of piece (a CATEGORIES key: "ring", "nose_pin"), for its art when there's no photo. */
+  category: string;
+  /** A purity key ("k22", "silver"): the metal its art is drawn in. */
+  purity: string;
   category_label: string;
   purity_label: string;
   weight_label: string;
@@ -421,6 +427,9 @@ export interface ShopOrderLineView {
   piece_id: string;
   tag: string;
   name: string;
+  /** A CATEGORIES key and a purity key, for the piece's art when there's no photo. */
+  category: string;
+  purity: string;
   detail: string;
   photo_url: string | null;
   price: Money;
@@ -451,8 +460,32 @@ export interface ShopOrderStatus extends ShopTotals {
   bill: { number: string; link: string | null } | null;
   /** What happens next, in a sentence. */
   next: string;
+  /** The return and exchange windows, once it's been delivered or collected; null before. */
+  window: ShopReturnWindow | null;
   seller: ShopSeller;
   grievance: ShopGrievanceView;
+}
+
+/** How long a return or an exchange can be asked for, counted from delivery or collection. */
+export interface ShopReturnWindow {
+  /** The day it was delivered or collected. */
+  from: string;
+  /** The last day to ask for a return; "" when the shop takes no returns. */
+  return_until: string;
+  return_until_label: string;
+  /** The last day to ask for an exchange; "" when the shop takes no exchanges. */
+  exchange_until: string;
+  exchange_until_label: string;
+  /** The last day either can be asked for; "" with neither. */
+  until: string;
+  until_label: string;
+  /** Can still be asked for today: inside the window, with no request already open on the order. */
+  can_return: boolean;
+  can_exchange: boolean;
+  /** A request is open on the order. */
+  open_request: boolean;
+  /** "A return can be asked for until Tue 8 Dec, an exchange until Wed 16 Dec." */
+  text: string;
 }
 
 // ---------- The customer's own page ----------
@@ -484,6 +517,8 @@ export interface ShopMeOrder extends ShopOrderStatus {
 export interface ShopMeOrders {
   on: boolean;
   orders: ShopMeOrder[];
+  /** The shop's windows as they stand (each order's own is in its `window`). */
+  policy: { return_days: number; exchange_days: number; text: string };
   reasons: Option[];
   /** Photos a request can carry. */
   photos: { max: number; max_bytes: number; accept: string[] };
@@ -529,6 +564,10 @@ export interface ShopOrderRow {
   awb: string;
   /** A paid order cancelled before the refund was recorded. */
   refund_due: boolean;
+  /** How long ago it was placed: "25 minutes ago", "3 days ago". */
+  age_label: string;
+  /** While waiting for payment: when the pieces stop being held. */
+  hold: { until: string; until_label: string; minutes_left: number } | null;
 }
 
 /** GET /api/jewellery/shop/orders */
@@ -580,7 +619,18 @@ export interface ShopOrderDetail {
   pincode: string;
   store: ShopStore | null;
   pan: string;
-  lines: (ShopOrderLineView & { status: string; status_label: string; breakdown: PriceItCard })[];
+  /** Each piece with where it is now; `photo` is its file id for /api/files/:id ("" without one). */
+  lines: (ShopOrderLineView & { status: string; status_label: string; breakdown: PriceItCard; photo: string })[];
+  /** The steps the order goes through (as the buyer sees them), with when each happened. */
+  steps: ShopStep[];
+  /** What happens next, in a sentence, as the buyer is told. */
+  next: string;
+  /** While waiting for payment: when the pieces stop being held. */
+  hold: { until: string; until_label: string; minutes_left: number } | null;
+  /** The return and exchange windows, once delivered or collected. */
+  window: ShopReturnWindow | null;
+  /** For collection: the stores it can be made ready at. */
+  pickup_stores: ShopStore[];
   totals: ShopTotals;
   /** The rates the prices used. */
   rates: { date: string; text: string };
@@ -608,6 +658,30 @@ export interface ShopOrderDetail {
   notes: string;
   /** A sentence on anything the team must do by hand (a refund to send, a credit note). */
   attention: string;
+}
+
+/** GET /api/jewellery/shop/orders/:id/link: the buyer's own order page, signed like the one checkout gives them. */
+export interface ShopOrderLink {
+  link: string;
+  /** The link's last day. */
+  expires: string;
+  expires_label: string;
+}
+
+/** GET /api/jewellery/shop/setup: what Settings → Online shop shows beside the settings. */
+export interface ShopSetup {
+  /** "razorpay" with the keys set as Worker secrets, else "test". Never the keys themselves. */
+  gateway: ShopGateway;
+  /** The webhook secret is set too, so Razorpay's events are checked and accepted. */
+  webhook_ready: boolean;
+  /** The address to give Razorpay for its webhook. */
+  webhook_url: string;
+  pieces: {
+    /** Pieces switched on for the online shop and shown on the website, in stock or held. */
+    on_shop: number;
+    /** Of those, in stock and free to buy now. */
+    for_sale: number;
+  };
 }
 
 export interface ShopRefundRow {

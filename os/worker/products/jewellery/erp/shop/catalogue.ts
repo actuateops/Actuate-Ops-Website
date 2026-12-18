@@ -25,6 +25,7 @@ import { todayOf } from "../../../../context.ts";
 import { day, hoursSentence, netOf, pricePiece, settingsOf, currentRates, stoneLines, type Current, type JewellerySettings, type Piece } from "../../core.ts";
 import { m, priceCard } from "../../views.ts";
 import { rowsFor } from "../../money.ts";
+import { branchesOn, onTheWay, type OnTheWay } from "../branches/stores.ts";
 import { shopSettingsOf } from "./settings.ts";
 
 /** HSN/SAC on the delivery row: courier services, at the jewellery's own GST rate (delivery goes with the piece as one supply). */
@@ -194,6 +195,14 @@ export async function pickupStores(env: Env, ctx: ShopCtx): Promise<ShopStore[]>
   return [{ id: "studio", name: ctx.brand.name, address: ctx.business.address, phone: ctx.business.phone, hours: hoursSentence(ctx.s.hours) }];
 }
 
+/** Why a piece on the way between stores can't be bought online. */
+export const ON_THE_WAY = "It's on its way between our stores just now, so it can't be bought online until it arrives. Try again in a day or two.";
+
+/** Pieces in a transfer that's been sent and not received yet (only while the stores module is on). */
+export async function piecesOnTheWay(env: Env): Promise<Map<string, OnTheWay>> {
+  return (await branchesOn(env)) ? onTheWay(env) : new Map();
+}
+
 /** The main store (where online orders are packed), when the stores module is on. */
 export async function mainStoreId(env: Env): Promise<string> {
   if (!(await moduleOnEnv(env, "branches"))) return "";
@@ -244,6 +253,7 @@ export async function quoteCart(env: Env, ctx: ShopCtx, b: CartInput, o: { holde
   const problems: string[] = [];
   const unavailable: ShopUnavailable[] = [];
   const lines: PricedLine[] = [];
+  const way = await piecesOnTheWay(env);
   for (const id of ids) {
     const p = await getRec<Piece & { on_shop?: boolean }>(env.DB, id, "piece");
     if (!p || !forShop(p.data)) {
@@ -252,6 +262,10 @@ export async function quoteCart(env: Env, ctx: ShopCtx, b: CartInput, o: { holde
     }
     if (p.data.status === "sold") {
       unavailable.push({ piece_id: id, name: p.data.name, reason: "It has been sold." });
+      continue;
+    }
+    if (way.has(id)) {
+      unavailable.push({ piece_id: id, name: p.data.name, reason: ON_THE_WAY });
       continue;
     }
     if (p.data.status !== "in_stock" && !(o.holder && p.data.reserved_for === o.holder)) {
@@ -309,6 +323,8 @@ export async function quoteCart(env: Env, ctx: ShopCtx, b: CartInput, o: { holde
     piece_id: l.piece.id,
     tag: l.piece.data.tag,
     name: l.piece.data.name,
+    category: l.piece.data.category,
+    purity: l.piece.data.purity,
     category_label: optionLabel(CATEGORIES, l.piece.data.category),
     purity_label: purityOf(l.piece.data.purity).label,
     weight_label: gramsShort(netOf(l.piece.data)),

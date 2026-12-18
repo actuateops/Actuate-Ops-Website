@@ -1,0 +1,535 @@
+/* Stock check and tags: the counting screen (big scan box and feedback
+   for a phone or tablet in the shop), the lists, and the tags at their
+   real size in millimetres. Same tokens as the rest of the app. */
+
+/* ---------- The list ---------- */
+.st-open {
+  display: grid;
+  gap: 12px;
+  border-color: var(--warn-line);
+  background: linear-gradient(0deg, var(--surface), var(--surface)) padding-box;
+  box-shadow: inset 4px 0 0 var(--warn), var(--shadow);
+}
+.st-open__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.st-open__nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--muted);
+}
+.st-open__nums strong {
+  font-size: 22px;
+  color: var(--ink);
+}
+.st-open .progress,
+.st-progress .progress {
+  block-size: 12px;
+}
+.st-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.st-check input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 2px 0 0;
+  flex: 0 0 auto;
+}
+.st-check > span {
+  display: grid;
+  gap: 2px;
+}
+
+/* ---------- Counting ---------- */
+.st-count {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .st-count {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .st-count > .st-scan {
+    grid-row: span 2;
+  }
+  .st-count > :not(.st-scan):not(.st-progress) {
+    grid-column: 1 / -1;
+  }
+  /* Beside the scan box the column is narrow: the four counts sit two by two. */
+  .st-progress .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.st-scan,
+.st-progress {
+  display: grid;
+  gap: 12px;
+}
+.st-scan__form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.st-scan__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 60px;
+  padding: 10px 16px;
+  font-size: 26px;
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.st-scan__input::placeholder {
+  font-family: var(--sans);
+  font-size: 18px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+.st-scan__input:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 1px;
+  border-color: var(--brand);
+}
+.st-scan__go {
+  min-block-size: 60px;
+  min-inline-size: 120px;
+  font-size: 17px;
+}
+.st-scan__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: flex-start;
+}
+.st-scan__tools > .explained {
+  flex: 1 1 220px;
+}
+@media (max-width: 520px) {
+  .st-scan__form {
+    flex-direction: column;
+  }
+  .st-scan__go {
+    inline-size: 100%;
+  }
+}
+
+/* The result of the last scan: big, coloured, and the same height whatever it says. */
+.st-feedback {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-block-size: 150px;
+  padding: 16px 20px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.st-feedback[data-compact] {
+  min-block-size: 96px;
+}
+.st-feedback p {
+  margin: 0;
+}
+.st-feedback__title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.st-feedback__name {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.st-feedback__line {
+  font-size: 17px;
+  color: var(--ink);
+}
+.st-feedback__why {
+  color: var(--body);
+}
+.st-feedback[data-tone="good"] {
+  border-color: var(--good-line);
+  background: var(--good-bg);
+}
+.st-feedback[data-tone="good"] .st-feedback__title {
+  color: var(--good);
+}
+.st-feedback[data-tone="info"] {
+  border-color: var(--info-line);
+  background: var(--info-bg);
+}
+.st-feedback[data-tone="info"] .st-feedback__title {
+  color: var(--info);
+}
+.st-feedback[data-tone="warn"] {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+.st-feedback[data-tone="warn"] .st-feedback__title {
+  color: var(--warn);
+}
+.st-feedback[data-tone="bad"] {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.st-feedback[data-tone="bad"] .st-feedback__title {
+  color: var(--bad);
+}
+.st-feedback[data-tone="idle"] .st-feedback__title {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-feedback:not([data-tone="idle"]) {
+    animation: st-pop 0.28s var(--ease, ease-out);
+  }
+}
+@keyframes st-pop {
+  from {
+    transform: scale(0.98);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.st-progress__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.st-progress__head .card__title {
+  font-size: 22px;
+}
+
+/* A card of rows: its title, a line and the list, evenly spaced. */
+.st-section {
+  display: grid;
+  gap: 10px;
+}
+.st-section > .card__sub {
+  margin-block-start: -6px;
+}
+
+/* Rows of pieces: still to find, missing, not expected, latest scans. */
+.st-missing {
+  display: grid;
+  gap: 12px;
+}
+.st-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.st-rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-block-end: 1px solid var(--line);
+}
+.st-rows > li:last-child {
+  border-block-end: 0;
+}
+.st-rows__main {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+  flex: 1 1 260px;
+}
+.st-rows__main > a,
+.st-rows__main > strong {
+  font-weight: 620;
+}
+.st-rows__place {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: end;
+}
+.st-finishlist {
+  max-block-size: 40vh;
+  overflow: auto;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.st-note {
+  margin: 0;
+  white-space: pre-line;
+}
+.st-cats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
+}
+.st-cats > li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.st-cats > li > span:first-child {
+  font-weight: 620;
+}
+.st-cats > li > .num {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+
+/* The camera. */
+.st-camera {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #111;
+  aspect-ratio: 4 / 3;
+}
+.st-camera video {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.st-camera__note {
+  position: absolute;
+  inset: auto 0 12px;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+}
+
+/* ---------- Tags ---------- */
+.st-stackcard {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.st-stackcard > .st-sizes,
+.st-stackcard > .note,
+.st-stackcard > .st-typed {
+  justify-self: stretch;
+}
+.st-typed {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-inline-size: 640px;
+}
+.st-typed .field {
+  inline-size: 100%;
+}
+.st-sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px;
+}
+.st-size {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.st-size[data-on] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  background: var(--brand-50);
+}
+.st-size input {
+  margin: 3px 0 0;
+  inline-size: 18px;
+  block-size: 18px;
+  flex: 0 0 auto;
+}
+.st-size > span {
+  display: grid;
+  gap: 2px;
+}
+.st-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block-end: 12px;
+}
+.st-previews {
+  --st-zoom: 1.7;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(70mm * var(--st-zoom)), 1fr));
+  gap: 18px 24px;
+}
+.st-previews[data-label="l50x25"] {
+  grid-template-columns: repeat(auto-fill, minmax(calc(50mm * var(--st-zoom)), 1fr));
+}
+.st-previews[data-label="l38x25"] {
+  grid-template-columns: repeat(auto-fill, minmax(calc(38mm * var(--st-zoom)), 1fr));
+}
+@media (max-width: 700px) {
+  .st-previews {
+    --st-zoom: 1.25;
+  }
+}
+.st-previews > li {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-inline-size: 0;
+}
+.st-previews .st-label {
+  zoom: var(--st-zoom);
+  box-shadow: 0 0 0 0.2mm var(--line-strong);
+}
+.st-previews__under {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.st-previews__under > .muted {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One tag, in millimetres, black on white whatever the app's colours. */
+.st-label {
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, var(--sans), sans-serif;
+  line-height: 1.1;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.st-label b {
+  font-weight: 700;
+}
+.st-label[data-kind="rattail"] {
+  display: grid;
+  grid-template-columns: 25mm 20mm 25mm;
+  inline-size: 70mm;
+  block-size: 12mm;
+}
+.st-label__panel {
+  box-sizing: border-box;
+  padding: 1mm;
+  min-inline-size: 0;
+}
+.st-label__code {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.4mm;
+}
+.st-label__tail {
+  background: repeating-linear-gradient(90deg, transparent 0 1.4mm, #e5e7eb 1.4mm 1.6mm);
+}
+.st-label__tag {
+  font-size: 2.2mm;
+  font-weight: 700;
+  letter-spacing: 0.1mm;
+  white-space: nowrap;
+}
+.st-label__facts {
+  display: grid;
+  align-content: center;
+  font-size: 1.9mm;
+  line-height: 2.3mm;
+  white-space: nowrap;
+}
+.st-label__facts > span {
+  overflow: hidden;
+  text-overflow: clip;
+}
+.st-label[data-kind="l50x25"],
+.st-label[data-kind="l38x25"] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.5mm;
+  padding: 1.5mm;
+  block-size: 25mm;
+}
+.st-label[data-kind="l50x25"] {
+  inline-size: 50mm;
+  font-size: 2.4mm;
+}
+.st-label[data-kind="l38x25"] {
+  inline-size: 38mm;
+  font-size: 2.1mm;
+}
+.st-label__top,
+.st-label__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+  inline-size: 100%;
+  white-space: nowrap;
+}
+.st-label__row {
+  justify-content: center;
+}
+.st-label[data-kind="l50x25"] .st-label__tag,
+.st-label[data-kind="l38x25"] .st-label__tag {
+  font-size: 2.8mm;
+}
+
+/* The sheet the printer gets: hidden on screen; Tags.tsx turns it on for printing only while the page is open. */
+.st-print {
+  display: none;
+}
+.st-print__page {
+  overflow: hidden;
+  break-after: page;
+  page-break-after: always;
+}
+.st-print__page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+.st-print .st-label__tail {
+  background: none;
+}

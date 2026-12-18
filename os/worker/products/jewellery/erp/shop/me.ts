@@ -6,7 +6,7 @@
 import { Hono } from "hono";
 import { RETURN_REASONS } from "../../../../../shared/products/jewellery/erp.ts";
 import { PHOTO_TYPES, SITE_LIMITS } from "../../../../../shared/site.ts";
-import type { ShopMeOrder, ShopMeOrders, ShopReturnResponse } from "../../../../../shared/products/jewellery/shop.ts";
+import { returnsText, type ShopMeOrder, type ShopMeOrders, type ShopReturnResponse } from "../../../../../shared/products/jewellery/shop.ts";
 import { listAll } from "../../../../db.ts";
 import type { AppEnv, Ctx } from "../../../../context.ts";
 import { bad, body, formBody, HttpError } from "../../../../http.ts";
@@ -55,7 +55,7 @@ shopMe.get("/:token/jewellery/shop/orders", async (c) => {
       },
     });
   }
-  const page: ShopMeOrders = { on: true, orders: out, reasons: RETURN_REASONS, photos: { max: MAX_PHOTOS, max_bytes: SITE_LIMITS.photoBytes, accept: [...PHOTO_TYPES] } };
+  const page: ShopMeOrders = { on: true, orders: out, policy: { return_days: ctx.shop.return_days, exchange_days: ctx.shop.exchange_days, text: returnsText(ctx.shop) }, reasons: RETURN_REASONS, photos: { max: MAX_PHOTOS, max_bytes: SITE_LIMITS.photoBytes, accept: [...PHOTO_TYPES] } };
   return c.json(page);
 });
 

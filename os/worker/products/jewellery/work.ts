@@ -24,6 +24,7 @@ import type { Hooks } from "../../hooks.ts";
 import { billingHooks } from "../../billing.ts";
 import { advanceFor, currentRates, hoursSentence, lastRates, quoteOrder, ratesOfRow, settingsOf, stageIndex, STAGES, stoneLines, usersOf, userName, day, type Craftsman, type Cust, type Job, type JewellerySettings, type OldGold, type Order, type Piece, type Plan, type RateRow, type Repair } from "./core.ts";
 import { billRepair, ratesUsed, schedule, valueExchange } from "./money.ts";
+import { transitBlock } from "./erp/branches/stores.ts";
 
 const linksOn = (env: Env) => !!env.LINK_SECRET && env.LINK_SECRET.length >= 16;
 
@@ -418,6 +419,12 @@ export function jewelleryHooks(): Record<string, Hooks> {
       update: async (env, id, patch, u) => {
         const cur = await mustGet<Piece>(env.DB, id, "piece");
         checkHuid(patch);
+        // A piece on the way between stores keeps its store and status until it's received (stores module).
+        const moves = ("branch_id" in patch && (patch.branch_id || "") !== ((cur.data as Piece & { branch_id?: string }).branch_id || "")) || ("status" in patch && patch.status !== cur.data.status);
+        if (moves) {
+          const why = await transitBlock(env, cur, "changed");
+          if (why) throw new HttpError(409, why);
+        }
         if ("gross" in patch || "stones" in patch || "stone_weight" in patch) pieceWeights(patch, cur.data);
         return updateRec(env.DB, "piece", id, patch, { user: u.id });
       },
