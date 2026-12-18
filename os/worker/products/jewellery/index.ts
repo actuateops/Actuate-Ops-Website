@@ -47,6 +47,8 @@ export const jewelleryServer: ServerProduct = {
   seed,
   demoSite: JEWELLERY_SITE,
   chats: jewelleryChats,
+  // The online orders' timelines (erp/shop) are seeded as audit entries.
+  keepAudit: ["shop:"],
   jobs: [...jewelleryJobs, ...ERP_MODULES.flatMap((m) => m.jobs ?? [])],
   inbound: jewelleryInbound,
   actions: jewelleryActions,

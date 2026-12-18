@@ -151,6 +151,8 @@ export interface ServerProduct {
   demoSite?: SiteContent;
   /** Demo installs: sample WhatsApp conversations, run through the real pipeline after the seed. */
   chats?: (env: Env) => Promise<void>;
+  /** Demo installs: audit actions (by prefix) the seed writes on purpose, e.g. a timeline, kept when the seed's own audit trail is cleared. */
+  keepAudit?: string[];
   jobs?: JobDef[];
   inbound?: InboundFn;
   actions?: Record<string, ActionFn>;
@@ -198,6 +200,7 @@ export interface Installed {
   seed: (env: Env) => Promise<void>;
   demoSite: SiteContent | null;
   chats: ((env: Env) => Promise<void>) | null;
+  keepAudit: string[];
   web: Omit<WebParts, "siteRoutes" | "meRoutes">;
   billing: BillingRules;
 }
@@ -257,6 +260,7 @@ export function serverOf(envOrId: Env | string): Installed {
     seed: p?.seed ?? defaultSeed,
     demoSite: p?.demoSite ?? null,
     chats: p?.chats ?? null,
+    keepAudit: p?.keepAudit ?? [],
     web: Object.assign({}, ...mine.map((c) => withoutRoutes(c.web)), withoutRoutes(p?.web)),
     billing: p?.billing ?? {},
   };

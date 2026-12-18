@@ -56,6 +56,9 @@ export async function resetDemo(env: Env, o: { keepBrand: boolean }): Promise<vo
   await p.seed(env);
   if (p.demoSite) await setSetting(env.DB, "site", p.demoSite);
   if (p.chats) await p.chats(env);
-  await env.DB.prepare("DELETE FROM audit").run();
+  // The seed's own audit trail goes; a product's deliberate timeline entries stay.
+  await env.DB.prepare(`DELETE FROM audit${p.keepAudit.length ? ` WHERE ${p.keepAudit.map(() => "action NOT LIKE ?").join(" AND ")}` : ""}`)
+    .bind(...p.keepAudit.map((k) => `${k}%`))
+    .run();
   await setSetting(env.DB, "seed", { day: todayOf(env), state: "done", at: nowIso() });
 }
