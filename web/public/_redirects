@@ -1,0 +1,4 @@
+# Permanent moves, applied by Workers static assets before any page is served.
+# Examples became Work on 17 Dec 2026 (/examples -> /work, same page names).
+/examples /work 301
+/examples/* /work/:splat 301

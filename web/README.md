@@ -16,7 +16,7 @@ moved to by the home page (`src/lib/moved.ts`).
 | Home `/` | `Hero` with three ways in ("doors"), `Edge`, `Inbox`, `ChapterCards`, `Closing` | What this is, why it works, the sorting game, then where to go next |
 | Who we help `/for` | Industry cards (`IndustryCards`), `Fits`, `Worth` | "Do you understand my kind of business, and what's it worth?" Each industry has its own page, `/for/<slug>` |
 | How we work `/how` | `Process`, `Ways`, `Deliverables`, `Faq` (questions about the work) | The six steps, the Sprint and the 30-day pilot, what you keep |
-| Examples `/examples` | `Examples`, the X-ray (`XRayNote` while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`, `XRay` once it's on) | Four illustrative projects (`src/content/examples/`), each with its own page |
+| Work `/work` (was `/examples`, redirected in `public/_redirects`) | `CaseFeature` (the Ledger Locker case study, `/work/ledger-locker`), `Examples` (the sample projects), the X-ray (`XRayNote` while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`, `XRay` once it's on) | Four illustrative projects (`src/content/examples/`), each with its own page |
 | About us `/about` | `About`, `Faq` (questions about trust) | Lokesh (CEO), Neelesh (CTO) and Twinkle (CMO), with portraits in `public/images/` |
 | Talk to us `/talk` | `TalkSteps`, `Talk` | What happens after you write, then the form: four required fields (name, email, business, task), the rest optional (`POST /api/apply`), saved in D1 and emailed to you |
 
@@ -31,7 +31,7 @@ Wayfinding, on every page (`src/components/shell/`, `src/styles/shell.css`):
   it (`src/scripts/wayfinding.ts`).
 - Each section sits on its own numbered surface (`Room`), and every chapter
   ends with a "Next chapter" card (`NextChapter`), so there's always one
-  obvious next step: Home → Who we help → How we work → Examples → About us →
+  obvious next step: Home → Who we help → How we work → Work → About us →
   Talk to us.
 - Pages change with a cross-document view transition: a chapter card's title
   grows into the next page's heading and the header stays put. Browsers
@@ -108,7 +108,7 @@ npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY
 
 ## How it fits together
 
-- `src/pages/`: home, `how`, `for/` (industries), `examples/`, `about`,
+- `src/pages/`: home, `how`, `for/` (industries), `work/`, `about`,
   `talk`, privacy, 404, `sitemap.xml`, `robots.txt`.
 - `src/components/`: one component per section; `HeroArt.astro` is the
   decorative hero (`aria-hidden`). `shell/` is the frame every page shares

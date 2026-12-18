@@ -4,7 +4,7 @@ inclusion: always
 
 # Rules for the Ledger Locker case study
 
-Scope: these rules apply only when working on the Ledger Locker case study (/examples/ledger-locker: its page, components, data, tests, alt text, meta tags and commit messages). Ignore them for any other work in this workspace.
+Scope: these rules apply only when working on the Ledger Locker case study (/work/ledger-locker: its page, components, data, tests, alt text, meta tags and commit messages). Ignore them for any other work in this workspace.
 
 Where these rules and the existing actuateops.com conventions differ (button names, colors, components, layout, navigation), the website's conventions win. The confidentiality and honesty rules below always apply.
 

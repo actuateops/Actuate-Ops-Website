@@ -6,14 +6,14 @@ import { EXAMPLES } from "../data/home.ts";
 const entries = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<section class="section examples" id="examples" aria-labelledby="examples-title">
-  <SectionHead id="examples" eyebrow={EXAMPLES.eyebrow} title={EXAMPLES.title} body={EXAMPLES.note} />
+<section class="section examples" id="samples" aria-labelledby="samples-title">
+  <SectionHead id="samples" eyebrow={EXAMPLES.eyebrow} title={EXAMPLES.title} body={EXAMPLES.note} />
   <ul class="example-grid">
     {entries.map((e, i) => {
       const lanes = e.data.steps.map((s) => s.owner);
       return (
         <li class="example-card" data-reveal style={`--i:${i}`}>
-          <a href={`/examples/${e.id}`}>
+          <a href={`/work/${e.id}`}>
             <p class="example-meta">
               {e.data.kind === "example" && <span class="sample-tag">Example</span>}
               <span>{e.data.sector} · {e.data.city}</span>

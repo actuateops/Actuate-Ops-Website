@@ -1,6 +1,8 @@
 ---
-// Chapter: Examples. The worked examples, and the X-ray: a short note while
-// it's on its way, the live tool once XRAY_LIVE_ON_SITE is on.
+// Chapter: Work. The real case study first, then the sample projects
+// (illustrative), and the X-ray: a short note while it's on its way, the live
+// tool once XRAY_LIVE_ON_SITE is on. Until December 2026 this was /examples
+// (public/_redirects sends the old addresses here).
 import Base from "../../layouts/Base.astro";
 import Examples from "../../components/Examples.astro";
 import XRay from "../../components/XRay.astro";
@@ -12,18 +14,18 @@ import NextChapter from "../../components/shell/NextChapter.astro";
 import { chapter, roomProps } from "../../data/chapters.ts";
 import { XRAY_LIVE_ON_SITE } from "../../data/site.ts";
 
-const c = chapter("examples");
+const c = chapter("work");
 const sections = [
   { id: "case-study", label: "Case study" },
-  { id: "examples", label: "The examples" },
+  { id: "samples", label: "Sample projects" },
   { id: "xray", label: XRAY_LIVE_ON_SITE ? "X-ray a workflow" : "Coming soon" },
 ];
 ---
 
-<Base current="examples" title={c.label} description={c.lede}>
-  <PageHead chapterKey="examples" sections={sections} />
+<Base current="work" title={c.label} description={c.lede}>
+  <PageHead chapterKey="work" sections={sections} />
   <Room {...roomProps(sections, 0)}><CaseFeature /></Room>
   <Room {...roomProps(sections, 1)}><Examples /></Room>
   <Room {...roomProps(sections, 2)}>{XRAY_LIVE_ON_SITE ? <XRay /> : <XRayNote />}</Room>
-  <NextChapter after="examples" />
+  <NextChapter after="work" />
 </Base>

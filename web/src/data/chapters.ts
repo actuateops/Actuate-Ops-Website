@@ -5,7 +5,7 @@
 import { TALK, WAYS } from "./home.ts";
 import { INDUSTRIES_PAGE } from "./industries.ts";
 
-export type ChapterKey = "for" | "how" | "examples" | "about" | "talk";
+export type ChapterKey = "for" | "how" | "work" | "about" | "talk";
 /** Which menu item a page marks as current; "none" for pages outside the chapters (privacy, 404). */
 export type Current = ChapterKey | "home" | "none";
 
@@ -45,12 +45,12 @@ export const CHAPTERS: Chapter[] = [
     lede: `The six steps from your messy workflow to a system you trust, the two ways to start, and what you keep at the end. ${WAYS.body}`,
   },
   {
-    key: "examples",
-    label: "Examples",
-    sub: "A real case study and worked examples",
-    path: "/examples",
-    title: "Examples.",
-    lede: "First, a real case study: how we took an accounting firm's idea to a costed, buildable plan. Then worked examples, each following one workflow from start to finish: where AI belongs, how it was tested and what it's worth. The worked examples are illustrative, not client work.",
+    key: "work",
+    label: "Work",
+    sub: "A real case study and sample projects",
+    path: "/work",
+    title: "Work.",
+    lede: "First, a real case study: how we took an accounting firm's idea to a costed, buildable plan. Then sample projects, each following one workflow from start to finish: where AI belongs, how it was tested and what it's worth. The sample projects are illustrative, not client work.",
   },
   {
     key: "about",

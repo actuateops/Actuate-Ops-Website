@@ -1,7 +1,7 @@
 // End-to-end check of the visitor's path, in headless Chrome against
 // `npm run preview` (wrangler dev on port 8787, local D1):
 //   sort the inbox → approve a message → payoff panel → pause the hero →
-//   an old /#talk link lands on /talk → the X-ray note on /examples →
+//   an old /#talk link lands on /talk → the X-ray note on /work →
 //   "Talk to us" from the header with only the required fields →
 //   confirmation, then the row is read back from local D1, with the time
 //   its email alert went to the (simulated) send_email binding.
@@ -117,14 +117,14 @@ try {
   const moved = await waitFor(`location.pathname === "/talk" && document.querySelector('textarea[name="task"]').value === "Quotes"`, 8000);
   check(moved, "moved: /?task=…#talk opens /talk with the task filled in");
 
-  // 5. X-ray is "coming soon": a note on the Examples page, no form.
-  await send("Page.navigate", { url: `${base}/examples` });
+  // 5. X-ray is "coming soon": a note on the Work page, no form.
+  await send("Page.navigate", { url: `${base}/work` });
   await sleep(1500);
   const soon = await run<{ form: boolean; kicker: string }>(`({
     form: !!document.querySelector("[data-xray-form]"),
     kicker: document.querySelector("#xray .section-eyebrow").textContent.trim(),
   })`);
-  check(!soon.form && /Coming soon/.test(soon.kicker), `x-ray: coming soon on /examples ("${soon.kicker}")`);
+  check(!soon.form && /Coming soon/.test(soon.kicker), `x-ray: coming soon on /work ("${soon.kicker}")`);
 
   // 6. Talk to us, from the header: only four fields are required.
   await run(`document.querySelector(".cmast-cta").click()`);

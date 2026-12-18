@@ -17,7 +17,7 @@ const stages = [
 const go: Record<string, string> = {
   for: "Find your line of work",
   how: "See how a project runs",
-  examples: "Read the examples",
+  work: "See our work",
   about: "Meet the team",
 };
 ---
@@ -43,7 +43,7 @@ const go: Record<string, string> = {
                 ))}
               </ol>
             )}
-            {c.key === "examples" && (
+            {c.key === "work" && (
               <ul class="ch-examples">
                 {examples.map((e) => (
                   <li>

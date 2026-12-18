@@ -71,7 +71,7 @@ for (const [route, h] of html) {
 
 // Examples: badge, notice and noindex; never in the sitemap.
 const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
-const exampleRoutes = [...html.keys()].filter((r) => r.startsWith("/examples/"));
+const exampleRoutes = [...html.keys()].filter((r) => r.startsWith("/work/"));
 if (exampleRoutes.length === 0) problems.push("no example pages were built");
 for (const r of exampleRoutes) {
   const h = html.get(r)!;

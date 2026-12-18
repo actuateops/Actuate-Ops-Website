@@ -503,7 +503,7 @@
   grid-column: span 7;
 }
 .ch-how,
-.ch-examples {
+.ch-work {
   grid-column: span 5;
 }
 .ch-card > a {
@@ -1054,7 +1054,7 @@ html:not(.is-home) main {
   .ch-for,
   .ch-about,
   .ch-how,
-  .ch-examples {
+  .ch-work {
     grid-column: span 6;
   }
   .tsteps-list {
@@ -1072,7 +1072,7 @@ html:not(.is-home) main {
   .ch-for,
   .ch-about,
   .ch-how,
-  .ch-examples {
+  .ch-work {
     grid-column: auto;
   }
   .ch-card > a {

@@ -20,6 +20,6 @@ const { entry, next } = Astro.props;
 const d = entry.data;
 ---
 
-<Base current="examples" title={d.title} description={d.summary} noindex={d.kind === "example"}>
+<Base current="work" title={d.title} description={d.summary} noindex={d.kind === "example"}>
   <ExampleBody entry={entry} next={next} />
 </Base>

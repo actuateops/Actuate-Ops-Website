@@ -24,12 +24,12 @@ const sections = CASE.sections.map((s) => ({ id: s.id, label: s.eyebrow }));
 const parts = [Idea, Questions, Studied, Decisions, Plan, Costs, Build, WorkWithUs];
 ---
 
-<Base current="examples" title={`${CASE.meta.name}: ${CASE.meta.title}`} description={CASE.meta.subtitle}>
+<Base current="work" title={`${CASE.meta.name}: ${CASE.meta.title}`} description={CASE.meta.subtitle}>
   <CaseHead sections={sections} />
   {parts.map((Part, i) => (
     <Room {...roomProps(sections, i)}><Part /></Room>
   ))}
-  <NextChapter after="examples" />
+  <NextChapter after="work" />
 </Base>
 
 <script>

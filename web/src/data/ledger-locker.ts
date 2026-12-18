@@ -1,4 +1,4 @@
-// The Ledger Locker case study (/examples/ledger-locker). Every
+// The Ledger Locker case study (/work/ledger-locker). Every
 // word on the page lives in ledger-locker.json; this module types it and
 // adds a few lookups. Rules for this content (confidentiality, honesty) are
 // in .kiro/steering/case-study-rules.md: no client names, no amounts, and
@@ -74,7 +74,7 @@ export const LABEL_KEYS = [
   "caseStudy", "found", "suggested", "methodLabel", "flipHeading", "readingTime", "sections", "pickPrompt",
   "whereItWorks", "tradeOff", "seeChoice", "ourChoice", "chooseDifferently", "alsoConsidered", "flipOpen",
   "flipBack", "whyItMatters", "filterLabel", "filterAll", "seeDecision", "curveTable", "curveOutOf",
-  "curveBusinesses", "readCaseStudy", "examplesCard", "backToExamples",
+  "curveBusinesses", "readCaseStudy", "workCard", "backToWork",
 ] as const;
 export const HEADING_KEYS = [
   "how", "inside", "connected", "why", "costs", "journey", "partsAtWork", "decisionsBehind", "where", "allParts", "allStops",

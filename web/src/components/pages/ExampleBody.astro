@@ -1,5 +1,5 @@
 ---
-// The body of an example page (pages/examples/[slug].astro): used by the
+// The body of an example page (pages/work/[slug].astro): used by the
 // site and by the prototype shells.
 import { render, type CollectionEntry } from "astro:content";
 import { LANES } from "../../data/home.ts";
@@ -22,7 +22,7 @@ const industry = INDUSTRIES.find((i) => i.example === entry.id);
   <article class="case">
     <header class="case-head">
       <p class="section-eyebrow">
-        <a href="/">Home</a><span aria-hidden="true">/</span><a href="/examples">Examples</a>
+        <a href="/">Home</a><span aria-hidden="true">/</span><a href="/work">Work</a>
         {isExample && <span class="sample-tag">Example</span>}
       </p>
       <h1>{d.title}</h1>
@@ -97,7 +97,7 @@ const industry = INDUSTRIES.find((i) => i.example === entry.id);
     )}
 
     <nav class="case-next" aria-label="More examples">
-      <a href={`/examples/${next.id}`}>
+      <a href={`/work/${next.id}`}>
         <span>Next example</span>
         <b>{next.data.title}</b>
       </a>

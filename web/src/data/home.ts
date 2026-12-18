@@ -155,9 +155,9 @@ export const INBOX = {
 };
 
 export const EXAMPLES = {
-  eyebrow: "Examples",
+  eyebrow: "Sample projects",
   title: "What it could look like.",
-  note: "These are illustrative examples, not client work. Their figures are made up to show the method. Real case studies replace them as projects finish.",
+  note: "These sample projects are illustrative, not client work. Their figures are made up to show the method. Real case studies replace them as projects finish.",
 };
 
 export const PROCESS = {

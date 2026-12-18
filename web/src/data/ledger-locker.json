@@ -784,8 +784,8 @@
     "curveOutOf": "of 100",
     "curveBusinesses": "businesses",
     "readCaseStudy": "Read the case study",
-    "examplesCard": "Real client work. The client isn't named, and no prices are shown.",
-    "backToExamples": "All examples"
+    "workCard": "Real client work. The client isn't named, and no prices are shown.",
+    "backToWork": "All our work"
   },
   "machine": {
     "modes": {

@@ -1,5 +1,5 @@
 ---
-// The last call to action: "Talk to us", WhatsApp, and the examples. Industry
+// The last call to action: "Talk to us", WhatsApp, and our work. Industry
 // pages pass their own WhatsApp message so the chat starts with context.
 import WhatsAppLink from "./WhatsAppLink.astro";
 import { BRAND, WHATSAPP, whatsappHref } from "../data/site.ts";
@@ -22,7 +22,7 @@ const { title = CLOSING.title, body = CLOSING.body, whatsapp = WHATSAPP.text } =
     <div class="hero-actions">
       <a class="btn btn-accent" href="/talk">Talk to us <span class="arrow" aria-hidden="true">→</span></a>
       <WhatsAppLink class="btn btn-on-dark" text={whatsapp} />
-      <a class="btn btn-on-dark" href="/examples">Read the examples</a>
+      <a class="btn btn-on-dark" href="/work">See our work</a>
     </div>
     <p class="closing-where">
       <span>{BRAND.where}</span>
