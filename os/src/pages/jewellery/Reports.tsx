@@ -15,6 +15,7 @@ import { useApi, useList } from "../../lib/data.ts";
 import { BarList, LineChart } from "../../components/Charts.tsx";
 import { Card, Empty, ErrorNote, Loading, PageHead, Segmented, Stat, StatGrid, Table, type Column } from "../../components/ui.tsx";
 import { dayLabel, g3, type CraftsmanBalance, type Inv } from "./common.tsx";
+import { StoreFilter, useStorePick, useStores } from "./erp/branches/storeKit.tsx";
 import "./jewellery.css";
 
 interface Group {
@@ -31,7 +32,7 @@ interface Group {
 interface ReportData {
   from: string;
   to: string;
-  sales: { count: number; value: number; making: number; tax: number; by_category: Group[]; by_purity: Group[]; by_source: Group[] };
+  sales: { count: number; value: number; making: number; tax: number; by_category: Group[]; by_purity: Group[]; by_source: Group[]; by_store?: Group[] };
   orders: { delivered: number; on_time: number; on_time_share: number | null; late: { id: string; number: string; title: string; due: string; delivered_on: string; days_late: number }[] };
   repairs: { done: number; average_days: number | null; on_time: number };
   stock: { rates_date: string; by_purity: { purity: string; label: string; pieces: number; net: number; net_label: string; metal_value: number; price_value: number; cost?: number }[]; metal_value: number; price_value: number; cost?: number };
@@ -44,6 +45,7 @@ interface SaleRec {
   invoice_id: string;
   date: string;
   value: number | null;
+  branch_id?: string;
 }
 
 const PERIODS = [
@@ -57,12 +59,20 @@ export function Reports() {
   const [period, setPeriod] = useState("90");
   const to = boot.today;
   const from = addDays(to, -(Number(period) - 1));
-  const q = useApi<ReportData>(`/jewellery/reports${qs({ from, to })}`, { placeholderData: (prev) => prev });
+  // Stores module, two stores or more: sales and stock for one store, remembered on this device.
+  const stores = useStores();
+  const [store, setStore] = useStorePick(stores);
+  const q = useApi<ReportData>(`/jewellery/reports${qs({ from, to, branch: store })}`, { placeholderData: (prev) => prev });
   const head = (
     <PageHead
       title="Reports"
-      sub="What the studio sold and earned on making, how custom orders and repairs kept to their dates, stock at today's rate, the craftsmen's metal, old gold and savings plans. Only bills that have been issued count."
-      actions={<Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} />}
+      sub={`What the studio sold and earned on making, how custom orders and repairs kept to their dates, stock at today's rate, the craftsmen's metal, old gold and savings plans. Only bills that have been issued count.${stores.on ? ` The store filter narrows sales and stock${store ? `: now ${stores.byId(store)?.name} only` : ""}.` : ""}`}
+      actions={
+        <>
+          <StoreFilter info={stores} value={store} onChange={setStore} />
+          <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} />
+        </>
+      }
     />
   );
   if (q.isLoading)
@@ -114,7 +124,12 @@ export function Reports() {
         <Stat label="Custom orders on time" value={r.orders.on_time_share === null ? "None yet" : `${Math.round(r.orders.on_time_share * 100)}%`} tone={r.orders.on_time_share !== null && r.orders.on_time_share < 0.8 ? "warn" : undefined} detail={r.orders.delivered ? `${num(r.orders.on_time)} of ${plural(r.orders.delivered, "order")} delivered by the date promised` : "No orders delivered in this period"} />
         <Stat label="Repairs' turnaround" value={r.repairs.average_days === null ? "None yet" : `${r.repairs.average_days} days`} detail={r.repairs.done ? `${plural(r.repairs.done, "repair")}, ${num(r.repairs.on_time)} by the date promised` : "No repairs finished yet"} />
       </StatGrid>
-      <SalesChart from={from} to={to} months={period === "365"} total={s.value} />
+      <SalesChart from={from} to={to} months={period === "365"} total={s.value} store={store} mainId={stores.main?.id ?? ""} />
+      {s.by_store && !store && (
+        <Card title="Sold by store" sub="Before GST, with the pieces and the net weight sold at each.">
+          <BarList items={s.by_store.map((g) => ({ label: g.label, value: g.value, detail: `${plural(g.count, "piece")}, ${g.net_label}` }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
+        </Card>
+      )}
       <div className="grid-2 jw-even">
         <Card title="Sold by category" sub="Before GST, with the pieces and the net weight in each.">
           <BarList items={s.by_category.map((g) => ({ label: g.label, value: g.value, detail: `${plural(g.count, "piece")}, ${g.net_label}` }))} format={(v) => moneyShort(v)} empty="Nothing billed in this period." />
@@ -200,13 +215,14 @@ interface Point {
 }
 
 /** Jewellery sold, week by week (or month by month), from the same issued bills the totals count. */
-function SalesChart({ from, to, months, total }: { from: string; to: string; months: boolean; total: number }) {
+function SalesChart({ from, to, months, total, store = "", mainId = "" }: { from: string; to: string; months: boolean; total: number; store?: string; mainId?: string }) {
   const sales = useList<SaleRec>("sale", { from, to, limit: 2000 });
   const bills = useList<Inv>("invoice", { status: "issued,part_paid,paid", from, to, limit: 2000 });
   const points = useMemo<Point[]>(() => {
     if (!sales.data || !bills.data) return [];
     const issued = new Map(bills.data.items.map((b) => [b.id, new Set((b.data.items ?? []).map((r) => r.id))]));
-    const live = sales.data.items.filter((x) => issued.get(x.data.invoice_id)?.has(x.id));
+    // A line without a store is the main store's.
+    const live = sales.data.items.filter((x) => issued.get(x.data.invoice_id)?.has(x.id) && (!store || (x.data.branch_id || mainId) === store));
     const keyOf = (d: string) => (months ? d.slice(0, 7) : weekStart(d));
     const out: Point[] = [];
     for (let k = keyOf(from); k <= keyOf(to); k = months ? addDays(`${k}-28`, 7).slice(0, 7) : addDays(k, 7)) {
@@ -217,7 +233,7 @@ function SalesChart({ from, to, months, total }: { from: string; to: string; mon
       if (p) p.value += x.data.value ?? 0;
     }
     return out;
-  }, [sales.data, bills.data, from, to, months]);
+  }, [sales.data, bills.data, from, to, months, store, mainId]);
   if (sales.isLoading || bills.isLoading)
     return (
       <Card>

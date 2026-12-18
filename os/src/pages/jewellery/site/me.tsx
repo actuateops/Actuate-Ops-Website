@@ -19,6 +19,7 @@ import { MeBillsWidget, MeContactWidget, MeLinkInfoWidget } from "../../../site/
 import { Btn, cx, Field, KV, People, Progress, Tag, Widget } from "../../../site/kit.tsx";
 import type { MeData, MeParts } from "../../../site/registry.ts";
 import { CopyCode, hallmarkLine, jOf, Rule, Slip } from "./parts.tsx";
+import { MeShopOrders } from "./shop/me.tsx";
 
 const pageOf = (x: MeData) => x.page as unknown as MeJewellery;
 const firstWord = (s: string) => s.split(/\s+/)[0] ?? s;
@@ -388,6 +389,7 @@ function Body(x: MeData) {
           <PlanList plans={p.plans} />
         </Widget>
       )}
+      <MeShopOrders {...x} />
       <Bills {...x} />
       <Contact {...x} />
       <LinkInfo {...x} />

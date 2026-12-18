@@ -19,6 +19,7 @@ import { useToast } from "../../components/Toast.tsx";
 import { Badge, Button, Card, Empty, ErrorNote, KeyValues, Loading, Note, PageHead, Status } from "../../components/ui.tsx";
 import { PieceImage } from "./art.tsx";
 import { BreakdownView, Code, dayLabel, g3, isImage, labelOf, pLabel, stoneLabel, uploadTo, useJwSettings, type Piece as PieceData } from "./common.tsx";
+import { StoreCode, type StoreLite } from "./erp/branches/storeKit.tsx";
 import "./jewellery.css";
 
 interface View {
@@ -29,6 +30,11 @@ interface View {
   cost?: Rec<{ amount: number; supplier: string; date: string; notes: string }> | null;
   margin?: number;
   bill: { id: string; number: string; status: string } | null;
+  /** Stores module, two stores or more: where the piece is, and the transfer it's on while it's between stores. */
+  store?: StoreLite | null;
+  on_the_way?: { transfer_id: string; number: string; to: StoreLite | null } | null;
+  other_stores?: number;
+  can_send?: boolean;
 }
 
 export function PiecePage() {
@@ -62,6 +68,9 @@ function PieceView({ v }: { v: View }) {
   const [dialog, setDialog] = useState<"edit" | "reserve" | "move" | "cost" | "unreserve" | null>(null);
   const sold = d.status === "sold";
   const editable = can("catalogue", "edit");
+  // Between stores, it can't be billed, held or moved until it's received.
+  const away = !!v.on_the_way;
+  const canSend = !!v.can_send && !!v.store && (v.other_stores ?? 0) > 0 && d.status === "in_stock" && !away && ["showcase", "locker"].includes(d.location);
   const unreserve = useAction(() => post(`/jewellery/pieces/${p.id}/reserve`, { customer_id: null }));
   const stone = d.stones?.[0]?.type ?? null;
   const s = useJwSettings().data?.settings;
@@ -74,6 +83,7 @@ function PieceView({ v }: { v: View }) {
           <span className="jw-headsub">
             <Status options={PIECE_STATUSES} value={d.status} />
             <Code value={d.tag} what="tag" />
+            <StoreCode store={v.store} />
             <span>
               {labelOf(CATEGORIES, d.category)} · {pLabel(d.purity)} · {v.breakdown.net_label} net
             </span>
@@ -81,12 +91,12 @@ function PieceView({ v }: { v: View }) {
         }
         actions={
           <>
-            {can("billing", "edit") && !sold && (
+            {can("billing", "edit") && !sold && !away && (
               <Button variant="primary" icon="receipt" onClick={() => nav("/bills/new", { state: { pieceId: p.id, customerId: d.status === "reserved" ? d.reserved_for : undefined } })}>
                 Make a bill
               </Button>
             )}
-            {editable && d.status === "in_stock" && (
+            {editable && d.status === "in_stock" && !away && (
               <Button icon="user" onClick={() => setDialog("reserve")}>
                 Hold for a customer
               </Button>
@@ -96,7 +106,12 @@ function PieceView({ v }: { v: View }) {
                 Put back in stock
               </Button>
             )}
-            {editable && !sold && (
+            {canSend && (
+              <Button icon="send" onClick={() => nav(`/stores?tab=transfers&send=1&piece=${p.id}&from=${v.store!.id}`)}>
+                Send to another store
+              </Button>
+            )}
+            {editable && !sold && !away && (
               <Button icon="map" onClick={() => setDialog("move")}>
                 Move it
               </Button>
@@ -123,6 +138,11 @@ function PieceView({ v }: { v: View }) {
           )}
         </Note>
       )}
+      {v.on_the_way && (
+        <Note tone="warn" icon="send">
+          On the way to {v.on_the_way.to?.name ?? "another store"} on transfer <Link to={`/stores?tab=transfers&open=${v.on_the_way.transfer_id}`}>{v.on_the_way.number}</Link>. It can't be billed, held or moved until it's received there.
+        </Note>
+      )}
       {d.status === "reserved" && (
         <Note tone="warn" icon="user">
           Held for{" "}
@@ -146,6 +166,7 @@ function PieceView({ v }: { v: View }) {
                 ["Wastage", d.wastage ? `${d.wastage}%` : ""],
                 ["Certificate", d.certificate],
                 ["Good for", (d.occasions ?? []).map((o) => labelOf(OCCASION_TAGS, o)).join(", ")],
+                ...(v.store ? [["Store", v.on_the_way ? `${v.store.name}, on the way to ${v.on_the_way.to?.name ?? "another store"}` : v.store.name] as [string, string]] : []),
                 ["Where it is", placeOf(labelOf(LOCATIONS, d.location), d.location_note)],
                 ["On the website", d.on_site ? (d.featured ? "Yes, highlighted" : "Yes") : "No"],
               ]}

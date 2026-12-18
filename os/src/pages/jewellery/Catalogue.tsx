@@ -19,9 +19,10 @@ import { Tabs } from "../../components/Tabs.tsx";
 import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, Explained, Loading, Note, PageHead, Pager, SearchBox, Segmented, Stat, StatGrid, Table, Toolbar, type Column } from "../../components/ui.tsx";
 import { PieceImage } from "./art.tsx";
 import { Code, dayLabel, labelOf, pLabel, useSoldPurities, type Piece } from "./common.tsx";
+import { StoreCode, StoreFilter, useStorePick, useStores, type StoreLite } from "./erp/branches/storeKit.tsx";
 import "./jewellery.css";
 
-export type PieceRow = Rec<Piece> & { net: number; net_label: string; gross_label: string; price: { total: number; about: number; label: string; value: number; making: number }; cost?: number | null };
+export type PieceRow = Rec<Piece> & { net: number; net_label: string; gross_label: string; price: { total: number; about: number; label: string; value: number; making: number }; cost?: number | null; store?: StoreLite | null; on_the_way?: { transfer_id: string; number: string; to: StoreLite | null } | null };
 
 interface PiecesData {
   items: PieceRow[];
@@ -41,6 +42,8 @@ interface StockRow {
   metal_value: number;
   price_value: number;
   cost?: number;
+  /** Stores module, two stores or more: pieces at each store. */
+  by_store?: { id: string; code: string; pieces: number }[];
 }
 
 interface StockData {
@@ -111,12 +114,14 @@ function Pieces() {
   const [location, setLocation] = useState("");
   const [status, setStatus] = useState("in_stock,reserved");
   const [offset, setOffset] = useState(0);
-  const q = useApi<PiecesData>(`/jewellery/pieces${qs({ q: text, category, purity, location, status, limit: LIMIT, offset })}`, { placeholderData: (prev) => prev });
+  const stores = useStores();
+  const [store, setStore] = useStorePick(stores);
+  const q = useApi<PiecesData>(`/jewellery/pieces${qs({ q: text, category, purity, location, status, branch: store, limit: LIMIT, offset })}`, { placeholderData: (prev) => prev });
   const reset = (fn: () => void) => {
     fn();
     setOffset(0);
   };
-  const filtered = !!(text || category || purity || location || status !== "in_stock,reserved");
+  const filtered = !!(text || category || purity || location || store || status !== "in_stock,reserved");
   return (
     <div className="jw-stack">
       <Toolbar>
@@ -133,6 +138,7 @@ function Pieces() {
           <span className="sr-only">Where it is</span>
           <Select id="pc-loc" value={location} options={LOCATIONS} onChange={(v) => reset(() => setLocation(v))} placeholder="Anywhere" />
         </label>
+        <StoreFilter info={stores} value={store} onChange={(v) => reset(() => setStore(v))} />
         <Segmented
           label="Show"
           value={status}
@@ -158,7 +164,8 @@ function Pieces() {
         <>
           <p className="muted small" role="status">
             {plural(q.data.total, "piece")}
-            {filtered ? " match" : " for sale"}. Prices are at {q.data.rates.today ? "today's rate" : `the rate of ${dayLabel(q.data.rates.date, boot.today)}`}, to the nearest ₹100, with making, stones, hallmarking and GST.
+            {filtered ? " match" : " for sale"}
+            {stores.on && store ? ` at ${stores.byId(store)?.name}` : ""}.{stores.on ? " The store you choose is remembered on this device." : ""} Prices are at {q.data.rates.today ? "today's rate" : `the rate of ${dayLabel(q.data.rates.date, boot.today)}`}, to the nearest ₹100, with making, stones, hallmarking and GST.
           </p>
           <ul className="jw-grid" aria-label="Pieces">
             {q.data.items.map((p) => (
@@ -210,7 +217,8 @@ function PieceCard({ p }: { p: PieceRow }) {
         <p className="jw-piece__price num">{d.status === "sold" ? <span className="muted">Sold</span> : p.price.label}</p>
         <div className="jw-piece__foot">
           <Code value={d.tag} what="tag" plain />
-          {d.status === "reserved" ? <Badge tone="warn">Reserved{d.reserved_name ? ` for ${d.reserved_name.split(" ")[0]}` : ""}</Badge> : d.status === "sold" ? <Badge>Sold</Badge> : d.location !== "showcase" ? <Badge tone="info">{labelOf(LOCATIONS, d.location)}</Badge> : null}
+          <StoreCode store={p.store} />
+          {p.on_the_way && d.status !== "sold" ? <Badge tone="warn">On the way to {p.on_the_way.to?.name ?? "another store"}</Badge> : d.status === "reserved" ? <Badge tone="warn">Reserved{d.reserved_name ? ` for ${d.reserved_name.split(" ")[0]}` : ""}</Badge> : d.status === "sold" ? <Badge>Sold</Badge> : d.location !== "showcase" ? <Badge tone="info">{labelOf(LOCATIONS, d.location)}</Badge> : null}
         </div>
       </div>
     </article>
@@ -220,14 +228,18 @@ function PieceCard({ p }: { p: PieceRow }) {
 function Stock() {
   const boot = useBoot();
   const can = useCan();
-  const q = useApi<StockData>("/jewellery/stock");
+  const stores = useStores();
+  const [store, setStore] = useStorePick(stores);
+  const q = useApi<StockData>(`/jewellery/stock${qs({ branch: store })}`, { placeholderData: (prev) => prev });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorNote error={q.error} retry={() => void q.refetch()} />;
   const d = q.data;
+  const byStore = stores.on && !store && d.by_purity.some((r) => r.by_store);
   const seesCost = d.totals.cost !== undefined;
   const columns: Column<StockRow & { id: string }>[] = [
     { key: "label", label: "Metal", render: (r) => <strong>{r.label}</strong> },
     { key: "pieces", label: "Pieces", align: "end", render: (r) => num(r.pieces) },
+    ...(byStore ? [{ key: "store", label: "Store", wide: true, render: (r: StockRow) => <span className="nowrap">{(r.by_store ?? []).map((x) => `${x.code} ${num(x.pieces)}`).join(" · ")}</span> }] : []),
     { key: "net", label: "Net weight", align: "end", render: (r) => <span className="num nowrap">{r.net_label}</span> },
     { key: "fine", label: "Pure metal in it", align: "end", wide: true, render: (r) => <span className="num nowrap">{r.fine_label}</span> },
     { key: "metal", label: "Metal at today's rate", align: "end", render: (r) => <span className="num">{money(r.metal_value)}</span> },
@@ -242,6 +254,12 @@ function Stock() {
   ];
   return (
     <div className="jw-stack">
+      {stores.on && (
+        <Toolbar>
+          <StoreFilter info={stores} value={store} onChange={setStore} />
+          <p className="muted small">{store ? `Stock at ${stores.byId(store)?.name} only. ` : "Stock at every store. "}Pieces on the way count at the store they left.</p>
+        </Toolbar>
+      )}
       {!d.rates.today && <Note tone="warn">Today's rates aren't set yet, so stock is valued at the rates of {dayLabel(d.rates.date, boot.today)}.</Note>}
       <StatGrid count={4}>{stats}</StatGrid>
       {/* With the cost column the table needs the full width; the categories go below it. */}

@@ -25,6 +25,7 @@ import { PieceImage } from "./art.tsx";
 import { CalcFields, CalcResult, priceBody, usePrice, type CalcInput } from "./calc.tsx";
 import { BreakdownView, Code, dayLabel, g3, labelOf, pLabel, useJwSettings, type BillChecks, type Cust, type Inv, type OldGold, type Pay, type PlanView } from "./common.tsx";
 import type { PieceRow } from "./Catalogue.tsx";
+import { StoreCode, useStorePick, useStores, type StoreLite } from "./erp/branches/storeKit.tsx";
 import "./jewellery.css";
 
 const BLANK: CalcInput = { purity: "k22", net: null, category: "ring", style: "studio", making_kind: "default", making_pct: null, making_amount: null, wastage: null, stones: [], hallmark_pieces: 1, own_metal: false };
@@ -49,6 +50,11 @@ export function NewBill() {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const cust = useRec<Cust>("customer", customer || null);
+  // Stores module, two stores or more: the store the bill is made at (this device's store, else the main one).
+  const stores = useStores();
+  const [picked] = useStorePick(stores);
+  const [chosenStore, setStore] = useState("");
+  const store = stores.on ? chosenStore || (stores.open.some((x) => x.id === picked) ? picked : "") || stores.main?.id || "" : "";
   const total = lines.reduce((sum, l) => sum + (totals[l.key] ?? 0), 0);
   const pending = lines.some((l) => totals[l.key] === undefined || totals[l.key] === null);
   const panLimit = s?.pan_limit ?? 20_000_000;
@@ -58,6 +64,7 @@ export function NewBill() {
     post<{ invoice: Rec<Inv> }>("/jewellery/bills", {
       customer_id: customer,
       notes,
+      ...(store ? { branch_id: store } : {}),
       lines: lines.map((l) =>
         l.kind === "piece"
           ? { piece_id: l.pieceId }
@@ -93,10 +100,17 @@ export function NewBill() {
                 <Link to={`/customers/${customer}`}>Open their record</Link>
               </p>
             )}
+            {stores.on && (
+              <div className="jw-subsection">
+                <Field label="Store" id={`${id}-st`} hint="Where the bill is made. Its sales count at this store in the reports.">
+                  <Select id={`${id}-st`} value={store} options={stores.open.map((x) => ({ value: x.id, label: x.name }))} onChange={setStore} required describedBy={`${id}-st-hint`} />
+                </Field>
+              </div>
+            )}
           </Card>
           {lines.map((l, i) =>
             l.kind === "piece" ? (
-              <PieceLine key={l.key} n={i + 1} pieceId={l.pieceId} customerId={customer} onTotal={(v) => setTotal(l.key, v)} onRemove={() => setLines(lines.filter((x) => x.key !== l.key))} />
+              <PieceLine key={l.key} n={i + 1} pieceId={l.pieceId} customerId={customer} storeId={store} onTotal={(v) => setTotal(l.key, v)} onRemove={() => setLines(lines.filter((x) => x.key !== l.key))} />
             ) : (
               <CustomLine key={l.key} n={i + 1} line={l} today={boot.today} onChange={(next) => setLines(lines.map((x) => (x.key === l.key ? next : x)))} onTotal={(v) => setTotal(l.key, v)} onRemove={() => setLines(lines.filter((x) => x.key !== l.key))} />
             ),
@@ -219,9 +233,9 @@ function PiecePicker({ customerId, taken, onPick }: { customerId: string; taken:
   );
 }
 
-function PieceLine({ n, pieceId, customerId, onTotal, onRemove }: { n: number; pieceId: string; customerId: string; onTotal: (v: number | null) => void; onRemove: () => void }) {
+function PieceLine({ n, pieceId, customerId, storeId, onTotal, onRemove }: { n: number; pieceId: string; customerId: string; storeId?: string; onTotal: (v: number | null) => void; onRemove: () => void }) {
   const boot = useBoot();
-  const q = useApi<{ piece: Rec<PieceRow["data"]>; breakdown: Breakdown; rates: { date: string; today: boolean } }>(`/jewellery/pieces/${pieceId}`);
+  const q = useApi<{ piece: Rec<PieceRow["data"]>; breakdown: Breakdown; rates: { date: string; today: boolean }; store?: StoreLite | null; on_the_way?: { number: string; to: StoreLite | null } | null }>(`/jewellery/pieces/${pieceId}`);
   const total = q.data?.breakdown.total ?? null;
   useEffect(() => onTotal(total), [total]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = q.data?.piece;
@@ -244,6 +258,8 @@ function PieceLine({ n, pieceId, customerId, onTotal, onRemove }: { n: number; p
         <>
           {p?.data.status === "sold" && <Note tone="bad">This piece is already sold.</Note>}
           {held && <Note tone="warn">It's held for {p!.data.reserved_name}. Put it back in stock on its page to bill it to someone else.</Note>}
+          {q.data.on_the_way && <Note tone="bad">It's on the way to {q.data.on_the_way.to?.name ?? "another store"} on transfer {q.data.on_the_way.number}, so it can't be billed until it's received there.</Note>}
+          {!q.data.on_the_way && storeId && q.data.store && q.data.store.id !== storeId && <Note tone="warn">This piece is at {q.data.store.name}, not the store this bill is made at.</Note>}
           <BreakdownView b={q.data.breakdown} caption={`Price of ${p?.data.name}`} compact rateLine={<>{q.data.breakdown.purity_label} at <strong>{q.data.breakdown.rate_label}</strong>, {q.data.rates.today ? "today's rate" : `the rate of ${dayLabel(q.data.rates.date, boot.today)}`}</>} />
         </>
       )}
@@ -306,6 +322,8 @@ interface BillView {
   totals: { subtotal: number; discount: number; taxable: number; tax: number; total: number; rows: { id?: string; desc: string; amount: number; taxAmount: number; tax: number }[] };
   lines: SaleLine[];
   checks: BillChecks;
+  /** Stores module, two stores or more: the store the bill was made at. */
+  store?: StoreLite | null;
 }
 
 const MODES = [
@@ -372,6 +390,7 @@ function Bill({ v }: { v: BillView }) {
           <span className="jw-headsub">
             <Status options={entity("invoice")?.statuses} value={d.status} />
             {d.number && <Code value={d.number} what="bill number" />}
+            <StoreCode store={v.store} />
             <span>
               {money(v.totals.total)}
               {open ? `, ${money(due)} still to pay` : ""}

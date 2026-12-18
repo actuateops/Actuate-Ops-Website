@@ -31,6 +31,8 @@ import { currentRates, customerByPhone, day, at, makingOf, netOf, pricePiece, qu
 import { billView, checksFor, deliverOrder, makeBill, payOrder, payInstalment, redeemPlan, useOldGold, valueExchange, planWorth, type BillLine } from "./money.ts";
 import { approvalLink, balances, createOrder, decideDesign, issueJob, jobShort, labourFor, moveStage, orderReadyMessage, payLabour, receiveJob, repairReadyMessage, repairStatus, sendDesign, setRates, tell, lateBy, type IssueInput } from "./work.ts";
 import { m, planView, ratesCard, repairView, stageSteps } from "./views.ts";
+import { onTheWay, storesFor, transitBlock, withoutStore, type Stores } from "./erp/branches/stores.ts";
+import { transfersToday } from "./erp/branches/api.ts";
 
 export const api = new Hono<AppEnv>();
 
@@ -119,6 +121,11 @@ api.get("/today", async (c) => {
     const enquiries = await listAll<Enquiry>(env.DB, "enquiry", { status: ["new"], sort: "-updated", limit: 10 });
     out.enquiries = enquiries.map((e) => ({ id: e.id, name: e.data.name, kind: e.data.kind, brief: e.data.brief || e.data.message.slice(0, 160), budget: e.data.budget ? m(e.data.budget) : null, created: e.created_at }));
   }
+  // Stores module, with two stores or more: transfers on the way between them.
+  if (await storesFor(c)) {
+    const ways = await transfersToday(c);
+    if (ways.length) out.transfers = ways;
+  }
   if (can(c, "plans")) {
     const plans = await listAll<Plan>(env.DB, "plan", { status: ["active"] });
     out.instalments = plans.flatMap((p) => p.data.instalments.filter((i) => !i.paid_on && i.due <= addDays(today, 7)).slice(0, 1).map((i) => ({ plan_id: p.id, number: p.data.number, customer_name: p.data.customer_name, n: i.n, due: i.due, due_label: day(i.due, today), overdue: i.due < today, amount: m(p.data.monthly) })));
@@ -200,13 +207,33 @@ async function costsFor(env: Env, ids: string[]): Promise<Map<string, number>> {
 api.get("/pieces", async (c) => {
   need(c, "catalogue");
   const q = c.req.query();
-  const [s, cur] = await Promise.all([settingsOf(c.env), currentRates(c.env)]);
+  const [s, cur, stores] = await Promise.all([settingsOf(c.env), currentRates(c.env), storesFor(c)]);
   const match: Record<string, string> = {};
   for (const k of ["category", "purity", "location"]) if (q[k]) match[k] = q[k]!;
-  const list = await listRecs<Piece>(c.env.DB, "piece", { status: q.status ? q.status.split(",") : undefined, match, q: q.q || null, sort: q.sort || "-updated", limit: Math.min(Number(q.limit) || 200, 500), offset: Number(q.offset) || 0 });
+  const limit = Math.min(Number(q.limit) || 200, 500);
+  const offset = Number(q.offset) || 0;
+  const lq = { status: q.status ? q.status.split(",") : undefined, match, q: q.q || null, sort: q.sort || "-updated" };
+  // A store filter (stores module, two stores or more): pieces without a store are the main store's, so it's filtered here.
+  const branch = stores && q.branch && stores.byId.has(q.branch) ? q.branch : "";
+  let list: { items: Rec<Piece>[]; total: number };
+  if (branch) {
+    const all = (await listAll<Piece & { branch_id?: string }>(c.env.DB, "piece", lq)).filter((p) => stores!.of(p.data.branch_id) === branch);
+    list = { items: all.slice(offset, offset + limit), total: all.length };
+  } else list = await listRecs<Piece>(c.env.DB, "piece", { ...lq, limit, offset });
   const costs = can(c, "costs") ? await costsFor(c.env, list.items.map((p) => p.id)) : null;
-  return c.json({ items: list.items.map((p) => pieceRow(p, s, cur.rates, costs ? (costs.get(p.id) ?? null) : undefined)), total: list.total, rates: { date: cur.date, today: cur.today } });
+  const way = stores ? await onTheWay(c.env) : null;
+  const items = list.items.map((p) => {
+    const row = pieceRow(p, s, cur.rates, costs ? (costs.get(p.id) ?? null) : undefined);
+    return stores ? { ...row, ...storeBits(stores, way!, p as Rec<Piece & { branch_id?: string }>) } : withoutStore(row);
+  });
+  return c.json({ items, total: list.total, rates: { date: cur.date, today: cur.today } });
 });
+
+/** A piece's store, and the transfer it's on while it's between stores. */
+function storeBits(stores: Stores, way: Map<string, { transfer_id: string; number: string; to_branch: string }>, p: Rec<Piece & { branch_id?: string }>) {
+  const w = way.get(p.id);
+  return { store: stores.lite(p.data.branch_id), on_the_way: w ? { transfer_id: w.transfer_id, number: w.number, to: stores.lite(w.to_branch) } : null };
+}
 
 api.get("/pieces/:id", async (c) => {
   need(c, "catalogue");
@@ -217,7 +244,9 @@ api.get("/pieces/:id", async (c) => {
   const sale = p.data.invoice_id ? await getRec<Inv>(c.env.DB, p.data.invoice_id, "invoice") : null;
   const breakdown = pricePiece(s, p.data, cur.rates);
   const margin = cost && cost.data ? breakdown.value - Number((cost.data as { amount: number }).amount) : undefined;
-  return c.json({ piece: p, breakdown, rates: { date: cur.date, today: cur.today }, files: files.results, ...(cost !== undefined ? { cost, margin } : {}), bill: sale && can(c, "billing") ? { id: sale.id, number: sale.data.number, status: sale.data.status } : null });
+  const stores = await storesFor(c);
+  const where = stores ? { ...storeBits(stores, await onTheWay(c.env), p as Rec<Piece & { branch_id?: string }>), other_stores: stores.list.filter((b) => b.data.status !== "closed" && b.id !== stores.of((p.data as Piece & { branch_id?: string }).branch_id)).length, can_send: can(c, "branches", "edit") } : {};
+  return c.json({ piece: stores ? p : withoutStore(p), breakdown, rates: { date: cur.date, today: cur.today }, files: files.results, ...(cost !== undefined ? { cost, margin } : {}), bill: sale && can(c, "billing") ? { id: sale.id, number: sale.data.number, status: sale.data.status } : null, ...where });
 });
 
 /** A piece's cost price (owner and accounts). */
@@ -237,7 +266,11 @@ api.post("/pieces/:id/cost", async (c) => {
 api.post("/pieces/:id/move", async (c) => {
   const u = need(c, "catalogue", "edit");
   const b = await body<{ location?: string; note?: string }>(c.req.raw, 2000);
-  return c.json(await updateRec(c.env.DB, "piece", c.req.param("id"), { location: b.location, location_note: String(b.note ?? "").slice(0, 120) }, { user: u.id }));
+  const p = await mustGet<Piece>(c.env.DB, c.req.param("id"), "piece");
+  const blocked = await transitBlock(c.env, p, "moved");
+  if (blocked) throw new HttpError(409, blocked);
+  const moved = await updateRec(c.env.DB, "piece", p.id, { location: b.location, location_note: String(b.note ?? "").slice(0, 120) }, { user: u.id });
+  return c.json((await storesFor(c)) ? moved : withoutStore(moved));
 });
 
 /** Holds a piece for a customer (customer_id), or puts it back in stock (customer_id null). */
@@ -246,25 +279,31 @@ api.post("/pieces/:id/reserve", async (c) => {
   const p = await mustGet<Piece>(c.env.DB, c.req.param("id"), "piece");
   if (p.data.status === "sold") throw new HttpError(409, "This piece is sold.");
   const { customer_id } = await body<{ customer_id?: string | null }>(c.req.raw, 500);
-  if (!customer_id) return c.json(await updateRec(c.env.DB, "piece", p.id, { status: "in_stock", reserved_for: "", reserved_name: "" }, { user: u.id }));
+  const shown = async <T extends { data: unknown }>(r: T) => ((await storesFor(c)) ? r : withoutStore(r));
+  if (!customer_id) return c.json(await shown(await updateRec(c.env.DB, "piece", p.id, { status: "in_stock", reserved_for: "", reserved_name: "" }, { user: u.id })));
+  const blocked = await transitBlock(c.env, p, "held for a customer");
+  if (blocked) throw new HttpError(409, blocked);
   const cu = await mustGet<Cust>(c.env.DB, customer_id, "customer");
-  return c.json(await updateRec(c.env.DB, "piece", p.id, { status: "reserved", reserved_for: cu.id, reserved_name: cu.data.name }, { user: u.id }));
+  return c.json(await shown(await updateRec(c.env.DB, "piece", p.id, { status: "reserved", reserved_for: cu.id, reserved_name: cu.data.name }, { user: u.id })));
 });
 
 /** Stock by purity, in grams, valued at today's rate (and at cost for roles with "costs"). */
 api.get("/stock", async (c) => {
   need(c, "catalogue");
-  const [s, cur, pieces] = await Promise.all([settingsOf(c.env), currentRates(c.env), listAll<Piece>(c.env.DB, "piece", { status: ["in_stock", "reserved"] })]);
+  const [s, cur, all, stores] = await Promise.all([settingsOf(c.env), currentRates(c.env), listAll<Piece & { branch_id?: string }>(c.env.DB, "piece", { status: ["in_stock", "reserved"] }), storesFor(c)]);
+  // A store filter (stores module, two stores or more).
+  const branch = stores && c.req.query("branch") && stores.byId.has(c.req.query("branch")!) ? c.req.query("branch")! : "";
+  const pieces = branch ? all.filter((p) => stores!.of(p.data.branch_id) === branch) : all;
   const costs = can(c, "costs") ? await costsFor(c.env, pieces.map((p) => p.id)) : null;
   const rows = PURITIES.map((pu) => {
     const mine = pieces.filter((p) => p.data.purity === pu.key);
     const net = mine.reduce((sum, p) => sum + netOf(p.data), 0);
     const metal = Math.round((net * cur.rates[pu.key]) / 1000);
     const price = mine.reduce((sum, p) => sum + pricePiece(s, p.data, cur.rates).total, 0);
-    return { purity: pu.key, label: pu.label, pieces: mine.length, gross: mine.reduce((sum, p) => sum + p.data.gross, 0), net, net_label: grams(net), fine: Math.round((net * pu.fineness) / 1000), fine_label: grams(Math.round((net * pu.fineness) / 1000)), metal_value: metal, price_value: price, ...(costs ? { cost: mine.reduce((sum, p) => sum + (costs.get(p.id) ?? 0), 0) } : {}) };
+    return { purity: pu.key, label: pu.label, pieces: mine.length, gross: mine.reduce((sum, p) => sum + p.data.gross, 0), net, net_label: grams(net), fine: Math.round((net * pu.fineness) / 1000), fine_label: grams(Math.round((net * pu.fineness) / 1000)), metal_value: metal, price_value: price, ...(costs ? { cost: mine.reduce((sum, p) => sum + (costs.get(p.id) ?? 0), 0) } : {}), ...(stores ? { by_store: stores.list.map((b) => ({ id: b.id, code: b.data.code, pieces: mine.filter((p) => stores.of(p.data.branch_id) === b.id).length })).filter((x) => x.pieces > 0) } : {}) };
   }).filter((r) => r.pieces > 0);
   const byCategory = CATEGORIES.map((cat) => ({ category: cat.value, label: cat.label, pieces: pieces.filter((p) => p.data.category === cat.value).length })).filter((x) => x.pieces > 0);
-  return c.json({ rates: { date: cur.date, today: cur.today }, by_purity: rows, by_category: byCategory, totals: { pieces: pieces.length, metal_value: rows.reduce((sum, r) => sum + r.metal_value, 0), price_value: rows.reduce((sum, r) => sum + r.price_value, 0), ...(costs ? { cost: rows.reduce((sum, r) => sum + (r.cost ?? 0), 0) } : {}) } });
+  return c.json({ rates: { date: cur.date, today: cur.today }, ...(stores ? { branch } : {}), by_purity: rows, by_category: byCategory, totals: { pieces: pieces.length, metal_value: rows.reduce((sum, r) => sum + r.metal_value, 0), price_value: rows.reduce((sum, r) => sum + r.price_value, 0), ...(costs ? { cost: rows.reduce((sum, r) => sum + (r.cost ?? 0), 0) } : {}) } });
 });
 
 // ---------- Custom orders ----------
@@ -549,21 +588,32 @@ api.post("/plans/:id/redeem", async (c) => {
 /** A draft bill for pieces from stock (by id) or other jewellery described, priced at today's rate. */
 api.post("/bills", async (c) => {
   const u = need(c, "billing", "edit");
-  const b = await body<{ customer_id?: string; lines?: BillLine[]; notes?: string }>(c.req.raw, 100_000);
-  const r = await makeBill(c.env, { customer_id: String(b.customer_id ?? ""), lines: Array.isArray(b.lines) ? b.lines : [], notes: b.notes }, u.id);
-  return c.json(await billView(c.env, r.invoice), 201);
+  const b = await body<{ customer_id?: string; lines?: BillLine[]; notes?: string; branch_id?: string }>(c.req.raw, 100_000);
+  // The store it's made at (stores module): the one chosen, else the main store.
+  const branch = can(c, "branches") && typeof b.branch_id === "string" ? b.branch_id : undefined;
+  const r = await makeBill(c.env, { customer_id: String(b.customer_id ?? ""), lines: Array.isArray(b.lines) ? b.lines : [], notes: b.notes, branch_id: branch }, u.id);
+  return c.json(await billFor(c, r.invoice), 201);
 });
+
+/** A bill's view, with the store it was made at when the page shows stores, and without it otherwise. */
+async function billFor(c: Ctx, inv: Rec<Inv>) {
+  const v = await billView(c.env, inv);
+  const stores = await storesFor(c);
+  if (!stores) return { ...v, invoice: withoutStore(v.invoice) };
+  const id = (inv.data as Inv & { branch_id?: string }).branch_id;
+  return { ...v, store: id ? stores.lite(id) : null };
+}
 
 api.get("/bills/:id", async (c) => {
   need(c, "billing");
-  return c.json(await billView(c.env, await mustGet<Inv>(c.env.DB, c.req.param("id"), "invoice")));
+  return c.json(await billFor(c, await mustGet<Inv>(c.env.DB, c.req.param("id"), "invoice")));
 });
 
 /** Issues a bill: refused above ₹2 lakh without the customer's PAN or Form 60. */
 api.post("/bills/:id/issue", async (c) => {
   const u = need(c, "billing", "edit");
   const inv = await issueInvoice(c.env, c.req.param("id"), u.id);
-  return c.json(await billView(c.env, inv));
+  return c.json(await billFor(c, inv));
 });
 
 /** A payment on a bill: cash is refused once a bill's cash would reach ₹2 lakh. */
@@ -572,7 +622,7 @@ api.post("/bills/:id/payments", async (c) => {
   const b = await body(c.req.raw, 4000);
   if (b.mode === "old_gold" || b.mode === "plan") throw bad(b.mode === "old_gold" ? "Use old gold from its exchange record." : "Redeem the savings plan from the plan.", "mode");
   const pay = await recordPayment(c.env, c.req.param("id"), b, u.id);
-  return c.json({ payment: pay, bill: await billView(c.env, await mustGet<Inv>(c.env.DB, c.req.param("id"), "invoice")) }, 201);
+  return c.json({ payment: pay, bill: await billFor(c, await mustGet<Inv>(c.env.DB, c.req.param("id"), "invoice")) }, 201);
 });
 
 api.get("/bills/:id/checks", async (c) => {
@@ -793,17 +843,22 @@ api.get("/reports", async (c) => {
   const today = todayOf(env);
   const from = c.req.query("from") || addDays(today, -89);
   const to = c.req.query("to") || today;
-  const [s, cur, sales, orders, repairs, pieces, bal, exchanges, plans] = await Promise.all([
+  const [s, cur, allSales, orders, repairs, allPieces, bal, exchanges, plans, stores] = await Promise.all([
     settingsOf(env),
     currentRates(env),
-    listAll<Sale>(env.DB, "sale", { from, to }),
+    listAll<Sale & { branch_id?: string }>(env.DB, "sale", { from, to }),
     listAll<Order>(env.DB, "order", { status: ["delivered"] }),
     listAll<Repair>(env.DB, "repair", { status: ["delivered", "ready"] }),
-    listAll<Piece>(env.DB, "piece", { status: ["in_stock", "reserved"] }),
+    listAll<Piece & { branch_id?: string }>(env.DB, "piece", { status: ["in_stock", "reserved"] }),
     balances(env),
     listAll<OldGold>(env.DB, "oldgold", { from, to, notStatus: ["cancelled"] }),
     listAll<Plan>(env.DB, "plan"),
+    storesFor(c),
   ]);
+  // A store filter (stores module, two stores or more) narrows sales and stock; a line or piece without a store is the main store's.
+  const branch = stores && c.req.query("branch") && stores.byId.has(c.req.query("branch")!) ? c.req.query("branch")! : "";
+  const sales = branch ? allSales.filter((x) => stores!.of(x.data.branch_id) === branch) : allSales;
+  const pieces = branch ? allPieces.filter((p) => stores!.of(p.data.branch_id) === branch) : allPieces;
   // A sale counts once its bill is issued, and while the bill still has its rows.
   const invIds = [...new Set(sales.map((x) => x.data.invoice_id))];
   const invs = invIds.length ? await listAll<Inv>(env.DB, "invoice", { ids: invIds }) : [];
@@ -811,7 +866,7 @@ api.get("/reports", async (c) => {
     const inv = invs.find((i) => i.id === x.data.invoice_id);
     return inv && ["issued", "part_paid", "paid"].includes(inv.data.status) && inv.data.items.some((r) => r.id === x.id);
   });
-  const group = (key: (x: Rec<Sale>) => string, label: (k: string) => string) => {
+  const group = (key: (x: Rec<Sale & { branch_id?: string }>) => string, label: (k: string) => string) => {
     const g = new Map<string, { key: string; label: string; count: number; net: number; value: number; making: number; total: number }>();
     for (const x of live) {
       const k = key(x);
@@ -846,7 +901,9 @@ api.get("/reports", async (c) => {
       by_category: group((x) => x.data.category || "other", (k) => optionLabel(CATEGORIES, k)),
       by_purity: group((x) => x.data.purity, (k) => (isPurity(k) ? purityOf(k).label : k)),
       by_source: group((x) => x.data.source, (k) => ({ piece: "From stock", order: "Custom orders", repair: "Repairs", custom: "Other jewellery" })[k] ?? k),
+      ...(stores ? { by_store: group((x) => stores.of(x.data.branch_id), (k) => stores.byId.get(k)?.data.name ?? "No store") } : {}),
     },
+    ...(stores ? { branch } : {}),
     orders: { delivered: delivered.length, on_time: onTime.length, on_time_share: delivered.length ? onTime.length / delivered.length : null, late: delivered.filter((o) => !onTime.includes(o)).map((o) => ({ id: o.id, number: o.data.number, title: o.data.title, due: o.data.due, delivered_on: o.data.delivered_on, days_late: lateBy(o.data.delivered_on, o.data.due) })) },
     repairs: { done: done.length, average_days: turnaround.length ? Math.round((turnaround.reduce((a, b) => a + b, 0) / turnaround.length) * 10) / 10 : null, on_time: done.filter((r) => !r.data.ready_by || (r.data.delivered_on || today) <= r.data.ready_by).length },
     stock: { rates_date: cur.date, by_purity: stockByPurity, metal_value: stockByPurity.reduce((sum, r) => sum + r.metal_value, 0), price_value: stockByPurity.reduce((sum, r) => sum + r.price_value, 0), ...(costs ? { cost: stockByPurity.reduce((sum, r) => sum + (r.cost ?? 0), 0) } : {}) },

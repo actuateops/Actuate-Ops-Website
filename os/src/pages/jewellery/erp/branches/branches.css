@@ -1,0 +1,191 @@
+/* Stores and transfers: the few pieces jewellery.css doesn't already have.
+   Same tokens as the rest of the app. */
+
+/* A store's short code on a piece card, a stock row or a bill. */
+.jw-storecode {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+/* A store card's purity lines and its figures. */
+.jw-store__purities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.jw-store__purities strong {
+  color: var(--ink);
+  font-weight: 620;
+}
+.jw-store__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-block-start: auto;
+  padding-block-start: 4px;
+}
+
+/* The pieces chosen to send, and the pieces to tick on receiving. */
+.jw-sendlist,
+.jw-ticklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.jw-sendlist > li,
+.jw-ticklist > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.jw-ticklist > li {
+  grid-template-columns: auto 44px minmax(0, 1fr) auto;
+  cursor: pointer;
+}
+.jw-ticklist > li[data-checked] {
+  border-color: var(--good-line);
+  background: var(--good-bg);
+}
+.jw-ticklist input[type="checkbox"] {
+  inline-size: 22px;
+  block-size: 22px;
+  margin: 0;
+}
+.jw-sendlist .jw-thumb44,
+.jw-ticklist .jw-thumb44 {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.jw-thumb44 > * {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.jw-sendlist__text,
+.jw-ticklist__text {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.jw-sendlist__text strong,
+.jw-ticklist__text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The running count while picking pieces. */
+.jw-sendsum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-50);
+}
+.jw-sendsum strong {
+  font-size: 18px;
+}
+
+/* Two pickers side by side (from, to), stacked on a phone. */
+.jw-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+/* The scan line: the input and its button on one row. */
+.jw-scan {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.jw-scan > input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.jw-scan > .btn {
+  flex: 0 0 auto;
+}
+.jw-found {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.jw-found button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  inline-size: 100%;
+  padding: 8px 10px;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.jw-found button:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.jw-found button:not(:disabled):hover {
+  border-color: var(--brand);
+}
+.jw-thumb44 .jw-pic__note {
+  display: none;
+}
+.jw-thumb44 .jw-pic {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  aspect-ratio: auto;
+}
+/* Two or three stores fill the row instead of leaving a gap. */
+@media (min-width: 760px) {
+  .jw-cards[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .jw-cards[data-count="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.jw-sendlist__text > a,
+.jw-sendlist__text > strong {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 620;
+}

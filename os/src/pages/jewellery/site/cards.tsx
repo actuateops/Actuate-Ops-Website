@@ -13,7 +13,8 @@ import { Icon } from "../../../site/icons.tsx";
 import { cx, KV, Note, Progress, Tag } from "../../../site/kit.tsx";
 import type { ActionHandlers, CardProps, CardRenderers } from "../../../site/registry.ts";
 import { ApproveForm, PlanList, RepairList } from "./me.tsx";
-import { BriefForm, ConsultBooked, ConsultForm, CopyCode, OldGoldSlip, PieceRow, Slip } from "./parts.tsx";
+import { BriefForm, ConsultBooked, ConsultForm, CopyCode, OldGoldSlip, Slip } from "./parts.tsx";
+import { ShopPickRow } from "./shop/cards.tsx";
 
 function Rates({ card }: CardProps<RatesCard>) {
   return (
@@ -73,7 +74,8 @@ function Catalogue({ card }: CardProps<CatalogueCard>) {
       {shown.length > 0 && (
         <ul className="picks">
           {shown.map((p, i) => (
-            <PieceRow key={p.id} p={p} i={i} />
+            // With "Buy online" when the piece is on the online shop (shop/cards.tsx).
+            <ShopPickRow key={p.id} p={p} i={i} />
           ))}
         </ul>
       )}

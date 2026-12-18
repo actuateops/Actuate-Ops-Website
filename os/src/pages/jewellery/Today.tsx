@@ -50,6 +50,8 @@ interface TodayData {
   occasions?: { id: string; name: string; what: string; date: string; label: string; greetings: boolean; who: string }[];
   enquiries?: { id: string; name: string; kind: string; brief: string; budget: Money | null; created: string }[];
   instalments?: { plan_id: string; number: string; customer_name: string; n: number; due: string; due_label: string; overdue: boolean; amount: Money }[];
+  /** Stores module, two stores or more: transfers on the way between stores. */
+  transfers?: { id: string; number: string; from: { name: string } | null; to: { name: string } | null; count: number; net_label: string; date_label: string; carried_by: string }[];
 }
 
 /** Stat grids fill their rows, 2, 3, 4, 6 or 8 at a time: keeps the ones that matter most (lowest rank), in their own order. */
@@ -133,6 +135,26 @@ function StudioToday() {
       <RatesToday d={d} />
       {shown.length > 1 && <StatGrid count={shown.length}>{shown}</StatGrid>}
       {o && <StageStrip o={o} />}
+      {d.transfers && d.transfers.length > 0 && (
+        <Card title="On the way between stores" sub="Pieces sent to another store and not received yet. The store they're going to ticks each one in." actions={<ButtonLink to="/stores?tab=transfers" size="small">Open Transfers</ButtonLink>}>
+          <ul className="list jw-list">
+            {d.transfers.map((t) => (
+              <li key={t.id}>
+                <div className="list__main">
+                  <Link className="list__title" to={`/stores?tab=transfers&open=${t.id}`}>
+                    {t.number}: {t.from?.name} to {t.to?.name}
+                  </Link>
+                  <span className="list__sub">
+                    {plural(t.count, "piece")}, {t.net_label} · sent {t.date_label}
+                    {t.carried_by ? ` · carried by ${t.carried_by}` : ""}
+                  </span>
+                </div>
+                <Badge tone="warn">To receive at {t.to?.name}</Badge>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div className="grid-2">
         {o && (
           <Card title="Waiting for the customer's approval" sub="Designs sent on their approval link. They approve or ask for changes there.">

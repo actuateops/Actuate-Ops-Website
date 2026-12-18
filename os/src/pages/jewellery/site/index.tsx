@@ -10,7 +10,9 @@
 // with us, old gold, and ring sizes with care. The assistant's cards and
 // actions are in cards.tsx; the customer's page (/p/me/<token>: the order's
 // stages, the CAD design to approve, payments, who's making it, repairs,
-// plans and bills) in me.tsx; shared parts in parts.tsx. Every price comes
+// plans and bills, and their online orders) in me.tsx; shared parts in
+// parts.tsx. The online shop (module "shop": shop, a piece's page, the bag
+// and checkout) is in shop/. Every price comes
 // from the Worker's one calculator; nothing here does its own sums, and no
 // cost price, margin or craftsman's rate ever reaches the website.
 
@@ -21,7 +23,7 @@ import { AskWidget, greeting, shortName } from "../../../site/widgets.tsx";
 import { JEWELLERY_ACTIONS, JEWELLERY_CARDS } from "./cards.tsx";
 import { jewelleryMe } from "./me.tsx";
 import { JEWELLERY_SCREENS } from "./screens.tsx";
-import { CatalogueWidget, DesignWidget, OldGoldWidget, PhonePieces, PriceItWidget, QuickActions, RatesWidget, YourOrderWidget } from "./widgets.tsx";
+import { DesignWidget, OldGoldWidget, PriceItWidget, QuickActions, RatesWidget, YourOrderWidget } from "./widgets.tsx";
 import { SHOP_NAV, SHOP_PHONE_WIDGETS, SHOP_SCREENS, SHOP_WIDGETS } from "./shop/index.tsx";
 import "./site.css";
 
@@ -29,8 +31,9 @@ const ask = AskWidget({ title: "What are you looking for?", desc: (x) => (x.phon
 
 const home: Screen = {
   ...homeScreen,
-  widgets: [ask, RatesWidget(), PriceItWidget(), ...SHOP_WIDGETS, DesignWidget(), OldGoldWidget(), CatalogueWidget(), YourOrderWidget()],
-  phoneWidgets: [AskWidget({ title: "What are you looking for?", placeholder: "A pendant, a chain, a ring" }), RatesWidget({ max: 4 }), QuickActions, ...SHOP_PHONE_WIDGETS, PhonePieces, YourOrderWidget()],
+  // The shop's widgets take the catalogue's place: "Shop online" while the shop takes orders, the catalogue otherwise.
+  widgets: [ask, RatesWidget(), PriceItWidget(), DesignWidget(), OldGoldWidget(), ...SHOP_WIDGETS, YourOrderWidget()],
+  phoneWidgets: [AskWidget({ title: "What are you looking for?", placeholder: "A pendant, a chain, a ring" }), RatesWidget({ max: 4 }), QuickActions, ...SHOP_PHONE_WIDGETS, YourOrderWidget()],
 };
 
 const nav: NavItem[] = [

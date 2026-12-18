@@ -1,0 +1,126 @@
+/* Purchases and suppliers: only what the shared and jewellery styles don't already give. */
+.pu-who,
+.pu-owed,
+.pu-gst {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.pu-owed {
+  justify-items: end;
+}
+.pu-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.pu-foot {
+  justify-content: flex-start;
+  font-weight: 500;
+}
+.pu-foot strong {
+  font-weight: 650;
+}
+.pu-picker {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pu-picker > select {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.pu-picker > .btn {
+  flex: none;
+}
+.pu-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 14px;
+}
+.pu-line > .field[data-wide] {
+  grid-column: 1 / -1;
+}
+.pu-linefoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-start: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+.pu-addline {
+  display: flex;
+}
+.pu-actions {
+  display: grid;
+  gap: 8px;
+}
+.pu-actions > .btn {
+  inline-size: 100%;
+}
+.pu-check {
+  min-block-size: 2.6em;
+}
+.pu-paylist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.pu-paylist > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--line);
+}
+.pu-paylist > li:last-child {
+  border-block-end: 0;
+}
+.pu-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 16px;
+  padding: 0 20px 14px;
+}
+.pu-range > .field {
+  flex: 0 1 180px;
+}
+.pu-stmt-edge {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 20px;
+  border-block-start: 1px solid var(--line);
+}
+.pu-pad {
+  padding: 12px 20px;
+}
+.pu-notes {
+  white-space: pre-line;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .pu-picker {
+    flex-wrap: wrap;
+  }
+  .pu-picker > .btn {
+    inline-size: 100%;
+  }
+  .pu-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pu-range > .field {
+    flex: 1 1 140px;
+  }
+  .pu-range > .btn {
+    inline-size: 100%;
+  }
+}

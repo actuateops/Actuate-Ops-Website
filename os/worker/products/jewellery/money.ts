@@ -22,6 +22,7 @@ import { bad, HttpError, uid } from "../../http.ts";
 import { issueInvoice, recordPayment, syncPaid, totalsOf, type Inv, type Pay } from "../../billing.ts";
 import type { BillingRules } from "../../products.ts";
 import { currentRates, makingOf, perGram, pricePiece, quoteOrder, settingsOf, stoneLines, type Cust, type JewellerySettings, type OldGold, type Order, type Piece, type Plan, type Repair, type Sale } from "./core.ts";
+import { branchesOn, onTheWay, storesOf } from "./erp/branches/stores.ts";
 
 const HSN_JEWELLERY = "7113";
 const SAC_JOB_WORK = "998892";
@@ -49,7 +50,7 @@ export function rowsFor(saleId: string, name: string, b: Breakdown): (InvoiceRow
     });
 }
 
-export const saleData = (b: Breakdown, o: { invoice_id: string; date: string; customer: Rec<Cust> | null; customer_name: string; source: string; piece_id?: string; order_id?: string; repair_id?: string; desc: string; category: string }): Partial<Sale> => {
+export const saleData = (b: Breakdown, o: { invoice_id: string; date: string; customer: Rec<Cust> | null; customer_name: string; source: string; piece_id?: string; order_id?: string; repair_id?: string; desc: string; category: string; branch_id?: string }): Partial<Sale> & { branch_id?: string } => {
   const amount = (k: string) => b.lines.filter((l) => l.key === k).reduce((s, l) => s + l.amount, 0);
   return {
     invoice_id: o.invoice_id,
@@ -74,8 +75,28 @@ export const saleData = (b: Breakdown, o: { invoice_id: string; date: string; cu
     tax: b.tax,
     total: b.total,
     own_metal: b.own_metal,
+    // The store it was sold at (stores module): only when there is one, so a sale's existing store is never cleared.
+    ...(o.branch_id ? { branch_id: o.branch_id } : {}),
   };
 };
+
+/** Puts the store a bill was made at on the invoice's data (the shared invoice keeps fields it doesn't know about). */
+async function storeOnInvoice(env: Env, invoiceId: string, branchId: string | null | undefined): Promise<void> {
+  if (branchId) await env.DB.prepare("UPDATE records SET data = json_set(data, '$.branch_id', ?) WHERE id = ? AND entity = 'invoice'").bind(branchId, invoiceId).run();
+}
+
+/** The store a bill is made at, when the stores module is on: the one chosen (open), else the main store. */
+export async function billStore(env: Env, chosen: unknown): Promise<string> {
+  if (!(await branchesOn(env))) return "";
+  const stores = await storesOf(env);
+  if (typeof chosen === "string" && chosen) {
+    const b = stores.byId.get(chosen);
+    if (!b) throw bad("Choose the store the bill is made at.", "branch_id");
+    if (b.data.status === "closed") throw bad(`${b.data.name} is closed. Choose another store.`, "branch_id");
+    return b.id;
+  }
+  return stores.main?.id ?? "";
+}
 
 /** Cash still allowed, in whole rupees ("₹1,99,999"). */
 const rupeesDown = (p: number) => money(Math.floor(p / 100) * 100);
@@ -179,11 +200,13 @@ export interface BillLine {
 }
 
 /** A draft bill for pieces at today's rate. Pieces are reserved for the customer until it's issued. */
-export async function makeBill(env: Env, b: { customer_id: string; lines: BillLine[]; notes?: string }, by: string | null): Promise<{ invoice: Rec<Inv>; sales: Rec<Sale>[] }> {
+export async function makeBill(env: Env, b: { customer_id: string; lines: BillLine[]; notes?: string; branch_id?: string }, by: string | null): Promise<{ invoice: Rec<Inv>; sales: Rec<Sale>[] }> {
   const customer = await mustGet<Cust>(env.DB, b.customer_id, "customer");
   if (!b.lines.length) throw bad("Add a piece to the bill.");
   if (b.lines.length > 30) throw bad("Thirty pieces a bill at most.");
-  const [s, cur] = await Promise.all([settingsOf(env), currentRates(env)]);
+  const [s, cur, branch] = await Promise.all([settingsOf(env), currentRates(env), billStore(env, b.branch_id)]);
+  // Pieces on the way between stores can't be billed until they're received (stores module).
+  const way = branch ? await onTheWay(env) : new Map<string, { number: string }>();
   if (!cur.today) throw new HttpError(409, "Set today's rates first: bills are priced at today's rate.");
   const today = todayOf(env);
   const rows: (InvoiceRow & { id: string })[] = [];
@@ -195,10 +218,12 @@ export async function makeBill(env: Env, b: { customer_id: string; lines: BillLi
       if (p.data.status === "sold") throw new HttpError(409, `${p.data.name} (${p.data.tag}) is already sold.`);
       if (p.data.status === "reserved" && p.data.reserved_for && p.data.reserved_for !== customer.id) throw new HttpError(409, `${p.data.name} (${p.data.tag}) is reserved for ${p.data.reserved_name || "another customer"}.`);
       if (pending.some((x) => x.piece?.id === p.id)) throw bad(`${p.data.name} is on the bill twice.`);
+      const w = way.get(p.id);
+      if (w) throw new HttpError(409, `${p.data.name} (${p.data.tag}) is on the way to another store on transfer ${w.number}. Receive it there before billing it.`);
       const br = pricePiece(s, p.data, cur.rates);
       const name = `${p.data.name} (${p.data.tag})`;
       rows.push(...rowsFor(saleId, name, br));
-      pending.push({ id: saleId, piece: p, data: saleData(br, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "piece", piece_id: p.id, desc: name, category: p.data.category }) });
+      pending.push({ id: saleId, piece: p, data: saleData(br, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "piece", piece_id: p.id, desc: name, category: p.data.category, branch_id: branch }) });
       continue;
     }
     const desc = String(line.desc ?? "").trim().slice(0, 120);
@@ -218,9 +243,13 @@ export async function makeBill(env: Env, b: { customer_id: string; lines: BillLi
       gst: s.gst,
     });
     rows.push(...rowsFor(saleId, desc, br));
-    pending.push({ id: saleId, data: saleData(br, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "custom", desc, category: line.category || "other" }) });
+    pending.push({ id: saleId, data: saleData(br, { invoice_id: "", date: today, customer, customer_name: customer.data.name, source: "custom", desc, category: line.category || "other", branch_id: branch }) });
   }
-  const invoice = await createRec<Inv>(env.DB, "invoice", { ...party(customer), date: today, due_date: today, items: rows, notes: String(b.notes ?? "").slice(0, 2000), status: "draft" }, { user: by, today });
+  let invoice = await createRec<Inv>(env.DB, "invoice", { ...party(customer), date: today, due_date: today, items: rows, notes: String(b.notes ?? "").slice(0, 2000), status: "draft" }, { user: by, today });
+  if (branch) {
+    await storeOnInvoice(env, invoice.id, branch);
+    invoice = await mustGet<Inv>(env.DB, invoice.id, "invoice");
+  }
   const sales: Rec<Sale>[] = [];
   for (const x of pending) {
     sales.push(await createRec<Sale>(env.DB, "sale", { ...x.data, invoice_id: invoice.id }, { user: by, id: x.id, quiet: true }));
@@ -241,7 +270,10 @@ export async function orderInvoice(env: Env, order: Rec<Order>, by: string | nul
   const today = todayOf(env);
   const name = `${order.data.title} (${order.data.number})`;
   const inv = await createRec<Inv>(env.DB, "invoice", { ...party(customer), link_id: order.id, date: order.data.due || today, due_date: order.data.due || today, items: rowsFor(saleId, name, q.breakdown), notes: `Custom order ${order.data.number}. Advances are receipts; this bill is issued with the final weight when the order is delivered.`, status: "draft" }, { user: by, today });
-  await createRec(env.DB, "sale", saleData(q.breakdown, { invoice_id: inv.id, date: order.data.due || today, customer, customer_name: customer.data.name, source: "order", order_id: order.id, desc: name, category: order.data.category || "other" }), { user: by, id: saleId, quiet: true });
+  // The store that took the order (stores module), on its bill and its line.
+  const branch = (await branchesOn(env)) ? ((order.data as Order & { branch_id?: string }).branch_id || (await billStore(env, ""))) : "";
+  await storeOnInvoice(env, inv.id, branch);
+  await createRec(env.DB, "sale", saleData(q.breakdown, { invoice_id: inv.id, date: order.data.due || today, customer, customer_name: customer.data.name, source: "order", order_id: order.id, desc: name, category: order.data.category || "other", branch_id: branch }), { user: by, id: saleId, quiet: true });
   await updateRec(env.DB, "order", order.id, { invoice_id: inv.id }, { user: by, quiet: true });
   return inv;
 }
