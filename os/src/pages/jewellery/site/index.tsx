@@ -22,14 +22,15 @@ import { JEWELLERY_ACTIONS, JEWELLERY_CARDS } from "./cards.tsx";
 import { jewelleryMe } from "./me.tsx";
 import { JEWELLERY_SCREENS } from "./screens.tsx";
 import { CatalogueWidget, DesignWidget, OldGoldWidget, PhonePieces, PriceItWidget, QuickActions, RatesWidget, YourOrderWidget } from "./widgets.tsx";
+import { SHOP_NAV, SHOP_PHONE_WIDGETS, SHOP_SCREENS, SHOP_WIDGETS } from "./shop/index.tsx";
 import "./site.css";
 
 const ask = AskWidget({ title: "What are you looking for?", desc: (x) => (x.phone ? "In your own words, English or Hindi. The answer opens in the chat." : "In your own words, English or Hindi. Answers appear on the right."), placeholder: "Type it the way you'd say it" });
 
 const home: Screen = {
   ...homeScreen,
-  widgets: [ask, RatesWidget(), PriceItWidget(), DesignWidget(), OldGoldWidget(), CatalogueWidget(), YourOrderWidget()],
-  phoneWidgets: [AskWidget({ title: "What are you looking for?", placeholder: "A pendant, a chain, a ring" }), RatesWidget({ max: 4 }), QuickActions, PhonePieces, YourOrderWidget()],
+  widgets: [ask, RatesWidget(), PriceItWidget(), ...SHOP_WIDGETS, DesignWidget(), OldGoldWidget(), CatalogueWidget(), YourOrderWidget()],
+  phoneWidgets: [AskWidget({ title: "What are you looking for?", placeholder: "A pendant, a chain, a ring" }), RatesWidget({ max: 4 }), QuickActions, ...SHOP_PHONE_WIDGETS, PhonePieces, YourOrderWidget()],
 };
 
 const nav: NavItem[] = [
@@ -37,6 +38,7 @@ const nav: NavItem[] = [
   { id: "ask", label: "Ask", icon: "chat", ask: true },
   { id: "rates", label: "Today's rates", icon: "bars", to: "rates" },
   { id: "catalogue", label: "Catalogue", icon: "image", to: "catalogue" },
+  ...SHOP_NAV,
   { id: "design", label: "Design with us", icon: "edit", to: "design" },
   { id: "old", label: "Old gold", icon: "repeat", to: "old-gold" },
   { id: "me", label: "Your order", icon: "gem", to: "your-page" },
@@ -46,7 +48,7 @@ export const jewellerySite: SiteProduct = {
   id: "jewellery",
   nav,
   tabs: ["home", "ask", "catalogue", "me"],
-  screens: [home, ...JEWELLERY_SCREENS, ...GENERIC_SCREENS.filter((s) => s.path !== "")],
+  screens: [home, ...JEWELLERY_SCREENS, ...SHOP_SCREENS, ...GENERIC_SCREENS.filter((s) => s.path !== "")],
   hours: (s) => (s.jewellery ? sessionHours(s.jewellery.hours.days, s.jewellery.hours, s.jewellery.hours.text, s.today) : null),
   art: ["solitaire", "jhumka", "pear", "cluster", "bar"],
   callback: "callback",

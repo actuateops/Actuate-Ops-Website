@@ -39,6 +39,10 @@ export interface Env {
   WA_VERIFY_TOKEN?: string;
   WA_PHONE_ID?: string;
   WA_GRAPH_VERSION?: string;
+  /** Online payments through Razorpay (secrets). Without them, the shop takes payments on a built-in test page that's clearly labelled as one. */
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
   /** "1" on localhost only: sign-in codes are shown on screen instead of emailed. */
   DEV_SHOW_CODES?: string;
 }

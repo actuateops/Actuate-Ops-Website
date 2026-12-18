@@ -2,10 +2,10 @@
 // page whose module the role can't open (or the studio has switched off)
 // says so, instead of a list the server would refuse.
 
-import { lazy, type ReactNode } from "react";
-import { page, type ProductRoute } from "../../app/page.tsx";
-import { useBoot, useCan, useIsAdmin, useProduct } from "../../app/boot.tsx";
-import { ButtonLink, Empty, PageHead } from "../../components/ui.tsx";
+import { lazy } from "react";
+import type { ProductRoute } from "../../app/page.tsx";
+import { guarded } from "./guard.tsx";
+import { ERP_UI } from "./erp/index.ts";
 
 const Today = lazy(() => import("./Today.tsx").then((m) => ({ default: m.Today })));
 const Rates = lazy(() => import("./Rates.tsx").then((m) => ({ default: m.Rates })));
@@ -26,33 +26,6 @@ const CustomerPage = lazy(() => import("./Customers.tsx").then((m) => ({ default
 const NewBill = lazy(() => import("./Bills.tsx").then((m) => ({ default: m.NewBill })));
 const BillPage = lazy(() => import("./Bills.tsx").then((m) => ({ default: m.BillPage })));
 const Reports = lazy(() => import("./Reports.tsx").then((m) => ({ default: m.Reports })));
-
-/** Shows the page to a role that may open any of `modules`; else says why it can't. */
-function Guard({ modules, children }: { modules: string[]; children: ReactNode }) {
-  const boot = useBoot();
-  const p = useProduct();
-  const can = useCan();
-  const admin = useIsAdmin();
-  if (modules.some((m) => can(m))) return <>{children}</>;
-  const mod = p.modules.find((m) => m.id === modules[0]);
-  const off = !!boot.modules && !!mod && !mod.core && !boot.modules.includes(mod.id);
-  return (
-    <>
-      <PageHead title={mod?.label ?? "Not available"} />
-      {off ? (
-        <Empty icon="settings" title={`${mod?.label ?? "This part"} is switched off`} action={admin ? <ButtonLink to="/settings/modules">Open Settings</ButtonLink> : undefined}>
-          <p>{admin ? "Switch it on in Settings, Modules, to use it." : "The owner can switch it on in Settings."}</p>
-        </Empty>
-      ) : (
-        <Empty icon="shield" title="Your role can't open this">
-          <p>{mod?.about ? `${mod.about} ` : ""}Ask the owner if you need it.</p>
-        </Empty>
-      )}
-    </>
-  );
-}
-
-const guarded = (modules: string | string[], node: ReactNode) => page(<Guard modules={typeof modules === "string" ? [modules] : modules}>{node}</Guard>);
 
 export const jewelleryRoutes: ProductRoute[] = [
   { path: "", element: guarded("dashboard", <Today />) },
@@ -76,4 +49,5 @@ export const jewelleryRoutes: ProductRoute[] = [
   { path: "bills/new", element: guarded("billing", <NewBill />) },
   { path: "bills/:id", element: guarded("billing", <BillPage />) },
   { path: "reports", element: guarded("reports", <Reports />) },
+  ...ERP_UI.flatMap((m) => m.routes ?? []),
 ];
