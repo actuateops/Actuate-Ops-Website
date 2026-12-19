@@ -1,7 +1,8 @@
 ---
 // Chapter: Products. What a white-label product is, how it fits our method
-// (we still start by sitting with the work), then the products themselves,
-// starting with Jewellery OS. Every word is in data/products.ts.
+// (we still start by sitting with the work), then the six products, each
+// with a card that opens its page. Every word is in data/products.ts and
+// data/products/<slug>.ts.
 import "../../styles/products.css";
 import Base from "../../layouts/Base.astro";
 import SectionHead from "../../components/SectionHead.astro";
@@ -10,15 +11,14 @@ import Room from "../../components/shell/Room.astro";
 import NextChapter from "../../components/shell/NextChapter.astro";
 import Shot from "../../components/products/Shot.astro";
 import { chapter, roomProps } from "../../data/chapters.ts";
-import { JEWELLERY, PRODUCTS_PAGE as P, SHOTS } from "../../data/products.ts";
+import { PRODUCTS, PRODUCTS_PAGE as P } from "../../data/products.ts";
 const c = chapter("products");
 const sections = [
   { id: "white-label", label: P.sections.whiteLabel },
   { id: "method", label: P.sections.method },
-  { id: "jewellery", label: P.sections.jewellery },
+  { id: "products", label: P.sections.products },
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
-const jewelleryHref = `${c.path}/${JEWELLERY.slug}`;
 ---
 <Base current="products" title={c.label} description={P.description}>
   <PageHead chapterKey="products" sections={sections} />
@@ -52,26 +52,27 @@ const jewelleryHref = `${c.path}/${JEWELLERY.slug}`;
     </section>
   </Room>
   <Room {...roomProps(sections, 2)}>
-    <section class="section" id="jewellery" aria-labelledby="jewellery-title">
-      <div class="section-head" data-reveal>
-        <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span>{P.jewellery.eyebrow}</p>
-      </div>
-      <article class="pr-card" data-reveal>
-        <div class="pr-card-copy">
-          <h2 id="jewellery-title" class="section-title">{P.jewellery.name}</h2>
-          <p class="section-body">{P.jewellery.body}</p>
-          <h3 class="pr-label">{P.jewellery.coversLabel}</h3>
-          <ul class="pr-covers">
-            {P.jewellery.covers.map((item) => <li>{item}</li>)}
-          </ul>
-          <p class="pr-note">{P.jewellery.note}</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href={jewelleryHref}>{P.jewellery.cta} <span class="arrow" aria-hidden="true">→</span></a>
-          </div>
-        </div>
-        <Shot shot={SHOTS.website} class="pr-card-shot" />
-      </article>
-      <p class="pr-other">{P.jewellery.other.text}{" "}<a href="/talk">{P.jewellery.other.link}</a></p>
+    <section class="section" id="products" aria-labelledby="products-title">
+      <SectionHead id="products" eyebrow={P.products.eyebrow} title={P.products.title} body={P.products.body} />
+      <ul class="pr-grid">
+        {PRODUCTS.map((p, i) => (
+          <li class="pr-tile" data-reveal style={`--i:${i % 2}`}>
+            <Shot shot={p.card.shot} class="pr-tile-shot" />
+            <div class="pr-tile-copy">
+              <p class="pr-tile-for">{p.card.for}</p>
+              <h3>{p.name}</h3>
+              <p>{p.card.body}</p>
+              <ul class="pr-covers">
+                {p.card.covers.map((item) => <li>{item}</li>)}
+              </ul>
+              <a class="btn btn-primary pr-tile-go" href={`${c.path}/${p.slug}`}>
+                {P.products.cta(p.name)} <span class="arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="pr-other">{P.products.other.text}{" "}<a href="/talk">{P.products.other.link}</a></p>
     </section>
   </Room>
   <NextChapter after="products" />

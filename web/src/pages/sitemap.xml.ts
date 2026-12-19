@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { INDUSTRIES } from "../data/industries.ts";
 import { CHAPTERS } from "../data/chapters.ts";
-import { JEWELLERY } from "../data/products.ts";
+import { PRODUCTS } from "../data/products.ts";
 
 // Only pages meant for search: the home page, the chapters, the industry
 // pages, the product pages, privacy, and real case studies. Illustrative examples stay out (they're also marked
@@ -13,7 +13,7 @@ export const GET: APIRoute = async ({ site }) => {
     "/",
     ...CHAPTERS.map((c) => c.path),
     ...INDUSTRIES.map((i) => `/for/${i.slug}`),
-    `/products/${JEWELLERY.slug}`,
+    ...PRODUCTS.map((p) => `/products/${p.slug}`),
     "/privacy",
     "/work/ledger-locker",
     ...real.map((e) => `/work/${e.id}`),

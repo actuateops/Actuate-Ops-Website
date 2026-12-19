@@ -7,7 +7,7 @@ import SectionHead from "../SectionHead.astro";
 import { ABOUT, WAYS } from "../../data/home.ts";
 import { INDUSTRIES } from "../../data/industries.ts";
 import { MENU, chapterNumber } from "../../data/chapters.ts";
-import { PRODUCTS_PAGE, SHOTS, SHOT_TAG } from "../../data/products.ts";
+import { PRODUCTS } from "../../data/products.ts";
 
 const examples = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order).slice(0, 2);
 const stages = [
@@ -46,10 +46,7 @@ const go: Record<string, string> = {
               </ol>
             )}
             {c.key === "products" && (
-              <div class="ch-product">
-                <img src={SHOTS.website.src} alt="" width={SHOTS.website.width} height={SHOTS.website.height} loading="lazy" decoding="async" />
-                <p><b>{PRODUCTS_PAGE.jewellery.name}</b><i class="sample-tag">{SHOT_TAG}</i></p>
-              </div>
+              <ul class="ch-chips">{PRODUCTS.map((p) => <li>{p.name}</li>)}</ul>
             )}
             {c.key === "work" && (
               <ul class="ch-examples">
