@@ -2,7 +2,7 @@
 // page), and cancelling one of their own visits from their page.
 
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PrescriptionsCard, VisitItem } from "../../../shared/site.ts";
 import { meKey, problem } from "../api.ts";
 import { useAssistant } from "../assistant/context.tsx";
@@ -10,8 +10,9 @@ import { Fine, FormProblem } from "../cards/forms.tsx";
 import { Paras } from "../cards/view.tsx";
 import { useMeData } from "../data.tsx";
 import { Icon } from "../icons.tsx";
-import { Btn, Field, Tag } from "../kit.tsx";
-import { cancelVisit } from "./api.ts";
+import { Btn, Chip, Field, Tag } from "../kit.tsx";
+import { addDays, formatDate } from "../../../shared/dates.ts";
+import { cancelVisit, moveTimes, moveVisit } from "./api.ts";
 
 /** The week's hours as rows, today marked. */
 export function WeekHours({ days, today }: { days: { day: string; name: string; label: string; closed: boolean }[]; today: string }) {
@@ -66,7 +67,7 @@ export function CancelVisit({ visit }: { visit: VisitItem }) {
         }
       }}
     >
-      <p className="answer-card__title">Cancel {visit.label.replace(/^\w/, (c) => c.toLowerCase())}?</p>
+      <p className="answer-card__title">Cancel {visit.label.replace(/^(Today|Tomorrow)\b/, (w) => w.toLowerCase())}?</p>
       <p className="answer-card__sub">{[visit.treatment, visit.dentist].filter(Boolean).join(" with ")}. The time goes back to others, and the clinic is told.</p>
       <Field label="Why, if you'd like to say (optional)">{(id) => <input className="input" id={id} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
       <FormProblem error={error ? { field: null, text: error } : null} />
@@ -78,6 +79,94 @@ export function CancelVisit({ visit }: { visit: VisitItem }) {
   );
 }
 
+/** Move one of your own visits: pick a day, then a free time with the same dentist; the clinic is told. */
+export function MoveVisit({ visit }: { visit: VisitItem }) {
+  const me = useMeData();
+  const qc = useQueryClient();
+  const first = visit.start.slice(0, 10);
+  const today = me?.site.today ?? first;
+  const [day, setDay] = useState(first < today ? today : first);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ["me-move", me?.token, visit.id, day], queryFn: () => moveTimes(me!.token, visit.id, day), enabled: !!me && !done, retry: false });
+  if (!me) return null;
+  if (done)
+    return (
+      <div className="answer-card" role="status">
+        <p className="answer-card__title">
+          <Icon name="check" />
+          Moved
+        </p>
+        <Paras text={done} />
+      </div>
+    );
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
+  const label = (d: string) => (d === today ? "Today" : d === addDays(today, 1) ? "Tomorrow" : formatDate(d, { weekday: true, noYear: true }).replace(/ \w+$/, ""));
+  const slots = q.data?.slots ?? [];
+  const chosen = slots.find((s) => s.start === picked) ?? null;
+  return (
+    <form
+      className="answer-card"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!chosen) return setError("Choose a new time first.");
+        setSending(true);
+        setError(null);
+        try {
+          const r = await moveVisit(me.token, visit.id, chosen.start);
+          setDone(r.reply);
+          void qc.invalidateQueries({ queryKey: meKey(me.token) });
+        } catch (err) {
+          setError(problem(err));
+          setPicked(null);
+          void q.refetch();
+        } finally {
+          setSending(false);
+        }
+      }}
+    >
+      <p className="answer-card__title">Move {visit.label.replace(/^(Today|Tomorrow)\b/, (w) => w.toLowerCase())}</p>
+      <p className="answer-card__sub">{[visit.treatment, visit.dentist].filter(Boolean).join(" with ")}. Pick a day, then a free time. It stays with the same {visit.dentist ? "dentist" : "clinic"}, and the clinic is told.</p>
+      <div className="chips" role="group" aria-label="Day">
+        {days.map((d) => (
+          <Chip key={d} pressed={day === d} onClick={() => (setDay(d), setPicked(null), setError(null))}>
+            {label(d)}
+          </Chip>
+        ))}
+      </div>
+      <div aria-live="polite" aria-busy={q.isLoading || undefined}>
+        {q.isLoading ? (
+          <p className="answer-card__sub">Finding free times</p>
+        ) : q.error ? (
+          <p className="answer-card__sub">{problem(q.error)}</p>
+        ) : q.data?.closed ? (
+          <p className="answer-card__sub">The clinic is closed that day. Pick another.</p>
+        ) : slots.length === 0 ? (
+          <p className="answer-card__sub">Nothing free that day. Pick another.</p>
+        ) : (
+          <div className="choices" role="group" aria-label="Free times">
+            {slots.map((s) => (
+              <button key={s.start} type="button" className="choice" aria-pressed={picked === s.start} onClick={() => (setPicked(s.start), setError(null))}>
+                <span className="choice__time">{s.label}</span>
+                <span className="choice__who">{label(s.start.slice(0, 10))}</span>
+                <span className="choice__tick" aria-hidden="true">
+                  <Icon name="check" />
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <FormProblem error={error ? { field: null, text: error } : null} />
+      <Btn type="submit" variant="primary" block busy={sending} disabled={!chosen}>
+        {chosen ? `Move it to ${label(chosen.start.slice(0, 10)).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase())}, ${chosen.label}` : "Choose a new time"}
+      </Btn>
+      <Fine icon="wa">You'll get the new time on WhatsApp too.</Fine>
+    </form>
+  );
+}
 /** A visit as a row: when, what, with whom, where it stands; a Cancel button on their own page. */
 export function VisitRow({ visit }: { visit: VisitItem }) {
   const assistant = useAssistant();
@@ -90,7 +179,7 @@ export function VisitRow({ visit }: { visit: VisitItem }) {
       </div>
       <Tag tone={visit.status === "cancelled" ? "warn" : visit.status === "completed" ? "ok" : "accent"}>{visit.status_label}</Tag>
       {me && visit.can_cancel && (
-        <button type="button" className="btn btn--secondary btn--sm" onClick={() => assistant.say({ you: `Cancel ${visit.label.replace(/^\w/, (c) => c.toLowerCase())}`, body: <CancelVisit visit={visit} /> })}>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={() => assistant.say({ you: `Cancel ${visit.label.replace(/^(Today|Tomorrow)\b/, (w) => w.toLowerCase())}`, body: <CancelVisit visit={visit} /> })}>
           Cancel
         </button>
       )}

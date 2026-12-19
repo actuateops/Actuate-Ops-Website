@@ -294,6 +294,7 @@ describe("OB/GYN OS website", () => {
       expect((await b.call("POST", url, { reason: "Travelling" }, ip())).status).toBe(401);
       // The clinic core's shared route, which has no date-of-birth check, is closed on OB/GYN installs.
       expect((await b.call("POST", `/api/public/me/${token}/appointments/${visit.id}/cancel`, { reason: "Travelling" }, ip())).status).toBe(403);
+      expect((await b.call("POST", `/api/public/me/${token}/appointments/${visit.id}/move`, { start: visit.start }, ip())).status).toBe(403);
       const r = await b.call<{ ok: boolean; reply: string; appointment: { status: string } }>("POST", url, { key, reason: "Travelling that week" }, ip());
       expect(r.status, r.text).toBe(200);
       plain(r.json);

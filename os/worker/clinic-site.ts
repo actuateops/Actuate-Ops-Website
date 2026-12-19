@@ -5,7 +5,7 @@
 // Words come from the product (worker/clinic.ts clinicWords).
 
 import { Hono } from "hono";
-import { normalisePhone } from "../shared/schema.ts";
+import { normalisePhone, type Rec } from "../shared/schema.ts";
 import type { BookedCard, VisitItem } from "../shared/site.ts";
 import { addDays, dayName, formatDate, formatTime, weekdayKey } from "../shared/dates.ts";
 import { phone as phoneText } from "../shared/format.ts";
@@ -19,7 +19,7 @@ import { conversationFor, queueItem, say, sendNow } from "./messaging.ts";
 import { face } from "./public.ts";
 import { contactOf, liveSite, lowerFirst, siteOf } from "./site.ts";
 import { personFromToken, type Person } from "./customer.ts";
-import { book, bookable, clinicParts, clinicSettings, clinicWords, patientByPhone, resources, serviceAsk, setApptStatus, slotsFor, visitItem, type Appt, type Patient } from "./clinic.ts";
+import { book, bookable, clinicParts, clinicSettings, clinicWords, moveAppointment, patientByPhone, resources, serviceAsk, setApptStatus, slotsFor, visitItem, type Appt, type Patient } from "./clinic.ts";
 import { serverOf, type ServerCore } from "./products.ts";
 
 // ---------- Prescriptions and the booking page (/api/public/) ----------
@@ -160,6 +160,73 @@ clinicMe.post("/:token/appointments/:id/cancel", async (c) => {
   const visit = await cancelOwn(c.env, person, c.req.param("id"), clean(b.reason, 300));
   const when = /^(Today|Tomorrow)/.test(visit.label) ? lowerFirst(visit.label) : `on ${visit.label}`;
   return c.json({ ok: true, reply: `Your visit ${when} is cancelled, and the clinic has been told. Book another time whenever you're ready.`, appointment: visit });
+});
+
+// ---------- A patient moves a visit on their own page (/api/public/me/) ----------
+/** How far ahead a patient may move a visit themselves, like booking. */
+const MOVE_DAYS = 30;
+/** One of the person's own visits that they may still move (booked or confirmed, not started). */
+async function ownMovable(env: Env, person: Person, appointmentId: string): Promise<Rec<Appt>> {
+  const a = await getRec<Appt>(env.DB, appointmentId, "appointment");
+  // Someone else's appointment looks the same as one that doesn't exist.
+  if (!a || a.data.patient_id !== person.id) throw new HttpError(404, "That appointment isn't on your page.");
+  if (a.data.start <= nowOf(env).at || !["booked", "confirmed"].includes(a.data.status)) throw new HttpError(409, "This visit can't be moved here any more. Call the clinic instead.");
+  return a;
+}
+const minutesOf = (a: Rec<Appt>) => Math.max(10, Math.round((Date.parse(`${a.data.end}:00Z`) - Date.parse(`${a.data.start}:00Z`)) / 60_000) || 30);
+/** Free times on one day for this visit: the same length, with the same dentist, never in the past or beyond 30 days. */
+async function timesFor(env: Env, a: Rec<Appt>, day: string) {
+  const today = todayOf(env);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < today || day > addDays(today, MOVE_DAYS)) throw bad(`Choose a day in the next ${MOVE_DAYS} days.`, "day");
+  const [clinic, slots] = await Promise.all([clinicSettings(env), slotsFor(env, { day, duration: minutesOf(a), provider_id: a.data.provider_id, exclude: a.id, limit: 60 })]);
+  return { closed: !(clinic.hours[weekdayKey(day)] ?? []).length, slots: slots.filter((s) => s.start !== a.data.start) };
+}
+function refuseLocked(env: Env) {
+  // A product whose page needs a second check moves visits through its own routes, after that check.
+  if (serverOf(env).web.pageLocked) throw new HttpError(403, "Open your page first, then change the visit from there.");
+}
+clinicMe.get("/:token/appointments/:id/times", async (c) => {
+  await liveSite(c.env);
+  refuseLocked(c.env);
+  const { person } = await personFromToken(c.env, c.req.param("token"));
+  await rateLimit(c.env, `me|${person.id}`, "me-times", 120);
+  const a = await ownMovable(c.env, person, c.req.param("id"));
+  const day = c.req.query("day") || todayOf(c.env);
+  const { closed, slots } = await timesFor(c.env, a, day);
+  return c.json({ day, closed, dayName: dayName(day), last_day: addDays(todayOf(c.env), MOVE_DAYS), slots: slots.map((s) => ({ start: s.start, label: formatTime(s.start) })) });
+});
+clinicMe.post("/:token/appointments/:id/move", async (c) => {
+  await liveSite(c.env);
+  refuseLocked(c.env);
+  const { person } = await personFromToken(c.env, c.req.param("token"));
+  await rateLimit(c.env, `me|${person.id}`, "me-move", 10);
+  const a = await ownMovable(c.env, person, c.req.param("id"));
+  const b = await body<{ start?: unknown }>(c.req.raw, 1000);
+  const start = typeof b.start === "string" ? b.start : "";
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) throw bad("Choose a new time.", "start");
+  const free = (await timesFor(c.env, a, start.slice(0, 10))).slots.find((s) => s.start === start);
+  if (!free) throw new HttpError(409, "That time was just taken. Choose another.", "start");
+  const was = `${formatDate(a.data.start.slice(0, 10), { weekday: true, noYear: true })} at ${formatTime(a.data.start)}`;
+  const moved = await moveAppointment(c.env, a.id, { start: free.start, end: free.end, provider_id: free.provider_id, chair_id: free.chair_id }, null);
+  const res = await resources(c.env);
+  const dentist = res.providers.find((p) => p.id === moved.data.provider_id)?.data.name ?? "";
+  const vars = { name: person.first, day: formatDate(free.start.slice(0, 10), { weekday: true, noYear: true }), time: formatTime(free.start) };
+  await queueItem(c.env.DB, {
+    kind: "info",
+    title: `${a.data.patient_name} moved their visit to ${vars.day} at ${vars.time}`,
+    detail: `Was ${was}. ${dentist ? `With ${dentist}, ` : ""}${a.data.treatment_name.toLowerCase()}. Changed on their own page; the old time is free again.`,
+    entity: "appointment",
+    entity_id: a.id,
+  });
+  if (person.phone) {
+    const [brand, business] = await Promise.all([brandOf(c.env), businessOf(c.env)]);
+    const w = clinicWords(c.env);
+    const all = { ...vars, [w.provider]: dentist, clinic: brand.name, address: business.address, phone: phoneText(business.phone) };
+    const conv = await conversationFor(c.env.DB, person.phone, a.data.patient_name, { entity: "patient", id: person.id });
+    await sendNow(c.env, conv, await say(c.env, product(c.env).id, "booked", "en", all), { meta: { appointment_id: a.id, via: "website", moved: true }, template: { key: "booked", lang: "en", vars: all } });
+  }
+  const visit = visitItem(c.env, moved, dentist, nowOf(c.env));
+  return c.json({ ok: true, reply: `Done. Your visit is now ${/^(Today|Tomorrow)/.test(visit.label) ? lowerFirst(visit.label) : `on ${visit.label}`}${dentist ? ` with ${dentist}` : ""}, and the clinic has been told. The details are on their way on WhatsApp.`, appointment: visit });
 });
 
 // ---------- The core, as products with the "clinic" capability get it ----------

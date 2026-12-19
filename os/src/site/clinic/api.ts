@@ -54,3 +54,15 @@ export const bookSlot = (b: BookRequest) => post<BookResponse>("/public/booking"
 /** POST /api/public/me/<token>/appointments/<id>/cancel: a patient cancels their own future visit; the front desk is told. */
 export const cancelVisit = (token: string, id: string, reason: string) =>
   post<{ ok: true; reply: string; appointment: VisitItem }>(`/public/me/${encodeURIComponent(token)}/appointments/${encodeURIComponent(id)}/cancel`, { reason });
+/** GET /api/public/me/<token>/appointments/<id>/times: free times on one day to move a visit to (same length, same dentist). */
+export interface MoveTimes {
+  day: string;
+  closed: boolean;
+  dayName: string;
+  last_day: string;
+  slots: { start: string; label: string }[];
+}
+export const moveTimes = (token: string, id: string, day: string) => api<MoveTimes>(`/public/me/${encodeURIComponent(token)}/appointments/${encodeURIComponent(id)}/times${qs({ day })}`);
+/** POST /api/public/me/<token>/appointments/<id>/move: a patient moves their own visit; the front desk is told. 409 when the time was just taken. */
+export const moveVisit = (token: string, id: string, start: string) =>
+  post<{ ok: true; reply: string; appointment: VisitItem }>(`/public/me/${encodeURIComponent(token)}/appointments/${encodeURIComponent(id)}/move`, { start });

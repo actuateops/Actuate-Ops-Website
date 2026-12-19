@@ -16,7 +16,7 @@ import { CancelVisit, PrescriptionRows, VisitRow, WeekHours } from "./visits.tsx
 
 export { Booked, BookingForm, SlotsView, type PickedSlot } from "./booking.tsx";
 export { bookSlot, cancelVisit, slotsOn, useBookingInfo, type BookingInfo, type BookRequest, type BookResponse, type DaySlots } from "./api.ts";
-export { CancelVisit, PrescriptionRows, VisitRow, WeekHours } from "./visits.tsx";
+export { CancelVisit, MoveVisit, PrescriptionRows, VisitRow, WeekHours } from "./visits.tsx";
 export { boardDay, boardTime, MePrescriptionsWidget, MeVisitsWidget, NextFreeWidget, type NextFreeOptions } from "./widgets.tsx";
 
 /** The clinic core's hours (HoursDay[] with sessions) as the shell's HoursView. */

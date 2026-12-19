@@ -118,7 +118,7 @@ export const DENTAL: Product = {
           { name: "The AI-first website", body: "Your own website with an assistant beside every screen, answering from your diary, prices and notes, in English or Hindi." },
           { name: "Prices and estimates", body: "Patients tap a tooth or name a treatment and see an estimate from your price list. It always says the dentist confirms the cost after looking." },
           { name: "Booking page", body: "Real free times from the diary for the treatments you choose. Each booking is confirmed on WhatsApp." },
-          { name: "The patient's own page", body: "Opened from a link on WhatsApp: their next visit, treatment plan, bills, prescriptions and aftercare advice. They can cancel a visit there too." },
+          { name: "The patient's own page", body: "Opened from a link on WhatsApp: their next visit, treatment plan, bills, prescriptions and aftercare advice. They can move a visit to another free time with the same dentist, or cancel it." },
         ],
       },
       {
@@ -164,7 +164,7 @@ export const DENTAL: Product = {
       "Questions about money, and anything unclear, wait in one queue: Needs a person.",
       "A photo sent from the website waits for a dentist to look at. It isn't a diagnosis.",
       "The dentist sets each treatment plan. An online estimate is only a guide until the dentist has looked.",
-      "When a patient cancels on their page, the front desk is told and decides who gets the free time.",
+      "When a patient moves or cancels a visit on their page, the front desk is told and decides who gets the free time.",
     ],
   },
   rules: {

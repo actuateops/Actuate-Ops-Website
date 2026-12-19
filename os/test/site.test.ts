@@ -391,6 +391,42 @@ describe("Dental OS website", () => {
       expect(card(await ask1("Can you fix my car?"), "handoff")).toBeTruthy();
     });
 
+    it("lets them move their own future visit to a free time with the same dentist, and tells the front desk", async () => {
+      const now = (await b.call<MePage & MeDental>("GET", `/api/public/me/${token}`, undefined, ip())).json;
+      const visit = now.upcoming.find((v) => v.can_cancel)!;
+      expect(visit, "a visit they can move").toBeTruthy();
+      const base = `/api/public/me/${token}/appointments/${visit.id}`;
+      // A day with free times in the next week.
+      let day = "";
+      let slots: { start: string; label: string }[] = [];
+      for (let i = 1; i <= 7 && !slots.length; i++) {
+        day = addDays(boot.today, i);
+        const t = await b.call<{ closed: boolean; slots: { start: string; label: string }[] }>("GET", `${base}/times?day=${day}`, undefined, ip());
+        expect(t.status, t.text).toBe(200);
+        slots = t.json.slots;
+      }
+      expect(slots.length, "free times to move to").toBeGreaterThan(0);
+      expect(slots.some((s) => s.start === visit.start)).toBe(false);
+      // Only in the next 30 days, and only a time that's free.
+      expect((await b.call("GET", `${base}/times?day=${addDays(boot.today, 40)}`, undefined, ip())).status).toBe(400);
+      expect((await b.call("POST", `${base}/move`, { start: `${day}T03:00` }, ip())).status).toBe(409);
+      const r = await b.call<{ ok: boolean; reply: string; appointment: { start: string; dentist: string; status: string } }>("POST", `${base}/move`, { start: slots[0]!.start }, ip());
+      expect(r.status, r.text).toBe(200);
+      expect(r.json.appointment.start).toBe(slots[0]!.start);
+      expect(r.json.appointment.dentist).toBe(visit.dentist);
+      expect(r.json.reply).toMatch(/^Done\. Your visit is now .*the clinic has been told/);
+      await b.as("frontdesk");
+      expect((await b.get<Rec<{ start: string }>>(`/api/r/appointment/${visit.id}`)).json.data.start).toBe(slots[0]!.start);
+      const q = await b.get<{ items: QueueItem[] }>("/api/queue");
+      expect(q.json.items.find((i) => i.entity_id === visit.id && /moved their visit/.test(i.title))?.detail).toMatch(/^Was /);
+      // Someone else's visit can't be moved from this page.
+      const other = await b.get<{ items: Rec<{ patient_id: string; start: string }>[] }>(`/api/r/appointment?status=booked&limit=50`);
+      const mine = token.split("_x")[0]!;
+      const theirs = other.json.items.find((x) => x.data.patient_id !== mine && x.data.start > boot.now)!;
+      b.signOut();
+      expect((await b.call("GET", `/api/public/me/${token}/appointments/${theirs.id}/times?day=${day}`, undefined, ip())).status).toBe(404);
+      expect((await b.call("POST", `/api/public/me/${token}/appointments/${theirs.id}/move`, { start: slots[0]!.start }, ip())).status).toBe(404);
+    });
     it("lets them cancel their own future appointment, and tells the front desk", async () => {
       const visit = page.upcoming.find((v) => v.treatment === "Zirconia crown")!;
       const r = await b.call<{ ok: boolean; reply: string; appointment: { status: string } }>("POST", `/api/public/me/${token}/appointments/${visit.id}/cancel`, { reason: "Travelling that week" }, ip());

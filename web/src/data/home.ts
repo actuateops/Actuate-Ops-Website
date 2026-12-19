@@ -376,7 +376,7 @@ export const FAQ = {
     },
     {
       q: "Do we have to change our software?",
-      a: "No. We build on what you already use, whether that's Tally, Zoho, Google Sheets, WhatsApp Business or your CRM, and make those tools work together.",
+      a: "Not unless you want to. Usually we build on what you already use, whether that's Tally, Zoho, Google Sheets, WhatsApp Business or your CRM, and make those tools work together. For some lines of work, such as jewellery, clinics, CA firms, events and dance studios, we also offer a complete system under your own name. That's your choice, never a condition.",
     },
     {
       q: "Which AI do you use?",

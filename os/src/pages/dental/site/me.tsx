@@ -12,7 +12,7 @@ import type { MePage } from "../../../../shared/site.ts";
 import { useAssistant } from "../../../site/assistant/context.tsx";
 import { BillRow, billsInOrder } from "../../../site/cards/shared.tsx";
 import { icsHref } from "../../../site/clinic/booking.tsx";
-import { CancelVisit, MePrescriptionsWidget, VisitRow } from "../../../site/clinic/index.tsx";
+import { CancelVisit, MePrescriptionsWidget, MoveVisit, VisitRow } from "../../../site/clinic/index.tsx";
 import { Icon } from "../../../site/icons.tsx";
 import { Btn, PhotoSlot, Progress, Widget } from "../../../site/kit.tsx";
 import { MeGrid, MeLinkInfoWidget } from "../../../site/me/widgets.tsx";
@@ -20,7 +20,8 @@ import type { MeData, MeParts } from "../../../site/registry.ts";
 import { AftercareNotes, PlanSteps } from "./cards.tsx";
 
 const pageOf = (x: MeData) => x.page as MeDental & MePage;
-const lowerFirst = (s: string) => s.replace(/^\w/, (c) => c.toLowerCase());
+/** "Today at 11 am" reads "today at 11 am" mid-sentence; a weekday keeps its capital. */
+const lowerFirst = (s: string) => s.replace(/^(Today|Tomorrow)\b/, (w) => w.toLowerCase());
 
 function NextVisit(x: MeData) {
   const a = useAssistant();
@@ -52,9 +53,15 @@ function NextVisit(x: MeData) {
           <Btn variant="primary" size="sm" icon="calplus" href={icsHref({ title: `${next.treatment || "Visit"}, ${x.site.brand.name}`, start: next.start, end: next.end, location: x.site.contact.address }, x.site.tz)} download="visit.ics">
             Add to calendar
           </Btn>
-          <Btn size="sm" onClick={() => a.ask("Can I change the time of my visit?")}>
-            Change the time
-          </Btn>
+          {next.can_cancel ? (
+            <Btn size="sm" onClick={() => a.say({ you: `Change the time of ${lowerFirst(next.label)}`, body: <MoveVisit visit={next} /> })}>
+              Change the time
+            </Btn>
+          ) : (
+            <Btn size="sm" onClick={() => a.ask("Can I change the time of my visit?")}>
+              Change the time
+            </Btn>
+          )}
           {next.can_cancel && (
             <Btn variant="quiet" size="sm" onClick={() => a.say({ you: `Cancel ${lowerFirst(next.label)}`, body: <CancelVisit visit={next} /> })}>
               Cancel it
