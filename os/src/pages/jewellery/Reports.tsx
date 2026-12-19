@@ -16,6 +16,7 @@ import { BarList, LineChart } from "../../components/Charts.tsx";
 import { Card, Empty, ErrorNote, Loading, PageHead, Segmented, Stat, StatGrid, Table, type Column } from "../../components/ui.tsx";
 import { dayLabel, g3, type CraftsmanBalance, type Inv } from "./common.tsx";
 import { StoreFilter, useStorePick, useStores } from "./erp/branches/storeKit.tsx";
+import { StockSaysCard } from "./erp/writing/parts.tsx";
 import "./jewellery.css";
 
 interface Group {
@@ -188,6 +189,7 @@ export function Reports() {
           {seesCost && <span>At cost {money(r.stock.cost ?? 0)}</span>}
         </p>
       </Card>
+      <StockSaysCard />
       <Card title="Metal with the craftsmen" sub="What each one holds today: out on jobs, plus anything short beyond the wastage allowed." pad={false} className="jw-tablecard">
         <Table rows={r.craftsmen.map((c) => ({ ...c, id: c.craftsman_id }))} columns={craftCols} caption="Craftsmen's balances" empty={<p className="muted jw-pad">No craftsmen yet.</p>} />
       </Card>

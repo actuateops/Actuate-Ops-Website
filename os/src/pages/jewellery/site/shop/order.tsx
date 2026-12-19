@@ -86,6 +86,8 @@ export function OrderFacts({ o }: { o: ShopOrderStatus }) {
   if (o.tracking) rows.push(["Courier", o.tracking.courier], ["Tracking number", <CopyCode key="awb" code={o.tracking.awb} what="tracking number" />]);
   rows.push(["Payment", [o.payment.state_label, o.payment.method].filter(Boolean).join(", ")]);
   if (o.bill) rows.push(["Bill", o.bill.number]);
+  // Once it's delivered or collected: the order's own return and exchange windows, from the Worker.
+  if (o.window) rows.push([o.window.open_request ? "Return or exchange" : "Returns and exchanges", o.window.open_request ? "Asked for already: we'll reply on WhatsApp." : o.window.until ? o.window.text : "This order can't be returned or exchanged."]);
   return (
     <>
       <KV items={rows} />

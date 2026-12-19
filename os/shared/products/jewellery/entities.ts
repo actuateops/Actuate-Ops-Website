@@ -50,7 +50,7 @@ export const ENQUIRY_KINDS = opts(["design", "New design"], ["copy", "Copy of a 
 export const ENQUIRY_STATUSES = opts(["new", "New", "info"], ["talking", "Talking", "brand"], ["consultation", "Consultation booked", "warn"], ["ordered", "Ordered", "good"], ["closed", "Closed", "neutral"]);
 export const SALE_SOURCES = opts(["piece", "From stock"], ["order", "Custom order"], ["repair", "Repair"], ["custom", "Other jewellery"]);
 /** Payments here can also be old gold and savings plans (Billing shows these as ways of paying). */
-export const JEWELLERY_PAY_MODES: Option[] = [...PAY_MODES, { value: "old_gold", label: "Old gold" }, { value: "plan", label: "Savings plan" }];
+export const JEWELLERY_PAY_MODES: Option[] = [...PAY_MODES, { value: "old_gold", label: "Old gold" }, { value: "plan", label: "Savings plan" }, { value: "points", label: "Loyalty points" }];
 
 const mg = (key: string, label: string, o: Partial<FieldDef> = {}): FieldDef => ({ key, label: `${label} (mg)`, type: "number", min: 0, max: 10_000_000, hint: "In milligrams: 10.250 g is 10250.", ...o });
 

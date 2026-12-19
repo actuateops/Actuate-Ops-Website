@@ -23,6 +23,7 @@ import { issueInvoice, recordPayment, syncPaid, totalsOf, type Inv, type Pay } f
 import type { BillingRules } from "../../products.ts";
 import { currentRates, makingOf, perGram, pricePiece, quoteOrder, settingsOf, stoneLines, type Cust, type JewellerySettings, type OldGold, type Order, type Piece, type Plan, type Repair, type Sale } from "./core.ts";
 import { branchesOn, onTheWay, storesOf } from "./erp/branches/stores.ts";
+import { billPoints, pointsPaymentRule, syncBillPoints } from "./erp/marketing/points.ts";
 
 const HSN_JEWELLERY = "7113";
 const SAC_JOB_WORK = "998892";
@@ -176,6 +177,8 @@ export const jewelleryBilling: BillingRules = {
       }
     }
     if ((p.mode === "old_gold" || p.mode === "plan") && p.via !== "jewellery") throw bad(p.mode === "old_gold" ? "Use old gold from its exchange record, so its value is worked out and kept." : "Redeem the savings plan from the plan itself.", "mode");
+    // Loyalty points (campaigns and loyalty module): points only through Use points, and a payment that settles the bill earns its points.
+    await pointsPaymentRule(env, inv, p);
   },
 };
 
@@ -358,6 +361,8 @@ export async function deliverOrder(env: Env, orderId: string, b: { final_weight:
   const { invoice } = await refreshOrderInvoice(env, order, by);
   const issued = invoice.data.status === "draft" ? await issueInvoice(env, invoice.id, by) : invoice;
   await syncPaid(env, issued.id, by);
+  // Advances that cover the whole bill settle it here, so it earns its loyalty points now.
+  await syncBillPoints(env, issued.id, by);
   const today = todayOf(env);
   const dates = { ...(order.data.stage_dates ?? {}), ready: { ...(order.data.stage_dates?.ready ?? {}), done: order.data.stage_dates?.ready?.done ?? today }, delivered: { done: today, by: by ?? "" } };
   order = await updateRec<Order>(env.DB, "order", order.id, { stage: "delivered", status: "delivered", delivered_on: today, stage_dates: dates }, { user: by });
@@ -469,7 +474,9 @@ export async function billRepair(env: Env, repair: Rec<Repair>, by: string | nul
 export async function billView(env: Env, inv: Rec<Inv>) {
   const [sales, checks] = await Promise.all([listAll<Sale>(env.DB, "sale", { parent: inv.id }), checksFor(env, inv)]);
   const live = sales.filter((x) => inv.data.items.some((r) => r.id === x.id));
-  return { invoice: inv, totals: totalsOf(inv.data), lines: live.map((x) => ({ id: x.id, desc: x.data.desc, source: x.data.source, piece_id: x.data.piece_id, order_id: x.data.order_id, category: x.data.category, purity: x.data.purity, net: x.data.net, net_label: x.data.net ? grams(x.data.net) : "", rate: x.data.rate, rate_label: x.data.rate ? perGram(x.data.rate) : "", metal: x.data.metal, wastage: x.data.wastage, making: x.data.making, stones: x.data.stones, hallmark: x.data.hallmark, value: x.data.value, tax: x.data.tax, total: x.data.total })), checks };
+  // Loyalty points earned and usable (campaigns and loyalty module), only while points are on.
+  const points = await billPoints(env, inv);
+  return { ...(points ? { points } : {}), invoice: inv, totals: totalsOf(inv.data), lines: live.map((x) => ({ id: x.id, desc: x.data.desc, source: x.data.source, piece_id: x.data.piece_id, order_id: x.data.order_id, category: x.data.category, purity: x.data.purity, net: x.data.net, net_label: x.data.net ? grams(x.data.net) : "", rate: x.data.rate, rate_label: x.data.rate ? perGram(x.data.rate) : "", metal: x.data.metal, wastage: x.data.wastage, making: x.data.making, stones: x.data.stones, hallmark: x.data.hallmark, value: x.data.value, tax: x.data.tax, total: x.data.total })), checks };
 }
 
 /** Rates as recorded on an exchange: the day's, for the purities it uses. */

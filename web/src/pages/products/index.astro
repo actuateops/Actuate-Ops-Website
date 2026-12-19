@@ -1,0 +1,78 @@
+---
+// Chapter: Products. What a white-label product is, how it fits our method
+// (we still start by sitting with the work), then the products themselves,
+// starting with Jewellery OS. Every word is in data/products.ts.
+import "../../styles/products.css";
+import Base from "../../layouts/Base.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import PageHead from "../../components/shell/PageHead.astro";
+import Room from "../../components/shell/Room.astro";
+import NextChapter from "../../components/shell/NextChapter.astro";
+import Shot from "../../components/products/Shot.astro";
+import { chapter, roomProps } from "../../data/chapters.ts";
+import { JEWELLERY, PRODUCTS_PAGE as P, SHOTS } from "../../data/products.ts";
+const c = chapter("products");
+const sections = [
+  { id: "white-label", label: P.sections.whiteLabel },
+  { id: "method", label: P.sections.method },
+  { id: "jewellery", label: P.sections.jewellery },
+];
+const pad = (n: number) => String(n).padStart(2, "0");
+const jewelleryHref = `${c.path}/${JEWELLERY.slug}`;
+---
+<Base current="products" title={c.label} description={P.description}>
+  <PageHead chapterKey="products" sections={sections} />
+  <Room {...roomProps(sections, 0)}>
+    <section class="section" id="white-label" aria-labelledby="white-label-title">
+      <SectionHead id="white-label" eyebrow={P.whiteLabel.eyebrow} title={P.whiteLabel.title} body={P.whiteLabel.body} />
+      <ul class="principles pr-points">
+        {P.whiteLabel.points.map((p, i) => (
+          <li class="principle" data-reveal style={`--i:${i}`}>
+            <span class="principle-n" aria-hidden="true">{pad(i + 1)}</span>
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </Room>
+  <Room {...roomProps(sections, 1)}>
+    <section class="section" id="method" aria-labelledby="method-title">
+      <SectionHead id="method" eyebrow={P.method.eyebrow} title={P.method.title} body={P.method.body} />
+      <ol class="ind-start pr-method">
+        {P.method.points.map((p, i) => (
+          <li data-reveal style={`--i:${i}`}>
+            <span class="ind-start-when">{pad(i + 1)}</span>
+            <h3>{p.title}</h3>
+            <p>{p.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="ind-start-more"><a href={P.method.more.href}>{P.method.more.label}</a></p>
+    </section>
+  </Room>
+  <Room {...roomProps(sections, 2)}>
+    <section class="section" id="jewellery" aria-labelledby="jewellery-title">
+      <div class="section-head" data-reveal>
+        <p class="section-eyebrow"><span class="section-mark" aria-hidden="true"></span>{P.jewellery.eyebrow}</p>
+      </div>
+      <article class="pr-card" data-reveal>
+        <div class="pr-card-copy">
+          <h2 id="jewellery-title" class="section-title">{P.jewellery.name}</h2>
+          <p class="section-body">{P.jewellery.body}</p>
+          <h3 class="pr-label">{P.jewellery.coversLabel}</h3>
+          <ul class="pr-covers">
+            {P.jewellery.covers.map((item) => <li>{item}</li>)}
+          </ul>
+          <p class="pr-note">{P.jewellery.note}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={jewelleryHref}>{P.jewellery.cta} <span class="arrow" aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <Shot shot={SHOTS.website} class="pr-card-shot" />
+      </article>
+      <p class="pr-other">{P.jewellery.other.text}{" "}<a href="/talk">{P.jewellery.other.link}</a></p>
+    </section>
+  </Room>
+  <NextChapter after="products" />
+</Base>

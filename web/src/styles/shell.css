@@ -495,15 +495,14 @@
   padding: 0;
   list-style: none;
 }
+/* Five cards: two on the first row, three on the second. */
 .ch-card {
-  grid-column: span 6;
+  grid-column: span 4;
 }
-.ch-for,
-.ch-about {
+.ch-for {
   grid-column: span 7;
 }
-.ch-how,
-.ch-work {
+.ch-how {
   grid-column: span 5;
 }
 .ch-card > a {
@@ -713,6 +712,27 @@
   font: 600 0.7rem/1 var(--font-mono);
   letter-spacing: 0.08em;
   color: var(--accent-text);
+}
+
+.ch-product img {
+  width: 100%;
+  height: auto;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 12px;
+  box-shadow: 0 18px 36px -26px rgb(0 0 0 / 0.5);
+}
+.ch-product p {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 12px;
+  color: var(--ink);
+}
+.ch-product b {
+  font-weight: 600;
+}
+.ch-product i {
+  font-style: normal;
 }
 
 /* ==========================================================================
@@ -1050,12 +1070,13 @@ html:not(.is-home) main {
    ========================================================================== */
 
 @media (max-width: 1100px) {
+  /* The first card across the top, then two rows of two. */
   .ch-card,
-  .ch-for,
-  .ch-about,
-  .ch-how,
-  .ch-work {
+  .ch-how {
     grid-column: span 6;
+  }
+  .ch-for {
+    grid-column: 1 / -1;
   }
   .tsteps-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1070,9 +1091,7 @@ html:not(.is-home) main {
   }
   .ch-card,
   .ch-for,
-  .ch-about,
-  .ch-how,
-  .ch-work {
+  .ch-how {
     grid-column: auto;
   }
   .ch-card > a {

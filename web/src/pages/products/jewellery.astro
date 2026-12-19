@@ -1,0 +1,170 @@
+---
+// Jewellery OS: what it is, the back office by module, who sees what, where
+// AI helps and where a person decides, the rules it keeps, how we set it up,
+// what's simulated in the demo, then how to get in touch. Eight sections,
+// each in a room of its own, with the chapter's section bar. Every word is
+// in data/products.ts; the screenshots come from the demo (os/, Kanak
+// Jewellery Studio, a made-up business) and say so.
+import "../../styles/products.css";
+import Base from "../../layouts/Base.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import WhatsAppLink from "../../components/WhatsAppLink.astro";
+import PageHead from "../../components/shell/PageHead.astro";
+import Room from "../../components/shell/Room.astro";
+import NextChapter from "../../components/shell/NextChapter.astro";
+import Shot from "../../components/products/Shot.astro";
+import { chapter, roomProps } from "../../data/chapters.ts";
+import { JEWELLERY as J, SHOTS } from "../../data/products.ts";
+import { WHATSAPP } from "../../data/site.ts";
+const sections = J.sections;
+const talk = chapter("talk");
+const pad = (n: number) => String(n).padStart(2, "0");
+/** The screenshots shown under each group of modules. */
+const groupShots = [[SHOTS.order, SHOTS.catalogue], [SHOTS.website, SHOTS.shop], []];
+---
+<Base current="products" title={J.seoTitle} description={J.description} whatsapp={J.whatsapp}>
+  <PageHead chapterKey="products" sections={sections} page={{ label: J.name, title: J.title, lede: J.lede }}>
+    <div class="hero-actions pr-head-actions">
+      <a class="btn btn-primary" href={talk.path}>{talk.label} <span class="arrow" aria-hidden="true">→</span></a>
+      <WhatsAppLink class="btn" text={J.whatsapp} aria-describedby="pr-wa-note-top" />
+    </div>
+    <p class="pr-wa-note" id="pr-wa-note-top">{WHATSAPP.note}</p>
+    <p class="pr-note pr-head-note">{J.demoNote}</p>
+  </PageHead>
+
+  <Room {...roomProps(sections, 0)}>
+    <section class="section" id="what" aria-labelledby="what-title">
+      <SectionHead id="what" eyebrow={J.what.eyebrow} title={J.what.title} body={J.what.body} />
+      <Shot shot={SHOTS.today} lazy={false} class="pr-wide" />
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 1)}>
+    <section class="section" id="modules" aria-labelledby="modules-title">
+      <SectionHead id="modules" eyebrow={J.modules.eyebrow} title={J.modules.title} body={J.modules.body} />
+      {J.modules.groups.map((g, gi) => (
+        <div class="pr-group">
+          <div class="pr-group-head" data-reveal>
+            <h3>{g.name}</h3>
+            <p>{g.sub}</p>
+          </div>
+          <ul class="pr-mods">
+            {g.items.map((m, i) => (
+              <li data-reveal style={`--i:${i % 3}`}>
+                <b>{m.name}</b>
+                <p>{m.body}</p>
+              </li>
+            ))}
+          </ul>
+          {groupShots[gi]!.length > 0 && (
+            <div class="pr-shots">
+              {groupShots[gi]!.map((s) => <Shot shot={s} />)}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 2)}>
+    <section class="section" id="roles" aria-labelledby="roles-title">
+      <SectionHead id="roles" eyebrow={J.roles.eyebrow} title={J.roles.title} body={J.roles.body} />
+      <ul class="pr-roles">
+        {J.roles.items.map((r, i) => (
+          <li data-reveal style={`--i:${i}`}>
+            <h3>{r.name}</h3>
+            <p>{r.body}</p>
+            <span class="pr-role-tag">{r.tag}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 3)}>
+    <section class="section" id="ai" aria-labelledby="ai-title">
+      <SectionHead id="ai" eyebrow={J.ai.eyebrow} title={J.ai.title} body={J.ai.body} />
+      <div class="pr-ai">
+        <div class="pr-ai-lists">
+          <div class="pr-ai-helps" data-reveal>
+            <h3><span class="own own-ai">{J.ai.helpsTag}</span>{J.ai.helpsTitle}</h3>
+            <ul>
+              {J.ai.helps.map((h) => (
+                <li><b>{h.name}</b><p>{h.body}</p></li>
+              ))}
+            </ul>
+          </div>
+          <div class="ind-person pr-ai-person" data-reveal>
+            <h3><span class="own own-you">{J.ai.personTag}</span>{J.ai.personTitle}</h3>
+            <ul>
+              {J.ai.person.map((p) => <li>{p}</li>)}
+            </ul>
+          </div>
+        </div>
+        <div class="pr-phones">
+          <Shot shot={SHOTS.websitePhone} />
+          <Shot shot={SHOTS.approvalPhone} />
+        </div>
+      </div>
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 4)}>
+    <section class="section" id="rules" aria-labelledby="rules-title">
+      <SectionHead id="rules" eyebrow={J.rules.eyebrow} title={J.rules.title} body={J.rules.body} />
+      <ol class="pr-rules">
+        {J.rules.items.map((r, i) => (
+          <li data-reveal style={`--i:${i}`}>
+            <span class="pr-rule-n" aria-hidden="true">{pad(i + 1)}</span>
+            <h3>{r.name}</h3>
+            <p>{r.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 5)}>
+    <section class="section" id="setup" aria-labelledby="setup-title">
+      <SectionHead id="setup" eyebrow={J.setup.eyebrow} title={J.setup.title} body={J.setup.body} />
+      <ol class="ind-start pr-steps">
+        {J.setup.steps.map((s, i) => (
+          <li data-reveal style={`--i:${i % 3}`}>
+            <span class="ind-start-when">{J.setup.stepLabel} {i + 1}</span>
+            <h3>{s.title}</h3>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 6)}>
+    <section class="section" id="demo" aria-labelledby="demo-title">
+      <div class="pr-demo">
+        <SectionHead id="demo" eyebrow={J.demo.eyebrow} title={J.demo.title} body={J.demo.body} />
+        <div class="pr-demo-card" data-reveal>
+          <h3>{J.demo.listTitle}</h3>
+          <ul>
+            {J.demo.simulated.map((s) => <li>{s}</li>)}
+          </ul>
+          <p>{J.demo.ask}</p>
+        </div>
+      </div>
+    </section>
+  </Room>
+
+  <Room {...roomProps(sections, 7)}>
+    <section class="section" id="contact" aria-labelledby="contact-title" data-wa-hide>
+      <SectionHead id="contact" eyebrow={J.talk.eyebrow} title={J.talk.title} body={J.talk.body}>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href={talk.path}>{talk.label} <span class="arrow" aria-hidden="true">→</span></a>
+          <WhatsAppLink class="btn" text={J.whatsapp} aria-describedby="pr-wa-note" />
+        </div>
+        <p class="pr-wa-note" id="pr-wa-note">{WHATSAPP.note}</p>
+      </SectionHead>
+    </section>
+  </Room>
+
+  <NextChapter after="products" />
+</Base>

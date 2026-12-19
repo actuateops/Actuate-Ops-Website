@@ -1,0 +1,124 @@
+/* Catalogue writing (src/pages/jewellery/erp/writing): the drafts panel,
+   similar pieces, the catalogue's review list and Reports' stock lines.
+   Classes start with wr-; colours and sizes come from app.css. */
+.wr-drafts textarea {
+  inline-size: 100%;
+  min-block-size: 8.5em;
+  resize: vertical;
+}
+.wr-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+.wr-block {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+.wr-block .jw-label {
+  margin: 0;
+}
+.wr-text {
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.wr-tags {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.wr-similar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.wr-similar__item {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.wr-similar__item .jw-pic {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.wr-similar__item .jw-pic__note {
+  display: none;
+}
+.wr-similar__body {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  justify-items: start;
+}
+.wr-similar__name {
+  font-weight: 650;
+}
+.wr-missing__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+.wr-missing__n {
+  margin: 0;
+}
+.wr-review {
+  display: grid;
+  gap: 14px;
+}
+.wr-review__head {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.wr-review__head .jw-pic {
+  border-radius: 10px;
+}
+.wr-review__head .jw-pic__note {
+  display: none;
+}
+.wr-review__name {
+  margin: 2px 0;
+  font-size: 17px;
+}
+.wr-says {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.wr-says__group {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.wr-says__group .jw-label {
+  margin: 0;
+}
+.wr-says__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.wr-says__list li {
+  display: grid;
+  gap: 2px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--line);
+  line-height: 1.45;
+}
+.wr-says__list a {
+  justify-self: start;
+}

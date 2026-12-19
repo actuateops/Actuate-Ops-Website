@@ -58,7 +58,15 @@ export interface NavItem {
   to?: string;
   /** Instead of a screen: moves to the assistant (focuses it beside the page; opens the chat on phones). */
   ask?: boolean;
+  /**
+   * Shown only while this says so (default: always). Asked each time the
+   * menu draws, for the sidebar and the phone tabs, always in the menu's
+   * order, so it may read a query with a hook (the same ones every time).
+   */
+  when?: (x: SiteData) => boolean;
 }
+
+export { shownNav } from "./nav.ts";
 
 export interface ScreenHead {
   /** A small mono line above the title: the date, "Your private page". */

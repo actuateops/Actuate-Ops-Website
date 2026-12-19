@@ -77,13 +77,21 @@ Until `WA_TOKEN` and `WA_PHONE_ID` are set, messages go to the built-in simulato
   | Event OS | `os_rsvp_invite`, `os_bill`, `os_payment_reminder`, `os_proposal`, `os_me_link` |
   | OB/GYN OS | `os_booked`, `os_cancelled`, `os_reminder`, `os_recall`, `os_step_due`, `os_vaccine_due`, `os_postnatal_due`, `os_screening_due`, `os_weekly_note`, `os_review`, `os_bill`, `os_rx`, `os_me_link` |
   | Dance OS | `os_trial_booked`, `os_trial_reminder`, `os_trial_follow_up`, `os_trial_missed`, `os_fee_invoice`, `os_fee_reminder`, `os_class_cancelled`, `os_class_changed`, `os_holiday_notice`, `os_birthday`, `os_rehearsal`, `os_choreo_session`, `os_choreo_quote`, `os_pack_expiring`, `os_bill`, `os_me_link` |
-  | Jewellery OS | `os_consult_booked`, `os_design_ready`, `os_order_ready`, `os_repair_ready`, `os_ready_reminder`, `os_advance_received`, `os_instalment_due`, `os_greeting_birthday`, `os_greeting_anniversary`, `os_bill`, `os_me_link` |
+  | Jewellery OS | `os_consult_booked`, `os_design_ready`, `os_order_ready`, `os_repair_ready`, `os_ready_reminder`, `os_advance_received`, `os_instalment_due`, `os_greeting_birthday`, `os_greeting_anniversary`, `os_bill`, `os_me_link`, `os_shop_paid`, `os_shop_packed`, `os_shop_shipped`, `os_shop_ready`, `os_shop_delivered`, `os_shop_collected`, `os_shop_cancelled`, `os_shop_refunded`, `os_shop_return_asked`, `os_shop_return_approved`, `os_shop_return_declined`, `os_shop_return_received`, `os_shop_return_refunded`, `os_shop_exchanged`, `os_transfer_sent`, `os_campaign`, `os_campaign_link` |
 
   OB/GYN OS's conversation starters never name a scan, test, pregnancy or condition, as the tests check, so a message on a shared phone gives nothing away.
 
   `os_booked` and `os_cancelled` go out when a patient books or cancels on the website or booking page, and `os_me_link` carries the link to a customer's own page. If `os_me_link` can't be sent, a follow-up goes to Needs a person.
 
   The wording is in Settings → Messages, and it has to match what Meta approved.
+
+## Online payments (Jewellery OS's online shop)
+Until `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set, the shop takes payments on a built-in test step that says it's a test, and no money moves.
+- **Needs**: the client's own Razorpay account (KYC in their business's name), with the website's policies (returns, shipping, grievance officer) filled in under Settings → Online shop.
+- **Secrets**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. They're set as Worker secrets, never typed into Settings.
+- **Webhook**: `https://<address>/api/public/jewellery/shop/razorpay/webhook`, with `RAZORPAY_WEBHOOK_SECRET`, subscribed to `payment.captured`, `order.paid` and `payment.failed`.
+- **Content-Security-Policy**: the app sets none today. If one is added, allow `https://checkout.razorpay.com` in `script-src` and `frame-src`, and `https://api.razorpay.com` and `https://lumberjack.razorpay.com` in `connect-src`.
+- **Before going live**: GST on online bills is always CGST plus SGST; deliveries to another state should be IGST, which isn't worked out yet.
 
 ## The client's website
 

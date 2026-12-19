@@ -6,6 +6,8 @@
 // shared invoice page prints it, sends it on WhatsApp and shares its UPI
 // link.
 
+import { BillPointsCard } from "./erp/marketing/Points.tsx";
+import type { BillPoints } from "./erp/marketing/types.ts";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
@@ -322,6 +324,8 @@ interface BillView {
   totals: { subtotal: number; discount: number; taxable: number; tax: number; total: number; rows: { id?: string; desc: string; amount: number; taxAmount: number; tax: number }[] };
   lines: SaleLine[];
   checks: BillChecks;
+  /** Campaigns and loyalty module, while points are on. */
+  points?: BillPoints;
   /** Stores module, two stores or more: the store the bill was made at. */
   store?: StoreLite | null;
 }
@@ -501,6 +505,7 @@ function Bill({ v }: { v: BillView }) {
               </div>
             </dl>
           </Card>
+          {v.points && <BillPointsCard invoiceId={inv.id} name={d.party_name} status={d.status} p={v.points} />}
           <Card title="Checks on large bills" sub="Worked out from the bill and the customer's record.">
             <ul className="jw-checks">
               <li data-tone={!v.checks.pan.needed ? "neutral" : v.checks.pan.ok ? "good" : draft ? "bad" : "warn"}>

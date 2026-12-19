@@ -12,7 +12,7 @@ import { useAssistantState } from "./assistant/context.tsx";
 import { DemoControls } from "./demo.tsx";
 import { Icon } from "./icons.tsx";
 import { BrandMark, cx } from "./kit.tsx";
-import type { NavItem, OpenStatus, ScreenHead, SiteData } from "./registry.ts";
+import { shownNav, type NavItem, type OpenStatus, type ScreenHead, type SiteData } from "./registry.ts";
 import { inkOn, type Look } from "./theme.ts";
 
 /** The compact layout: phones, and tablets held upright (the sidebar and the panel beside the page need a landscape width). */
@@ -140,7 +140,7 @@ function Sidebar({ x, current }: { x: SiteData; current: string }) {
         </span>
       </Link>
       <nav className="nav" aria-label="Main">
-        {x.product.nav.map((n) => (
+        {shownNav(x.product.nav, x).map((n) => (
           <NavLink key={n.id} item={n} x={x} current={current} className="nav__item">
             <Icon name={n.icon} />
             <span>{n.label}</span>
@@ -207,7 +207,8 @@ function PhoneTop({ x }: { x: SiteData }) {
 }
 
 function PhoneTabs({ x, current }: { x: SiteData; current: string }) {
-  const tabs = x.product.tabs.map((id) => (id === "ask" ? (x.product.nav.find((n) => n.ask) ?? { id: "ask", label: "Ask", icon: "chat" as const, ask: true }) : x.product.nav.find((n) => n.id === id))).filter((n): n is NavItem => !!n);
+  const nav = shownNav(x.product.nav, x);
+  const tabs = x.product.tabs.map((id) => (id === "ask" ? (nav.find((n) => n.ask) ?? { id: "ask", label: "Ask", icon: "chat" as const, ask: true }) : nav.find((n) => n.id === id))).filter((n): n is NavItem => !!n);
   return (
     <nav className="p-tabs" aria-label="Main" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
       {tabs.map((t) => (

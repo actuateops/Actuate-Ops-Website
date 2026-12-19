@@ -1,0 +1,22 @@
+---
+// A screenshot from a product's demo, always labelled as the demo with
+// made-up data (data/products.ts). Phone screenshots get a narrower frame.
+import { SHOT_CAPTION, SHOT_TAG, type Shot } from "../../data/products.ts";
+interface Props {
+  shot: Shot;
+  /** Off for the first screenshot near the top of a page. */
+  lazy?: boolean;
+  class?: string;
+}
+const { shot, lazy = true, class: className } = Astro.props;
+const phone = shot.height > shot.width;
+---
+<figure class:list={["pr-shot", { "is-phone": phone }, className]}>
+  <div class="pr-shot-frame">
+    <img src={shot.src} width={shot.width} height={shot.height} alt={shot.alt} loading={lazy ? "lazy" : "eager"} decoding="async" />
+  </div>
+  <figcaption>
+    <b>{shot.title}</b><span class="sample-tag">{SHOT_TAG}</span>
+    <span class="pr-shot-note">{SHOT_CAPTION}</span>
+  </figcaption>
+</figure>

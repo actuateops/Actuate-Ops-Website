@@ -20,6 +20,7 @@ import { Badge, Button, Card, Empty, ErrorNote, KeyValues, Loading, Note, PageHe
 import { PieceImage } from "./art.tsx";
 import { BreakdownView, Code, dayLabel, g3, isImage, labelOf, pLabel, stoneLabel, uploadTo, useJwSettings, type Piece as PieceData } from "./common.tsx";
 import { StoreCode, type StoreLite } from "./erp/branches/storeKit.tsx";
+import { SimilarPieces, WritePanel } from "./erp/writing/parts.tsx";
 import "./jewellery.css";
 
 interface View {
@@ -173,6 +174,7 @@ function PieceView({ v }: { v: View }) {
             />
             {d.description && <p className="jw-gap-top">{d.description}</p>}
           </Card>
+          {editable && <WritePanel pieceId={p.id} name={d.name} hasDescription={!!d.description?.trim()} />}
           {(d.stones ?? []).length > 0 && (
             <Card title="Stones" pad={false} className="jw-tablecard">
               <div className="table-wrap">
@@ -235,6 +237,7 @@ function PieceView({ v }: { v: View }) {
           {v.cost !== undefined && <CostCard v={v} onEdit={can("costs", "edit") ? () => setDialog("cost") : undefined} />}
         </aside>
       </div>
+      <SimilarPieces pieceId={p.id} />
       <RecordDialog entity="piece" id={p.id} open={dialog === "edit"} onClose={() => setDialog(null)} exclude={["status", "photo"]} title={`Change ${d.name}`} />
       <ReserveDialog open={dialog === "reserve"} onClose={() => setDialog(null)} pieceId={p.id} name={d.name} />
       <MoveDialog open={dialog === "move"} onClose={() => setDialog(null)} p={p} />
@@ -329,6 +332,7 @@ function Photos({ v, editable, stone }: { v: View; editable: boolean; stone: str
             ))}
           </ul>
         )}
+        {/^illustration-/.test(photos.find((f) => f.id === (d.photo || photos[0]?.id))?.name ?? "") && <p className="muted small">The main picture is an illustration of its kind, made for the demo, not a photo of this piece. Add a photo to show the real piece.</p>}
         {!photos.length && (
           <p className="muted small">
             No photo yet, so a drawing of {labelOf(CATEGORIES, d.category).toLowerCase() === "other" ? "the piece" : `a ${labelOf(CATEGORIES, d.category).toLowerCase()}`} stands in. {editable ? "Add a photo so the team and the website show the real piece." : ""}

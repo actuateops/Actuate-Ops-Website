@@ -19,6 +19,21 @@ const loadImage = (src: string) =>
     img.src = src;
   });
 
+/** Is the picture's corner see-through (a cut-out PNG, like the demo's illustrations)? */
+function seeThrough(img: HTMLImageElement): boolean {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 4;
+    c.height = 4;
+    const g = c.getContext("2d");
+    if (!g) return false;
+    g.drawImage(img, 0, 0, 4, 4);
+    return g.getImageData(0, 0, 1, 1).data[3]! < 250;
+  } catch {
+    return false;
+  }
+}
+
 export function TryOn({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
   const uid = useId();
   const [photo, setPhoto] = useState<{ img: HTMLImageElement; url: string } | null>(null);
@@ -36,7 +51,12 @@ export function TryOn({ src, name, onClose }: { src: string; name: string; onClo
   useEffect(() => {
     let live = true;
     loadImage(src).then(
-      (img) => live && setPiece(img),
+      (img) => {
+        if (!live) return;
+        setPiece(img);
+        // A picture with a see-through background needs no blending: multiply would only darken the metal.
+        if (seeThrough(img)) setBlend(false);
+      },
       () => live && setError("The piece's photo didn't load. Try again in a moment."),
     );
     return () => {

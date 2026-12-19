@@ -1,11 +1,12 @@
 // The site as chapters: a short home page, then one page per question a
-// visitor brings. Drives the header menu, breadcrumbs, "Chapter 02 of 05",
+// visitor brings. Drives the header menu, breadcrumbs, "Chapter 02 of 06",
 // the "Next chapter" card, the home page's chapter cards and the footer.
 
 import { TALK, WAYS } from "./home.ts";
 import { INDUSTRIES_PAGE } from "./industries.ts";
+import { PRODUCTS_PAGE } from "./products.ts";
 
-export type ChapterKey = "for" | "how" | "work" | "about" | "talk";
+export type ChapterKey = "for" | "how" | "products" | "work" | "about" | "talk";
 /** Which menu item a page marks as current; "none" for pages outside the chapters (privacy, 404). */
 export type Current = ChapterKey | "home" | "none";
 
@@ -43,6 +44,14 @@ export const CHAPTERS: Chapter[] = [
     path: "/how",
     title: "How we work.",
     lede: `The six steps from your messy workflow to a system you trust, the two ways to start, and what you keep at the end. ${WAYS.body}`,
+  },
+  {
+    key: "products",
+    label: "Products",
+    sub: "White-label systems we set up and run for you",
+    path: "/products",
+    title: PRODUCTS_PAGE.title,
+    lede: PRODUCTS_PAGE.lede,
   },
   {
     key: "work",
@@ -84,7 +93,7 @@ export const chapter = (key: ChapterKey) => CHAPTERS.find((c) => c.key === key)!
 /** The guided path: each chapter's "Next" card points at the following one. */
 export const nextChapter = (key: ChapterKey): Chapter | undefined => CHAPTERS[CHAPTERS.findIndex((c) => c.key === key) + 1];
 
-/** "02 of 05" for a chapter. */
+/** "02 of 06" for a chapter. */
 export const chapterNumber = (key: ChapterKey) => {
   const i = CHAPTERS.findIndex((c) => c.key === key);
   return `${String(i + 1).padStart(2, "0")} of ${String(CHAPTERS.length).padStart(2, "0")}`;

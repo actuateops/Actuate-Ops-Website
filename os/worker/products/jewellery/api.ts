@@ -28,6 +28,8 @@ import { brandOf, businessOf, firstName } from "../../settings.ts";
 import { conversationFor, say, sendNow } from "../../messaging.ts";
 import { meLink } from "../../customer.ts";
 import { currentRates, customerByPhone, day, at, makingOf, netOf, pricePiece, quoteOrder, ratesOfRow, settingsOf, stageLabel, STAGES, MAKING_STAGES, stoneLines, usersOf, userName, type Consult, type Craftsman, type Cust, type Enquiry, type Job, type JewellerySettings, type OldGold, type Order, type Piece, type Plan, type RateRow, type Repair, type Sale } from "./core.ts";
+import { customerPoints } from "./erp/marketing/points.ts";
+import { stoppedPhones } from "./erp/marketing/audience.ts";
 import { billView, checksFor, deliverOrder, makeBill, payOrder, payInstalment, redeemPlan, useOldGold, valueExchange, planWorth, type BillLine } from "./money.ts";
 import { approvalLink, balances, createOrder, decideDesign, issueJob, jobShort, labourFor, moveStage, orderReadyMessage, payLabour, receiveJob, repairReadyMessage, repairStatus, sendDesign, setRates, tell, lateBy, type IssueInput } from "./work.ts";
 import { m, planView, ratesCard, repairView, stageSteps } from "./views.ts";
@@ -760,6 +762,8 @@ api.get("/customers/:id", async (c) => {
   if (can(c, "consultations")) out.consultations = await listAll<Consult>(env.DB, "consultation", { parent: id, sort: "-start" });
   if (can(c, "billing")) out.invoices = (await listAll<Inv>(env.DB, "invoice", { parent: id, sort: "-day" })).map((i) => ({ id: i.id, number: i.data.number, date: i.data.date, total: i.amount, paid: i.data.paid ?? 0, status: i.data.status }));
   out.enquiries = await listAll<Enquiry>(env.DB, "enquiry", { parent: id, sort: "-updated" });
+  // Loyalty points and offers (campaigns and loyalty module), only while it's on for this role.
+  if (can(c, "marketing")) out.points = await customerPoints(env, id, cu.data.phone ? ((await stoppedPhones(env)).get(cu.data.phone) ?? null) : null);
   return c.json(out);
 });
 

@@ -20,6 +20,7 @@ import { Badge, Button, ButtonLink, Card, Empty, ErrorNote, Explained, Loading, 
 import { PieceImage } from "./art.tsx";
 import { Code, dayLabel, labelOf, pLabel, useSoldPurities, type Piece } from "./common.tsx";
 import { StoreCode, StoreFilter, useStorePick, useStores, type StoreLite } from "./erp/branches/storeKit.tsx";
+import { MissingDescriptions } from "./erp/writing/parts.tsx";
 import "./jewellery.css";
 
 export type PieceRow = Rec<Piece> & { net: number; net_label: string; gross_label: string; price: { total: number; about: number; label: string; value: number; making: number }; cost?: number | null; store?: StoreLite | null; on_the_way?: { transfer_id: string; number: string; to: StoreLite | null } | null };
@@ -108,8 +109,10 @@ function Pieces() {
   const boot = useBoot();
   const can = useCan();
   const purities = useSoldPurities();
+  const [params] = useSearchParams();
   const [text, setText] = useState("");
-  const [category, setCategory] = useState("");
+  // Reports' "What the stock says" links here with ?category=.
+  const [category, setCategory] = useState(() => (CATEGORIES.some((c) => c.value === params.get("category")) ? params.get("category")! : ""));
   const [purity, setPurity] = useState("");
   const [location, setLocation] = useState("");
   const [status, setStatus] = useState("in_stock,reserved");
@@ -156,6 +159,7 @@ function Pieces() {
           Today's rates aren't set yet, so these prices use the rates of {dayLabel(q.data.rates.date, boot.today) || "the last day they were set"}. {can("rates", "edit") ? <Link to="/rates">Set today's rates</Link> : "Ask the owner or accounts to set today's rates."}
         </Note>
       )}
+      <MissingDescriptions />
       {q.isLoading ? (
         <Loading />
       ) : q.error || !q.data ? (

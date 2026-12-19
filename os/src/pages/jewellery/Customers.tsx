@@ -4,6 +4,8 @@
 // bills and consultations, with a way to send them the link to their own
 // page on WhatsApp.
 
+import { CustomerPointsCard } from "./erp/marketing/Points.tsx";
+import type { CustomerPoints } from "./erp/marketing/types.ts";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Rec } from "../../../shared/schema.ts";
@@ -233,6 +235,8 @@ interface CustomerView {
   consultations?: Rec<Consult>[];
   invoices?: { id: string; number: string; date: string; total: number | null; paid: number; status: string }[];
   enquiries: Rec<Enquiry>[];
+  /** Campaigns and loyalty module, while it's on for this role. */
+  points?: CustomerPoints;
 }
 
 export function CustomerPage() {
@@ -507,6 +511,7 @@ function CustomerView({ v }: { v: CustomerView }) {
               <p className="muted">No birthdays or anniversaries yet. Add them and they show on Today the week before.</p>
             )}
           </Card>
+          {v.points && <CustomerPointsCard customerId={v.customer.id} name={d.name} p={v.points} />}
           {can("customers", "edit") && (
             <Card title="Their own page">
               <Explained why={`Sends ${firstWord(d.name)} a WhatsApp link to their own page: their orders with any design to approve, repairs, savings plans and bills. It needs no password, so it goes only to their own number.`}>

@@ -1,0 +1,101 @@
+/* Campaigns and loyalty: only what the shared and jewellery styles don't already give. */
+.mk-intro {
+  max-inline-size: 70ch;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.mk-two {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.mk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.mk-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mk-reach {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.mk-example,
+.mk-expiring {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.mk-offers {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* The campaign form beside its phone preview. */
+.mk-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.mk-editor__preview {
+  position: sticky;
+  top: 0;
+}
+@media (max-width: 760px) {
+  .mk-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mk-editor__preview {
+    position: static;
+  }
+}
+
+/* A WhatsApp-style preview of exactly what goes out. */
+.mk-phone {
+  margin: 0;
+}
+.mk-phone__frame {
+  overflow: hidden;
+  max-inline-size: 340px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #efeae2;
+}
+.mk-phone__bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  background: #075e54;
+  color: #fff;
+  font-weight: 600;
+}
+.mk-phone__who {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+}
+.mk-phone__chat {
+  padding: 14px;
+}
+.mk-phone__bubble {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 4px 12px 12px;
+  background: #fff;
+  color: #111;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
+}
+.mk-phone__link {
+  color: #027eb5;
+  text-decoration: underline;
+}

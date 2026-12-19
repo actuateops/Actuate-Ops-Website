@@ -16,6 +16,7 @@ moved to by the home page (`src/lib/moved.ts`).
 | Home `/` | `Hero` with three ways in ("doors"), `Edge`, `Inbox`, `ChapterCards`, `Closing` | What this is, why it works, the sorting game, then where to go next |
 | Who we help `/for` | Industry cards (`IndustryCards`), `Fits`, `Worth` | "Do you understand my kind of business, and what's it worth?" Each industry has its own page, `/for/<slug>` |
 | How we work `/how` | `Process`, `Ways`, `Deliverables`, `Faq` (questions about the work) | The six steps, the Sprint and the 30-day pilot, what you keep |
+| Products `/products` | White-label (what it means), our method, then the products: Jewellery OS (`/products/jewellery`) | "Can you set up a whole system for us?" Every word is in `src/data/products.ts`; screenshots from the os/ demo are in `public/images/products/jewellery/`, each labelled as the demo with made-up data |
 | Work `/work` (was `/examples`, redirected in `public/_redirects`) | `CaseFeature` (the Ledger Locker case study, `/work/ledger-locker`), `Examples` (the sample projects), the X-ray (`XRayNote` while `XRAY_LIVE_ON_SITE` is `false` in `src/data/site.ts`, `XRay` once it's on) | Four illustrative projects (`src/content/examples/`), each with its own page |
 | About us `/about` | `About`, `Faq` (questions about trust) | Lokesh (CEO), Neelesh (CTO) and Twinkle (CMO), with portraits in `public/images/` |
 | Talk to us `/talk` | `TalkSteps`, `Talk` | What happens after you write, then the form: four required fields (name, email, business, task), the rest optional (`POST /api/apply`), saved in D1 and emailed to you |
@@ -26,13 +27,13 @@ Wayfinding, on every page (`src/components/shell/`, `src/styles/shell.css`):
   menu, the current one marked; "Talk to us" is always on the right; a thin
   line along its bottom fills as you read down the page. On phones it shows
   the page you're on and opens a menu that says what each chapter holds.
-- Chapter pages open with a breadcrumb, "Chapter 02 of 05" and a section bar
+- Chapter pages open with a breadcrumb, "Chapter 02 of 06" and a section bar
   (`PageHead`). The bar marks the section you're reading and fills as you read
   it (`src/scripts/wayfinding.ts`).
 - Each section sits on its own numbered surface (`Room`), and every chapter
   ends with a "Next chapter" card (`NextChapter`), so there's always one
-  obvious next step: Home → Who we help → How we work → Work → About us →
-  Talk to us.
+  obvious next step: Home → Who we help → How we work → Products → Work →
+  About us → Talk to us.
 - Pages change with a cross-document view transition: a chapter card's title
   grows into the next page's heading and the header stays put. Browsers
   without view transitions just load the page; reduced motion turns it off.
@@ -65,7 +66,7 @@ the monthly cost ÷ 176, and half to three quarters of the time could come
 back. Running costs and our price are left out.
 
 All words live in `src/data/site.ts`, `src/data/home.ts`,
-`src/data/chapters.ts` and `src/data/industries.ts`. Style: British
+`src/data/chapters.ts`, `src/data/industries.ts` and `src/data/products.ts`. Style: British
 English, sentence case, no em dashes or exclamation marks, calm and plain.
 Sample figures say "Sample"; examples say "Example" and stay out of search.
 
@@ -108,7 +109,7 @@ npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY
 
 ## How it fits together
 
-- `src/pages/`: home, `how`, `for/` (industries), `work/`, `about`,
+- `src/pages/`: home, `how`, `for/` (industries), `products/`, `work/`, `about`,
   `talk`, privacy, 404, `sitemap.xml`, `robots.txt`.
 - `src/components/`: one component per section; `HeroArt.astro` is the
   decorative hero (`aria-hidden`). `shell/` is the frame every page shares
@@ -124,7 +125,8 @@ npm run evals     # X-ray quality on 25 cases against the live model (see DEPLOY
   scoring), `apply.ts` (form rules), `contrast.ts`.
 - `src/styles/`: `tokens.css` (colours, checked by `test/palette.test.ts`),
   `base.css`, `hero.css`, `sections.css`, `whatsapp.css`, `worth.css`,
-  `industry.css`, `shell.css` (the shared frame and page transitions).
+  `industry.css`, `products.css` (the Products pages), `shell.css` (the
+  shared frame and page transitions).
 - `worker/`: `index.ts` (routes, hourly cron), `xray.ts` (Workers AI in JSON
   mode, checked answers, one retry, labelled sample fallback, daily cap),
   `apply.ts`, `notify.ts` (the email alert: plain text, Reply-To the

@@ -45,19 +45,25 @@ export async function seedLedger(env: Env): Promise<void> {
   const b = new Batch();
   const sums: { id: string; expected: number; difference: number }[] = [];
   const alerts: { id: string; date: string; store: string; expected: number; counted: number; difference: number; note: string }[] = [];
+  // A difference's day, moved back to the nearest day the studio was open (its weekly closed day moves with today).
+  const diffDay = (back: number): string => {
+    let d = addDays(today, -back);
+    for (let i = 0; i < 7 && !openOn(s.hours, d); i++) d = addDays(d, -1);
+    return d;
+  };
   for (const p of places) {
     const open: string[] = [];
     for (let d = from; d <= to; d = addDays(d, 1)) if (openOn(s.hours, d)) open.push(d);
     // A few open days weren't closed in the app (never yesterday, never a day with a difference).
     const keep = new Set(open);
-    const fixed = new Set(DIFFS.filter((x) => x[1] === p.key).map((x) => addDays(today, -x[0])));
+    const fixed = new Set(DIFFS.filter((x) => x[1] === p.key).map((x) => diffDay(x[0])));
     const choices = open.filter((d) => d !== to && !fixed.has(d));
     for (let i = 0; i < p.skip && choices.length; i++) keep.delete(choices.splice(r.int(0, choices.length - 1), 1)[0]!);
     let opening = p.float;
     for (const date of open) {
       if (!keep.has(date)) continue;
       const cash = dayCash(entries, date, p.store);
-      const diff = DIFFS.find((x) => x[1] === p.key && addDays(today, -x[0]) === date);
+      const diff = DIFFS.find((x) => x[1] === p.key && diffDay(x[0]) === date);
       const expected = opening + cash.cash_in - cash.cash_out;
       const counted = Math.max(0, expected + (diff ? R(diff[2]) : 0));
       const c = closeSums({ opening, cash_in: cash.cash_in, cash_out: cash.cash_out, counted });

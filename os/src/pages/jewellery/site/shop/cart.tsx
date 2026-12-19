@@ -17,7 +17,7 @@ import { ShopGate } from "./screens.tsx";
 
 /** A line of the bag: the picture, name and details, the exact price, and how it's worked out under "More details". */
 export function BagLine({ x, l, i, onRemove }: { x: SiteData; l: ShopLine; i: number; onRemove?: () => void }) {
-  const a = shopArt({ category: categoryOf(l) }, i);
+  const a = shopArt(l, i);
   return (
     <li className="sp-line inner">
       <div className="sp-line__main">
@@ -44,9 +44,6 @@ export function BagLine({ x, l, i, onRemove }: { x: SiteData; l: ShopLine; i: nu
     </li>
   );
 }
-
-/** The art follows the kind of piece: a line carries its label ("Nose pin" is nose_pin). */
-const categoryOf = (l: ShopLine) => l.category_label.toLowerCase().replace(/\s+/g, "_");
 
 /** The pieces in the bag, what's not available and why, and any piece still waiting for today's price. */
 export function BagList({ x, bag, quote, busy }: { x: SiteData; bag: BagApi; quote: ShopQuote | undefined; busy: boolean }) {

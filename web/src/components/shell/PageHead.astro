@@ -1,33 +1,42 @@
 ---
-// The top of a chapter page: where you are (breadcrumb, "Chapter 02 of 05"),
+// The top of a chapter page: where you are (breadcrumb, "Chapter 02 of 06"),
 // the chapter's title and what it covers, then the bar of its sections. The
 // bar's links scroll to each section; the one you're reading is marked and
 // its line fills as you read (scripts/wayfinding.ts). Without JavaScript the
 // bar is a plain list of links.
+//
+// A page inside a chapter (a product's page) passes `page`: the breadcrumb
+// then links back to the chapter and ends with the page, and the heading and
+// introduction are the page's own.
 import { HOME, chapter, chapterNumber, type ChapterKey, type SectionLink } from "../../data/chapters.ts";
-
 interface Props {
   chapterKey: ChapterKey;
   sections?: SectionLink[];
+  page?: { label: string; title: string; lede: string };
 }
-const { chapterKey, sections } = Astro.props;
+const { chapterKey, sections, page } = Astro.props;
 const c = chapter(chapterKey);
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
-
 <header class="phead" data-wa-hide>
   <nav class="crumbs" aria-label="Breadcrumb">
     <ol>
       <li><a href={HOME.path}>{HOME.label}</a></li>
-      <li><span aria-current="page">{c.label}</span></li>
+      {page ? (
+        <>
+          <li><a href={c.path}>{c.label}</a></li>
+          <li><span aria-current="page">{page.label}</span></li>
+        </>
+      ) : (
+        <li><span aria-current="page">{c.label}</span></li>
+      )}
     </ol>
   </nav>
   <p class="phead-kicker">Chapter {chapterNumber(chapterKey)}{sections && sections.length > 1 && <span> · {sections.length} sections</span>}</p>
-  <h1 style={`view-transition-name: ch-${c.key}`}>{c.title}</h1>
-  <p class="phead-lede">{c.lede}</p>
+  {page ? <h1>{page.title}</h1> : <h1 style={`view-transition-name: ch-${c.key}`}>{c.title}</h1>}
+  <p class="phead-lede">{page ? page.lede : c.lede}</p>
   <slot />
 </header>
-
 {sections && sections.length > 1 && (
   <nav class="lnav" aria-label="On this page" data-wf>
     <ol>
