@@ -1,0 +1,362 @@
+/* Theme "paper" (Paper cut): layered card printed in risograph inks.
+   Off-white grained paper, ink-blue text, Fraunces headings, terracotta for
+   actions, sections as stacked sheets with torn top edges, eyebrows as torn
+   paper labels and the tip as a hanging paper tag. See ../THEMES.md. */
+html[data-theme="paper"] {
+  /* Paper grain: tiled fractal noise in warm brown, multiplied over the paper */
+  --pp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .23 0 0 0 0 .15 0 0 0 0 .08 0 0 0 .55 -.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Fibres: a few long soft streaks, like recycled card */
+  --pp-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .18' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .14 0 0 0 .4 -.24'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Torn edge (used as a mask on the top of each sheet) */
+  --pp-tear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='16' preserveAspectRatio='none'%3E%3Cpath d='M0 9 L11 6 L19 9 L31 4 L42 8 L50 5 L63 10 L74 6 L86 8 L95 3 L108 7 L117 5 L129 9 L140 4 L152 8 L160 6 L173 10 L184 5 L196 8 L207 4 L219 9 L230 6 L241 8 L252 3 L264 7 L275 5 L287 9 L300 9 L300 16 L0 16Z'/%3E%3C/svg%3E");
+  --pp-sheet-a: #e3a39b; /* dusty pink */
+  --pp-sheet-b: #e3a940; /* mustard */
+  --pp-sheet-c: #93ab84; /* sage */
+  --pp-sheet-d: #93a9cf; /* cornflower */
+  --pp-label: #f1cf7e;   /* torn label paper */
+  --pp-card-sh: 0 1px 0 rgba(58, 38, 20, .08), 0 2px 3px -1px rgba(58, 38, 20, .18), 0 18px 30px -22px rgba(58, 38, 20, .55);
+
+  /* 1. Fonts */
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --display-weight: 560;
+  --heading-weight: 600;
+  --display-tracking: -.015em;
+  --label-case: uppercase;
+  --label-tracking: .12em;
+  /* 2. Light surfaces and text */
+  --bg: #f3ead8;
+  --paper: #fbf6ea;
+  --surface: #fdf9f0;
+  --surface-muted: #f4ecdb;
+  --ink: #1f2f52;
+  --ink-2: #4a5470;
+  --line: #dccdb0;
+  --line-soft: #e8dcc4;
+  --line-faint: #eee4d0;
+  --line-strong: #8a7a5e;
+  /* 3. Accent */
+  --accent: #b8492b;
+  --accent-ink: #9c3d25;
+  --accent-soft: #f9e0d2;
+  --on-accent: #fffaf0;
+  /* 4. Dark surfaces: ink blue, like the second riso drum */
+  --dark: #1f2f52;
+  --dark-raised: #2a3c63;
+  --dark-row: #26385d;
+  --dark-row-on: #31466f;
+  --dark-inset: #2f4370;
+  --dark-line: #3d5281;
+  --dark-line-2: #6e80a8;
+  --on-dark: #fbf4e4;
+  --on-dark-body: #eee6d4;
+  --on-dark-soft: #e2dbca;
+  --on-dark-muted: #cfd3df;
+  --on-dark-faint: #b4bcd2;
+  --accent-on-dark: #f0a17f;
+  /* 5. Status */
+  --green: #2f6b4a;
+  --ok-bg: #e7eedc;
+  --ok-line: #bccdaa;
+  --ok-strong: #a9c294;
+  --sample-bg: #f3d27a;
+  --sample-ink: #4f3a00;
+  --note-bg: #f8ecc9;
+  --note-ink: #4f3a00;
+  --note-line: #e6d39c;
+  --draft-bg: #e4e8f2;
+  --draft-ink: #2c3f6b;
+  /* 6. Page areas */
+  --header-bg: color-mix(in srgb, #f3ead8 92%, transparent);
+  --header-line: rgba(58, 38, 20, .14);
+  --header-blur: 8px;
+  --hover-bg: #fdf9f0;
+  --hero-bg: radial-gradient(110% 80% at 68% 45%, #f8f1e2 0%, #f0e6d1 62%, #e9dcc2 100%);
+  --panel-bg: #fbf6ea;
+  --panel-line: rgba(58, 38, 20, .1);
+  --panel-blur: 0px;
+  --veil-bg: #f3ead8;
+  --section-bg: #f3ead8;
+  --section-alt-bg: #fbf6ea;
+  --art-bg: #efe3c9;
+  --try-bg: #efe3c9;
+  --frame-art-bg: #efe3c9;
+  --screen-line: #cdbd9e;
+  --road-stripe: #e3a39b;
+  --road-stripe-2: #f0cfc6;
+  --minimap-bg: #fbf6ea;
+  --minimap-blur: 0px;
+  --bottombar-bg: #1f2f52;
+  --foot-bg: #1f2f52;
+  --foot-ink: #e2dbca;
+  /* 7. Chart */
+  --chart-line: #f0a17f;
+  --chart-grid: #3d5281;
+  --chart-axis: #8b9bc0;
+  --chart-label: #cfd3df;
+  --chart-hover: #f3d27a;
+  /* 8. Brand mark: three riso inks */
+  --brand-top: #b8492b;
+  --brand-left: #1f2f52;
+  --brand-right: #e3a940;
+  /* 9. Town effects */
+  --win-lit: #f3c766;
+  --ms-hover-sign: #b8492b;
+  --ms-hover-text: #fffaf0;
+  --town-hover-filter: none; /* the paper filters do the lift (see .pp-body below) */
+  --town-here-filter: none;
+  --how-hover-filter: drop-shadow(4px 7px 4px rgba(58, 38, 20, .35));
+  --agents-filter: none;
+  --mini-hover-filter: drop-shadow(5px 9px 5px rgba(58, 38, 20, .35));
+  --mini-here-stroke: #b8492b;
+  /* 10. Shadows: warm, soft, short, like card on a desk */
+  --shadow-ink: #3a2614;
+  --glow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 4px 6px 0 -1px rgba(58, 38, 20, .16), 0 14px 22px -14px rgba(58, 38, 20, .55);
+  --lift: 0 22px 34px -18px rgba(58, 38, 20, .5);
+  --shadow-panel: var(--pp-card-sh);
+  --shadow-soft: 0 6px 12px -8px rgba(58, 38, 20, .45);
+  --shadow-hint: 0 2px 3px -1px rgba(58, 38, 20, .2), 0 12px 20px -14px rgba(58, 38, 20, .5);
+  --shadow-float: 0 2px 3px -1px rgba(58, 38, 20, .2), 0 20px 34px -20px rgba(58, 38, 20, .6);
+  --shadow-screen: var(--pp-card-sh);
+  --shadow-dash: 0 2px 3px -1px rgba(20, 20, 40, .3), 0 26px 40px -24px rgba(31, 47, 82, .75);
+  --shadow-tip: 0 2px 2px rgba(58, 38, 20, .18), 0 18px 26px -14px rgba(58, 38, 20, .6);
+  --shadow-card: var(--pp-card-sh);
+  --shadow-next-hover: 0 22px 34px -18px rgba(31, 47, 82, .7);
+  --shadow-bottombar: 0 12px 24px -14px rgba(31, 47, 82, .8);
+  --shadow-hovcard: 0 10px 20px -10px rgba(0, 0, 0, .5);
+  --ring-soft: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  /* 11. Radii: cut card, small corners */
+  --round: .3;
+  --radius-pill: 4px;
+  --radius-btn: 3px;
+  /* 12. Focus ring: ink blue reads on cream, pink and terracotta */
+  --focus-color: #1f2f52;
+  --focus-width: 2.5px;
+  --focus-offset: 3px;
+  --focus-radius: 3px;
+}
+
+/* ---------- Page paper ---------- */
+html[data-theme="paper"] body { background: var(--pp-grain), var(--pp-fibre), var(--bg); }
+html[data-theme="paper"] h1,
+html[data-theme="paper"] h2,
+html[data-theme="paper"] h3,
+html[data-theme="paper"] h4 { font-variation-settings: "opsz" 96, "SOFT" 30; font-stretch: normal !important; letter-spacing: -.01em; }
+html[data-theme="paper"] .hero h1 { font-weight: 560; line-height: 1.04; font-variation-settings: "opsz" 144, "SOFT" 50; }
+html[data-theme="paper"] .shead h2 { line-height: 1.04; font-variation-settings: "opsz" 144, "SOFT" 50; }
+html[data-theme="paper"] .brand,
+html[data-theme="paper"] .next-name,
+html[data-theme="paper"] .dash-title,
+html[data-theme="paper"] .kpi-v,
+html[data-theme="paper"] .stat-n { font-stretch: normal; }
+html[data-theme="paper"] .brand { font-weight: 640; font-size: 19px; }
+html[data-theme="paper"] .kpi-v { font-weight: 600; }
+html[data-theme="paper"] .stat-n { font-weight: 600; }
+html[data-theme="paper"] .shead h2 em,
+html[data-theme="paper"] .hero h1 em { font-style: italic; }
+
+/* ---------- Buttons: terracotta card ---------- */
+html[data-theme="paper"] .btn { font-weight: 600; letter-spacing: .01em; }
+html[data-theme="paper"] .btn-accent { background: var(--accent); color: var(--on-accent); box-shadow: 3px 4px 0 -1px #7d2f1a, 0 10px 16px -12px rgba(58, 38, 20, .6); }
+html[data-theme="paper"] .btn-accent::before { background: #f3d27a; border-radius: 1px; transform: rotate(45deg); width: 7px; height: 7px; }
+html[data-theme="paper"] .btn-ghost { background: var(--paper); border-color: #b9a684; box-shadow: 3px 4px 0 -1px #dccdb0; }
+html[data-theme="paper"] .btn:hover,
+html[data-theme="paper"] .btn:focus-visible { transform: translate(-1px, -2px); }
+html[data-theme="paper"] .btn-accent:hover,
+html[data-theme="paper"] .btn-accent:focus-visible { box-shadow: 5px 6px 0 -1px #7d2f1a, 0 16px 22px -12px rgba(58, 38, 20, .6); }
+html[data-theme="paper"] .btn-ghost:hover,
+html[data-theme="paper"] .btn-ghost:focus-visible { box-shadow: 5px 6px 0 -1px #e3a39b, 0 14px 20px -14px rgba(58, 38, 20, .55); }
+html[data-theme="paper"] .pill { letter-spacing: .03em; font-size: 12px; }
+
+/* ---------- Header ---------- */
+html[data-theme="paper"] .top { box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 8px 16px -14px rgba(58, 38, 20, .5); }
+html[data-theme="paper"] .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px; background: color-mix(in srgb, #f3ead8 92%, transparent); -webkit-mask: var(--pp-tear) 0 0 / 300px 8px repeat-x; mask: var(--pp-tear) 0 0 / 300px 8px repeat-x; transform: scaleY(-1); pointer-events: none; }
+html[data-theme="paper"] .crumb { background: var(--paper); border-color: var(--line); box-shadow: 2px 3px 0 -1px #dccdb0; text-transform: none; letter-spacing: 0; }
+html[data-theme="paper"] .crumb-town::before { border-radius: 1px; transform: rotate(45deg); }
+html[data-theme="paper"] .menu a[aria-current]:not(.btn) { background: transparent; box-shadow: inset 0 -3px 0 var(--accent); color: var(--ink); }
+html[data-theme="paper"] .menu a:not(.btn):hover,
+html[data-theme="paper"] .menu a:not(.btn):focus-visible { background: var(--paper); box-shadow: 2px 3px 0 -1px #dccdb0; }
+html[data-theme="paper"] .menu .btn[aria-current] { box-shadow: 3px 4px 0 -1px #7d2f1a, 0 0 0 3px color-mix(in srgb, var(--ink) 30%, transparent); }
+
+/* ---------- Torn-paper labels (kicker, eyebrows, entry tags, tags) ---------- */
+html[data-theme="paper"] .kicker,
+html[data-theme="paper"] .eyebrow,
+html[data-theme="paper"] .enter-tag,
+html[data-theme="paper"] .tag {
+  display: inline-block; width: fit-content; position: relative;
+  padding: 6px 14px 5px; border: 0; border-radius: 0;
+  background: var(--pp-grain), var(--pp-label); color: var(--ink);
+  font-weight: 650; font-size: 12px;
+  clip-path: polygon(0 8%, 4% 0, 30% 6%, 56% 0, 80% 5%, 100% 0, 98% 30%, 100% 62%, 97% 100%, 70% 94%, 44% 100%, 18% 95%, 2% 100%, 3% 66%, 0 34%);
+  transform: rotate(-1.2deg);
+}
+html[data-theme="paper"] .eyebrow { background: var(--pp-grain), #f0cfc6; }
+html[data-theme="paper"] .tag { background: var(--pp-grain), #f0cfc6; justify-self: start; }
+html[data-theme="paper"] .enter-tag { background: var(--pp-grain), #dfe5cf; transform: rotate(.8deg); }
+html[data-theme="paper"] .enter-line { height: 0; border-top: 1.5px dashed #b9a684; background: none; }
+
+/* ---------- Hero ---------- */
+html[data-theme="paper"] .hero-panel {
+  background: var(--pp-grain), var(--panel-bg); border: 0; border-radius: 3px;
+  box-shadow: 7px 8px 0 -2px var(--pp-sheet-a), 7px 8px 0 -1px rgba(58, 38, 20, .12), var(--pp-card-sh);
+}
+html[data-theme="paper"] .doors { border-top: 1.5px dashed #b9a684; }
+html[data-theme="paper"] .door { border-radius: 3px; }
+html[data-theme="paper"] .door:hover,
+html[data-theme="paper"] .door:focus-visible { background: var(--surface); box-shadow: 3px 4px 0 -1px #f0cfc6, 0 10px 16px -12px rgba(58, 38, 20, .55); }
+html[data-theme="paper"] .door .pill { background: var(--accent); color: var(--on-accent); }
+html[data-theme="paper"] .hint { background: var(--pp-grain), var(--paper); border: 0; border-radius: 2px; text-transform: none; transform: rotate(-.6deg); }
+html[data-theme="paper"] .hint-dot { border-radius: 1px; transform: rotate(45deg); }
+/* Grain over the hero art (layer made in paper.js; blend set on the layer itself) */
+html[data-theme="paper"] .pp-grain { background: var(--pp-grain); mix-blend-mode: multiply; opacity: .55; }
+
+/* ---------- Town ---------- */
+html[data-theme="paper"] .town .ground { filter: url(#ppGround); }
+html[data-theme="paper"] .town .lift > .plate { filter: url(#ppPlate); }
+html[data-theme="paper"] .town .pp-body { filter: url(#ppBody); }
+html[data-theme="paper"] .town .tree { filter: url(#ppTree); }
+html[data-theme="paper"] .town .bld-how .ms { filter: url(#ppMs); }
+html[data-theme="paper"] .town .road-line { stroke-dasharray: 10 8; }
+html[data-theme="paper"] .town .halo { opacity: .7; }
+html[data-theme="paper"] .town .ms-sign { rx: 2px; }
+html[data-theme="paper"] .mtext { font-family: var(--font-sans); font-weight: 650; letter-spacing: .04em; }
+html[data-theme="paper"] .bld .lift { transition: transform .45s cubic-bezier(.25, 1.5, .45, 1); }
+html[data-theme="paper"] .bld:hover .lift,
+html[data-theme="paper"] .bld:focus-visible .lift { transform: translateY(-12px); }
+html[data-theme="paper"] .town .bld:hover .pp-body,
+html[data-theme="paper"] .town .bld:focus-visible .pp-body { filter: url(#ppBodyHi); }
+html[data-theme="paper"] .town .bld.is-here:not(:hover):not(:focus-visible) .pp-body { filter: url(#ppHere); }
+/* Cut-paper trees replace the round ones (made in paper.js) */
+html[data-theme="paper"] .tree.pp-cut > .leaf,
+html[data-theme="paper"] .tree.pp-cut > .leaf-hi { display: none; }
+/* Icons outside the hero: a soft card shadow under the little model */
+html[data-theme="paper"] svg[data-icon] { filter: drop-shadow(3px 4px 2px rgba(58, 38, 20, .26)); }
+
+/* ---------- Tip: a paper tag on a string ---------- */
+html[data-theme="paper"] .tip {
+  background: var(--pp-grain), #fbf6ea; color: var(--ink);
+  border-radius: 3px 3px 3px 3px; padding: 14px 16px 13px 30px;
+  transform: translate(-50%, calc(-100% - 14px)) rotate(-2deg);
+  box-shadow: inset 0 0 0 1px rgba(58, 38, 20, .1), 4px 5px 0 -1px #e3a39b, var(--shadow-tip);
+}
+html[data-theme="paper"] .tip.tip-left { transform: translate(-100%, -50%) rotate(-2deg); }
+html[data-theme="paper"] .tip::before { content: ""; position: absolute; left: 11px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: #e9dcc2; box-shadow: inset 1px 1px 2px rgba(58, 38, 20, .45), 0 0 0 2px #e3a940; }
+html[data-theme="paper"] .tip::after { content: ""; position: absolute; left: 15px; top: -18px; width: 1.5px; height: 36px; background: #8a7a5e; transform: rotate(-14deg); transform-origin: bottom; opacity: .8; }
+html[data-theme="paper"] .tip strong { font-family: var(--font-display); font-weight: 600; font-size: 19px; color: var(--ink); }
+html[data-theme="paper"] .tip-num { color: var(--accent-ink); font-weight: 650; }
+html[data-theme="paper"] .tip-line { color: var(--ink-2); }
+html[data-theme="paper"] .tip .pill-on { background: var(--accent); color: var(--on-accent); border-radius: 2px; box-shadow: 2px 3px 0 -1px #7d2f1a; }
+
+/* ---------- Mini-map: a small card pinned in the corner ---------- */
+html[data-theme="paper"] .minimap { background: var(--pp-grain), var(--minimap-bg); border: 0; border-radius: 3px; box-shadow: 5px 6px 0 -1px var(--pp-sheet-d), var(--shadow-float); }
+html[data-theme="paper"] .mm-head .mono { font-weight: 700; }
+html[data-theme="paper"] .mini { filter: drop-shadow(2px 4px 2px rgba(58, 38, 20, .22)); }
+html[data-theme="paper"] .here-dot { border-radius: 1px; transform: rotate(45deg); }
+
+/* ---------- Sections: stacked sheets with torn top edges ---------- */
+html[data-theme="paper"] .stop { position: relative; background: var(--pp-grain), var(--pp-fibre), var(--section-bg); box-shadow: 0 -14px 24px -22px rgba(58, 38, 20, .6); }
+html[data-theme="paper"] .stop:nth-of-type(odd) { background: var(--pp-grain), var(--section-alt-bg); }
+html[data-theme="paper"] .stop::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -13px; height: 14px; pointer-events: none;
+  background: var(--section-bg);
+  -webkit-mask: var(--pp-tear) 0 0 / 300px 14px repeat-x; mask: var(--pp-tear) 0 0 / 300px 14px repeat-x;
+  filter: drop-shadow(0 -2px 1.5px rgba(58, 38, 20, .16));
+}
+html[data-theme="paper"] .stop:nth-of-type(odd)::before { background: var(--section-alt-bg); -webkit-mask-position: 120px 0; mask-position: 120px 0; }
+
+html[data-theme="paper"] .shead-art { background: var(--pp-grain), var(--art-bg); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(58, 38, 20, .08), 5px 6px 0 -1px var(--pp-sheet-b); }
+html[data-theme="paper"] .svc-jump { background: var(--pp-grain), var(--paper); border: 0; border-radius: 3px; box-shadow: var(--pp-card-sh); }
+html[data-theme="paper"] .svc-jump:hover,
+html[data-theme="paper"] .svc-jump:focus-visible { transform: translate(-1px, -4px) rotate(-.6deg); box-shadow: 4px 6px 0 -1px var(--pp-sheet-a), 0 18px 26px -16px rgba(58, 38, 20, .6); }
+
+/* Cards: a sheet of card with a coloured sheet peeking out behind it */
+html[data-theme="paper"] .room,
+html[data-theme="paper"] .module,
+html[data-theme="paper"] .person,
+html[data-theme="paper"] .form,
+html[data-theme="paper"] .gallery .frame { background: var(--pp-grain), var(--surface); border: 0; border-radius: 3px; }
+html[data-theme="paper"] .room { box-shadow: 7px 8px 0 -2px var(--pp-sheet-a), var(--pp-card-sh); }
+html[data-theme="paper"] .room:nth-of-type(4n+2) { box-shadow: 7px 8px 0 -2px var(--pp-sheet-b), var(--pp-card-sh); }
+html[data-theme="paper"] .room:nth-of-type(4n+3) { box-shadow: 7px 8px 0 -2px var(--pp-sheet-c), var(--pp-card-sh); }
+html[data-theme="paper"] .room:nth-of-type(4n) { box-shadow: 7px 8px 0 -2px var(--pp-sheet-d), var(--pp-card-sh); }
+html[data-theme="paper"] .room-side { border-right: 1.5px dashed #c9b893; }
+html[data-theme="paper"] .items li { background: var(--pp-grain), var(--bg); border-radius: 2px; }
+html[data-theme="paper"] .module { box-shadow: 4px 5px 0 -1px #e8dcc4, var(--pp-card-sh); }
+html[data-theme="paper"] .person { box-shadow: 6px 7px 0 -2px var(--pp-sheet-c), var(--pp-card-sh); }
+html[data-theme="paper"] .person img { box-shadow: 0 0 0 5px #fdf9f0, 3px 5px 0 4px #e3a39b; }
+html[data-theme="paper"] .form { box-shadow: 7px 8px 0 -2px var(--pp-sheet-d), var(--pp-card-sh); }
+html[data-theme="paper"] .gallery .frame { box-shadow: 7px 8px 0 -2px var(--pp-sheet-b), var(--pp-card-sh); }
+html[data-theme="paper"] .frame-art { background: var(--pp-grain), var(--frame-art-bg); border-right: 0; box-shadow: inset -8px 0 0 var(--pp-sheet-a); }
+html[data-theme="paper"] .frame:hover,
+html[data-theme="paper"] .frame:focus-visible { transform: translate(-2px, -4px); box-shadow: 10px 12px 0 -2px var(--pp-sheet-b), 0 26px 36px -20px rgba(58, 38, 20, .55); }
+
+/* Dark ink blocks: ink-blue card */
+html[data-theme="paper"] .ai-line,
+html[data-theme="paper"] .mode-card,
+html[data-theme="paper"] .next { background: var(--pp-grain), var(--dark); border-radius: 3px; }
+html[data-theme="paper"] .ai-tag { border-radius: 1px; }
+html[data-theme="paper"] .mode-card { box-shadow: 4px 5px 0 -1px var(--pp-sheet-b), 0 14px 22px -16px rgba(31, 47, 82, .7); }
+html[data-theme="paper"] .next { box-shadow: 5px 6px 0 -1px var(--pp-sheet-a), 0 14px 22px -16px rgba(31, 47, 82, .7); }
+html[data-theme="paper"] .next:hover,
+html[data-theme="paper"] .next:focus-visible { transform: translate(-1px, -3px); box-shadow: 8px 9px 0 -1px var(--pp-sheet-a), var(--shadow-next-hover); }
+html[data-theme="paper"] .next-icon { border-radius: 2px; }
+html[data-theme="paper"] .next-arrow { border-radius: 3px; box-shadow: 2px 3px 0 -1px #7d2f1a; }
+html[data-theme="paper"] .next-name { font-weight: 560; }
+html[data-theme="paper"] .nextdoor { text-transform: none; }
+html[data-theme="paper"] .nextdoor:hover,
+html[data-theme="paper"] .nextdoor:focus-visible { box-shadow: 2px 3px 0 -1px #e3a39b; }
+
+/* ---------- Try your AI OS ---------- */
+html[data-theme="paper"] .try { background: var(--pp-grain), var(--try-bg); border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(58, 38, 20, .08), 8px 9px 0 -2px var(--pp-sheet-c), var(--pp-card-sh); }
+html[data-theme="paper"] .chip { background: var(--paper); border-color: #c9b893; box-shadow: 2px 3px 0 -1px #dccdb0; }
+html[data-theme="paper"] .chip[aria-pressed="true"] { background: var(--dark); border-color: var(--dark); box-shadow: 2px 3px 0 -1px var(--pp-sheet-a); }
+html[data-theme="paper"] .chip:hover,
+html[data-theme="paper"] .chip:focus-visible { transform: translate(-1px, -2px); box-shadow: 3px 4px 0 -1px var(--pp-sheet-a), 0 10px 14px -10px rgba(58, 38, 20, .5); }
+html[data-theme="paper"] .seg { background: var(--paper); border-color: #c9b893; }
+html[data-theme="paper"] .screen { border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(58, 38, 20, .1), var(--pp-card-sh); background: var(--pp-grain), var(--surface); }
+html[data-theme="paper"] .scr-bar { background: var(--pp-grain), var(--dark); }
+html[data-theme="paper"] .dots i { border-radius: 1px; }
+html[data-theme="paper"] .dots i:nth-child(2) { background: #e3a940; }
+html[data-theme="paper"] .dots i:nth-child(3) { background: #93ab84; }
+html[data-theme="paper"] .kpi { background: var(--pp-grain), var(--bg); border-radius: 2px; box-shadow: 2px 3px 0 -1px #e3d5b8; }
+html[data-theme="paper"] .q { background: var(--surface); border-radius: 2px; }
+html[data-theme="paper"] .q-confirm { background: var(--ok-bg); }
+
+/* ---------- How we work ---------- */
+html[data-theme="paper"] .stages::before { border-radius: 1px; box-shadow: 2px 3px 0 -1px rgba(58, 38, 20, .15); }
+html[data-theme="paper"] .post { border-radius: 2px; box-shadow: 2px 3px 0 -1px rgba(58, 38, 20, .25); }
+html[data-theme="paper"] .stage.active .post { box-shadow: 3px 4px 0 -1px #7d2f1a; }
+html[data-theme="paper"] .stage h3 { font-weight: 560; }
+html[data-theme="paper"] .dash { background: var(--pp-grain), var(--dark); border-radius: 3px; box-shadow: 8px 9px 0 -2px var(--pp-sheet-b), var(--shadow-dash); }
+html[data-theme="paper"] .marker { border-radius: 2px; }
+html[data-theme="paper"] .marker[aria-current="step"] { box-shadow: 2px 3px 0 -1px #7d2f1a; }
+html[data-theme="paper"] .stat,
+html[data-theme="paper"] .chart { border-radius: 2px; }
+html[data-theme="paper"] .di { border-radius: 2px; }
+html[data-theme="paper"] .sample,
+html[data-theme="paper"] .sample-mini,
+html[data-theme="paper"] .foot-note { border-radius: 1px; }
+
+/* ---------- Footer: the last ink-blue sheet ---------- */
+html[data-theme="paper"] .foot { position: relative; background: var(--pp-grain), var(--foot-bg); }
+html[data-theme="paper"] .foot::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -13px; height: 14px; pointer-events: none; background: var(--foot-bg);
+  -webkit-mask: var(--pp-tear) 60px 0 / 300px 14px repeat-x; mask: var(--pp-tear) 60px 0 / 300px 14px repeat-x;
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 760px) {
+  html[data-theme="paper"] .hero { background: var(--pp-grain), var(--pp-fibre), var(--hero-bg); }
+  html[data-theme="paper"] .hero-panel { box-shadow: 5px 6px 0 -2px var(--pp-sheet-a), var(--pp-card-sh); background: var(--pp-grain), var(--panel-bg); }
+  html[data-theme="paper"] .strip { padding: 6px 16px 18px; }
+  html[data-theme="paper"] .strip-hint { text-transform: none; }
+  html[data-theme="paper"] .strip-hint::before { border-radius: 1px; transform: rotate(45deg); }
+  html[data-theme="paper"] .strip-item { background: var(--pp-grain), var(--paper); border: 0; border-radius: 3px; box-shadow: 4px 5px 0 -1px var(--pp-sheet-a), var(--pp-card-sh); }
+  html[data-theme="paper"] .strip li:nth-child(4n+2) .strip-item { box-shadow: 4px 5px 0 -1px var(--pp-sheet-b), var(--pp-card-sh); }
+  html[data-theme="paper"] .strip li:nth-child(4n+3) .strip-item { box-shadow: 4px 5px 0 -1px var(--pp-sheet-c), var(--pp-card-sh); }
+  html[data-theme="paper"] .strip li:nth-child(4n) .strip-item { box-shadow: 4px 5px 0 -1px var(--pp-sheet-d), var(--pp-card-sh); }
+  html[data-theme="paper"] .strip-name { font-family: var(--font-display); font-weight: 600; }
+  html[data-theme="paper"] .bottombar { background: var(--pp-grain), var(--bottombar-bg); border-radius: 3px; box-shadow: 4px 5px 0 -1px var(--pp-sheet-a), var(--shadow-bottombar); }
+  html[data-theme="paper"] .room { box-shadow: 5px 6px 0 -2px var(--pp-sheet-a), var(--pp-card-sh); }
+}

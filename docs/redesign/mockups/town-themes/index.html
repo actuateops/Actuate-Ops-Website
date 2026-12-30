@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actuate Ops · Town map, theme review</title>
+<meta name="description" content="Town map themes: the Actuate Ops home page as a small illustrated town, in seven looks to compare.">
+<link rel="preload" href="../shared/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes/today.css">
+<link rel="stylesheet" href="themes/classic.css">
+<link rel="stylesheet" href="themes/night.css">
+<link rel="stylesheet" href="themes/clay.css">
+<link rel="stylesheet" href="themes/blueprint.css">
+<link rel="stylesheet" href="themes/pixel.css">
+<link rel="stylesheet" href="themes/paper.css">
+<link rel="stylesheet" href="picker.css">
+<script src="themes/registry.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <a class="brand" href="#home" data-go="home" aria-label="Actuate Ops, home">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path class="bm-top" d="M16 3 28 10 16 17 4 10Z" fill="#ff6a3d"/><path class="bm-left" d="M4 10v12l12 7V17Z" fill="#1d2230"/><path class="bm-right" d="M28 10v12l-12 7V17Z" fill="#4b5368"/></svg>
+    <span>Actuate Ops</span>
+  </a>
+  <nav class="crumb" aria-label="Where you are">
+    <span class="crumb-town">Town</span><span class="crumb-rest" id="crumbRest"></span>
+  </nav>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav class="menu" id="menu" aria-label="Main"></nav>
+</header>
+
+<main id="main">
+  <section id="home" class="hero" aria-labelledby="hero-title">
+    <div class="cam" id="cam">
+      <div class="town-wrap" id="townWrap"></div>
+    </div>
+    <div class="veil" id="veil" aria-hidden="true"></div>
+    <div class="hero-panel" id="heroPanel"></div>
+    <div class="strip-wrap" id="stripWrap"></div>
+    <p class="hint" id="hint"><span class="hint-dot" aria-hidden="true"></span><span>Scroll, or click a building</span></p>
+  </section>
+
+  <section id="services" class="stop" aria-labelledby="services-title"></section>
+  <section id="ai-os" class="stop" aria-labelledby="ai-os-title"></section>
+  <section id="how" class="stop" aria-labelledby="how-title"></section>
+  <section id="work" class="stop" aria-labelledby="work-title"></section>
+  <section id="about" class="stop" aria-labelledby="about-title"></section>
+  <section id="talk" class="stop" aria-labelledby="talk-title"></section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<aside class="minimap" id="minimap" aria-label="Town map"></aside>
+<nav class="bottombar" id="bottombar" aria-label="Town map, compact"></nav>
+<div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
+
+<script src="../shared/content.js"></script>
+<script src="themes/today.js"></script>
+<script src="themes/classic.js"></script>
+<script src="themes/night.js"></script>
+<script src="themes/clay.js"></script>
+<script src="themes/blueprint.js"></script>
+<script src="themes/pixel.js"></script>
+<script src="themes/paper.js"></script>
+<script src="app.js"></script>
+<script src="picker.js"></script>
+</body>
+</html>

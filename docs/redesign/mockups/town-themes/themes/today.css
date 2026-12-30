@@ -1,0 +1,3 @@
+/* Theme "today": the town as it is now. The defaults on :root in style.css
+   are this theme, so nothing needs overriding here. */
+html[data-theme="today"] { }
