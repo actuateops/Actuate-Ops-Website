@@ -1,0 +1,168 @@
+/* Theme "glass-light": rosy-peach frosted glass over a light, warm flowing
+   wallpaper. Only tokens live here; the glass structure both glass themes
+   share is in glass-dark.css (rules under html[data-theme^="glass-"]).
+
+   Contrast (worst case: frame glass .68 over the darkest wallpaper colour
+   #9070cc, result L .53; popovers L .77+):
+   ink #2b1a14 11, ink-2 #5a3d30 5.3, label #5a3d30 5.3, accent-ink
+   #7f3005 5.0, on-accent #1f0f05 on #e47f22..#f59a43 6.6+, tag ink #2b1a14,
+   on-dark (dark ink on cream popovers) 13+, on-dark-faint #6e5040 5.9,
+   green #1c6b42 4.9, chart line #c8650f 3.2 (graphic), focus #8a3d0e 4.0+,
+   input border 3.5. */
+html[data-theme="glass-light"] {
+  color-scheme: light;
+  --font-sans: "Inter", "SF Pro Text", system-ui, -apple-system, sans-serif;
+  --font-mono: "Inter", "SF Pro Text", system-ui, -apple-system, sans-serif;
+  --font-display: "Inter", "SF Pro Display", system-ui, -apple-system, sans-serif;
+  --display-weight: 700;
+  --heading-weight: 650;
+  --display-tracking: -.035em;
+  --label-case: uppercase;
+  --label-tracking: .14em;
+
+  --bg: rgba(255, 255, 255, .36);
+  --paper: rgba(255, 250, 246, .5);
+  --surface: rgba(255, 255, 255, .3);
+  --surface-muted: rgba(255, 238, 230, .4);
+  --ink: #2b1a14;
+  --ink-2: #5a3d30;
+  --line: rgba(110, 60, 40, .16);
+  --line-soft: rgba(110, 60, 40, .11);
+  --line-faint: rgba(110, 60, 40, .08);
+  --line-strong: rgba(90, 50, 35, .7);
+
+  --accent: #ee8a2b;
+  --accent-ink: #7f3005;
+  --accent-soft: rgba(238, 138, 43, .14);
+  --on-accent: #1f0f05;
+
+  --dark: rgba(255, 244, 236, .86);
+  --dark-raised: rgba(255, 255, 255, .55);
+  --dark-row: rgba(255, 255, 255, .32);
+  --dark-row-on: rgba(255, 255, 255, .7);
+  --dark-inset: rgba(255, 255, 255, .55);
+  --dark-line: rgba(110, 60, 40, .18);
+  --dark-line-2: rgba(110, 60, 40, .4);
+  --on-dark: #2b1a14;
+  --on-dark-body: #3a251c;
+  --on-dark-soft: #4a3226;
+  --on-dark-muted: #5a3d30;
+  --on-dark-faint: #6e5040;
+  --accent-on-dark: #7f3005;
+
+  --green: #1c6b42;
+  --ok-bg: rgba(60, 180, 110, .16);
+  --ok-line: rgba(40, 140, 80, .35);
+  --ok-strong: #2fa866;
+  --sample-bg: #fff1c9;
+  --sample-ink: #5b3f00;
+  --note-bg: rgba(255, 240, 200, .6);
+  --note-ink: #5b4300;
+  --note-line: rgba(180, 140, 40, .3);
+  --draft-bg: rgba(120, 90, 220, .14);
+  --draft-ink: #43308f;
+
+  --header-bg: linear-gradient(180deg, rgba(255, 238, 230, .62), rgba(255, 228, 218, .66));
+  --header-line: rgba(255, 255, 255, .7);
+  --header-blur: 22px;
+  --hover-bg: rgba(255, 255, 255, .6);
+  --hero-bg: transparent;
+  --panel-bg: linear-gradient(180deg, rgba(255, 236, 228, .64), rgba(255, 226, 216, .68));
+  --panel-line: rgba(255, 255, 255, .75);
+  --panel-blur: 26px;
+  --veil-bg: #f7dcd0;
+  --section-bg: transparent;
+  --section-alt-bg: transparent;
+  --art-bg: linear-gradient(160deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .18));
+  --try-bg: rgba(255, 255, 255, .18);
+  --frame-art-bg: linear-gradient(160deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, .12));
+  --screen-line: rgba(255, 255, 255, .75);
+  --road-stripe: rgba(238, 138, 43, .75);
+  --road-stripe-2: rgba(238, 138, 43, .35);
+  --minimap-bg: linear-gradient(180deg, rgba(255, 240, 232, .68), rgba(255, 228, 218, .72));
+  --minimap-blur: 20px;
+  --bottombar-bg: rgba(255, 240, 232, .84);
+  --foot-bg: transparent;
+  --foot-ink: #4a3226;
+
+  --chart-line: #c8650f;
+  --chart-grid: rgba(110, 60, 40, .14);
+  --chart-axis: rgba(90, 50, 35, .5);
+  --chart-label: #5a3d30;
+  --chart-hover: #7f3005;
+
+  --brand-top: #ee8a2b;
+  --brand-left: #5a3d30;
+  --brand-right: #8f6a58;
+
+  --win-lit: #ffcf88;
+  --ms-hover-sign: #ee8a2b;
+  --ms-hover-text: #1f0f05;
+  --town-hover-filter: drop-shadow(0 18px 14px rgba(120, 50, 30, .3)) drop-shadow(0 0 12px rgba(238, 138, 43, .85));
+  --town-here-filter: drop-shadow(0 0 8px rgba(238, 138, 43, .5));
+  --how-hover-filter: drop-shadow(0 0 10px rgba(238, 138, 43, .9));
+  --agents-filter: drop-shadow(0 0 4px rgba(238, 138, 43, .8));
+  --mini-hover-filter: drop-shadow(0 0 14px rgba(238, 138, 43, .9));
+  --mini-here-stroke: #b5520f;
+
+  --shadow-ink: #5a2a1c;
+  --glow: 0 0 0 3px rgba(238, 138, 43, .3), 0 12px 28px -10px rgba(238, 138, 43, .6);
+  --lift: 0 24px 44px -18px rgba(110, 40, 30, .4);
+  --shadow-panel: 0 40px 80px -34px rgba(110, 40, 30, .45);
+  --shadow-soft: 0 6px 16px -10px rgba(110, 40, 30, .35);
+  --shadow-hint: 0 14px 30px -14px rgba(110, 40, 30, .4);
+  --shadow-float: 0 28px 50px -22px rgba(110, 40, 30, .45);
+  --shadow-screen: 0 34px 70px -32px rgba(110, 40, 30, .45);
+  --shadow-dash: 0 34px 70px -32px rgba(110, 40, 30, .45);
+  --shadow-tip: 0 24px 50px -18px rgba(110, 40, 30, .5);
+  --shadow-card: 0 18px 40px -28px rgba(110, 40, 30, .4);
+  --shadow-next-hover: 0 20px 44px -16px rgba(238, 138, 43, .6);
+  --shadow-bottombar: 0 18px 36px -14px rgba(110, 40, 30, .5);
+  --shadow-hovcard: 0 12px 24px -10px rgba(110, 40, 30, .45);
+  --ring-soft: 0 0 0 4px rgba(238, 138, 43, .3);
+
+  --radius-btn: 12px;
+  --radius-panel: 20px;
+  --radius-card: 20px;
+  --radius-box: 16px;
+
+  --focus-color: #8a3d0e;
+
+  --g-frame: linear-gradient(180deg, rgba(255, 236, 228, .66), rgba(255, 226, 216, .7));
+  --g-pop: linear-gradient(180deg, rgba(255, 248, 242, .92), rgba(255, 240, 232, .94));
+  --g-pop-soft: linear-gradient(180deg, rgba(255, 246, 240, .74), rgba(255, 236, 228, .78));
+  --g-border: rgba(255, 255, 255, .72);
+  --g-border-soft: rgba(255, 255, 255, .55);
+  --g-edge: rgba(255, 255, 255, .9);
+  --g-sheen: rgba(255, 255, 255, .28);
+  --g-sheen-hero: rgba(255, 255, 255, .36);
+  --g-pill: rgba(255, 255, 255, .62);
+  --g-label: #5a3d30;
+  --g-tag-ink: #2b1a14;
+  --g-wall-fallback: radial-gradient(60% 60% at 15% 8%, #ffc66e 0%, rgba(255, 198, 110, 0) 70%), radial-gradient(55% 50% at 50% 55%, #f68c5c 0%, rgba(246, 140, 92, 0) 70%), radial-gradient(60% 55% at 72% 95%, #e27ca8 0%, rgba(226, 124, 168, 0) 70%), #f3d9d4;
+  --g-vignette: radial-gradient(130% 100% at 38% 35%, transparent 55%, rgba(252, 236, 240, .55) 100%);
+  --g-spot: radial-gradient(closest-side, rgba(255, 255, 255, .7), rgba(255, 244, 230, .25) 50%, transparent);
+
+  --t-edge: rgba(255, 255, 255, .95);
+  --t-edge-hot: #e5701a;
+  --t-ground: rgba(255, 255, 255, .34);
+  --t-ground-side-l: rgba(255, 255, 255, .45);
+  --t-ground-side-r: rgba(205, 140, 128, .4);
+  --t-ground-edge: rgba(255, 255, 255, .9);
+  --t-road: rgba(150, 80, 66, .16);
+  --t-road-how: rgba(238, 138, 43, .38);
+  --t-road-cross: rgba(238, 138, 43, .52);
+  --t-plate: rgba(255, 255, 255, .42);
+  --t-plate-side: rgba(255, 255, 255, .26);
+  --t-leaf: rgba(255, 196, 168, .55);
+  --t-leaf-hi: rgba(255, 255, 255, .65);
+  --t-trunk: rgba(140, 90, 70, .6);
+  --t-win: rgba(255, 255, 255, .55);
+  --t-door: rgba(90, 46, 34, .5);
+  --t-sign: rgba(255, 247, 240, .94);
+  --t-sign-text: #2b1a14;
+  --t-halo: .45;
+}
+/* Light glass reads better with a faint warm outline under the white edge */
+html[data-theme="glass-light"] .top, html[data-theme="glass-light"] .hero-panel, html[data-theme="glass-light"] .stop > .wrap { outline: 1px solid rgba(150, 70, 50, .08); outline-offset: 0; }
+html[data-theme="glass-light"] .chip[aria-pressed="true"] .tick::after { color: #ffd6a8; }
