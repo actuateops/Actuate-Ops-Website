@@ -10,3 +10,5 @@ web/shots/
 os/shots/
 # Static design mocks, kept out of the product build
 os/mocks/
+# Redesign mockup screenshots
+docs/redesign/shots/

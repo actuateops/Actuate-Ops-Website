@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Actuate Ops · Mockup D, the desktop</title>
+  <meta name="description" content="Actuate Ops home page mockup: the site as a desktop with apps and a dock.">
+  <link rel="preload" href="../shared/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Wallpaper (decorative) -->
+  <div class="wallpaper" aria-hidden="true">
+    <svg class="wallpaper__shapes" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="wp-a" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#b9a8ff" stop-opacity=".75"/>
+          <stop offset="1" stop-color="#ffc3a6" stop-opacity=".55"/>
+        </linearGradient>
+        <linearGradient id="wp-b" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#9fe0d4" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#9fb2ff" stop-opacity=".5"/>
+        </linearGradient>
+        <filter id="wp-blur"><feGaussianBlur stdDeviation="28"/></filter>
+      </defs>
+      <path filter="url(#wp-blur)" fill="url(#wp-a)" d="M-80 560C160 420 360 640 620 520S1040 180 1300 260 1560 520 1560 520V980H-80Z"/>
+      <path filter="url(#wp-blur)" fill="url(#wp-b)" d="M-80 760C220 640 420 820 760 720S1180 520 1520 640V980H-80Z"/>
+      <circle filter="url(#wp-blur)" cx="1130" cy="170" r="150" fill="#ffd9c2" opacity=".7"/>
+    </svg>
+    <div class="wallpaper__grain"></div>
+  </div>
+
+  <!-- Menu bar -->
+  <header class="menubar" id="menubar">
+    <a class="menubar__logo" href="#home" data-open="home" aria-label="Actuate Ops, home">
+      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5cff"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M9 23 16 8l7 15M11.6 18h8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="menubar__brand">Actuate Ops</span>
+    </a>
+    <p class="menubar__crumb" aria-label="You are here"><span class="sep" aria-hidden="true">›</span> <span id="crumb">Home</span></p>
+    <nav class="menubar__nav" aria-label="Main">
+      <ul id="menu-list"></ul>
+    </nav>
+    <div class="menubar__right">
+      <button class="menubar__search" id="search-btn" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="menubar__search-label">Search</span>
+        <kbd class="kbd" id="kbd-hint">⌘K</kbd>
+      </button>
+      <a class="btn btn--primary btn--sm menubar__cta" href="#talk" data-open="talk" id="menubar-cta"></a>
+      <time class="menubar__clock" id="clock" aria-label="Local time"></time>
+      <button class="menubar__menu" id="menu-btn" type="button" aria-expanded="false" aria-controls="sheet">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Menu</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Phone menu sheet -->
+  <div class="sheet" id="sheet" hidden>
+    <nav aria-label="Main (phone)"><ul id="sheet-list"></ul></nav>
+  </div>
+
+  <main id="main">
+    <section id="home" class="desk" data-app="home" aria-labelledby="hero-title" tabindex="-1"></section>
+    <section id="services" class="win" data-app="services" aria-labelledby="services-title" tabindex="-1"></section>
+    <section id="ai-os" class="win" data-app="ai-os" aria-labelledby="ai-os-title" tabindex="-1"></section>
+    <section id="how" class="win" data-app="how" aria-labelledby="how-title" tabindex="-1"></section>
+    <section id="work" class="win" data-app="work" aria-labelledby="work-title" tabindex="-1"></section>
+    <section id="about" class="win" data-app="about" aria-labelledby="about-title" tabindex="-1"></section>
+    <section id="talk" class="win" data-app="talk" aria-labelledby="talk-title" tabindex="-1"></section>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+
+  <!-- Dock -->
+  <div class="dock-wrap">
+    <p class="dock-hint" id="dock-hint"><span>Open an app from the dock</span> <span class="dock-hint__or">or press <kbd class="kbd kbd--light" id="kbd-hint-2">⌘K</kbd></span> <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+    <nav class="dock" id="dock" aria-label="Dock: open a section"></nav>
+  </div>
+
+  <!-- Command palette -->
+  <dialog class="palette" id="palette" aria-label="Search sections and services">
+    <div class="palette__box">
+      <div class="palette__field">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" placeholder="Search sections and services" autocomplete="off" spellcheck="false">
+        <button class="palette__close" type="button" id="palette-close">Close</button>
+      </div>
+      <ul class="palette__list" id="palette-list" role="listbox" aria-label="Results"></ul>
+      <p class="palette__keys"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">Enter</kbd> open</span><span><kbd class="kbd">Esc</kbd> close</span></p>
+    </div>
+  </dialog>
+
+  <script src="../shared/content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

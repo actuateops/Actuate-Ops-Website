@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actuate Ops · IT services, built with AI (Concept C: Journey path)</title>
+  <meta name="description" content="Mockup C for the Actuate Ops home page: a journey path through our services, Your AI OS and how we work.">
+  <link rel="preload" href="../shared/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="terrain" aria-hidden="true"><svg id="terrain-svg"></svg></div>
+
+  <header class="top" id="top">
+    <a class="brand" href="#home" aria-label="Actuate Ops, back to start">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="M8 22 C12 10, 20 22, 24 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="10" r="3" fill="currentColor"/></svg>
+      <span>Actuate Ops</span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Main">
+      <ul id="menu-list"></ul>
+    </nav>
+    <a class="btn btn-primary btn-sm top-cta" href="#talk" data-nav="talk" id="top-cta">Talk to us</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" id="menu-btn">
+      <span class="menu-btn-bars" aria-hidden="true"></span><span>Menu</span>
+    </button>
+  </header>
+
+  <aside class="hud" id="hud" aria-label="Your route">
+    <p class="hud-where"><span class="hud-count" id="hud-count">Stop 1 of 7</span><span class="hud-sep" aria-hidden="true">·</span><strong id="hud-name">Home</strong></p>
+    <ol class="hud-route" id="hud-route"></ol>
+    <a class="hud-next" id="hud-next" href="#services"><span class="hud-next-k">Next</span> <b id="hud-next-name">Services</b> <span aria-hidden="true">↓</span></a>
+    <div class="hud-bar" aria-hidden="true"><span id="hud-bar-fill"></span></div>
+  </aside>
+
+  <main id="main" class="journey">
+    <svg class="route" id="route" aria-hidden="true">
+      <defs>
+        <linearGradient id="route-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f7c46c"/>
+          <stop offset=".5" stop-color="#f2a65a"/>
+          <stop offset="1" stop-color="#7fe3c8"/>
+        </linearGradient>
+        <filter id="route-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <path class="route-base" id="route-base" d=""/>
+      <path class="route-glow" id="route-glow" d=""/>
+      <path class="route-line" id="route-line" d=""/>
+      <g class="token" id="token">
+        <circle class="token-pulse" r="18"/>
+        <circle class="token-ring" r="11"/>
+        <circle class="token-core" r="5"/>
+      </g>
+    </svg>
+
+    <section id="home" class="stop hero" data-stop="0" aria-labelledby="hero-title"></section>
+    <section id="services" class="stop side-left" data-stop="1" aria-labelledby="services-title"></section>
+    <section id="ai-os" class="stop side-right" data-stop="2" aria-labelledby="ai-os-title"></section>
+    <section id="how" class="stop side-left" data-stop="3" aria-labelledby="how-title"></section>
+    <section id="work" class="stop side-right" data-stop="4" aria-labelledby="work-title"></section>
+    <section id="about" class="stop side-left" data-stop="5" aria-labelledby="about-title"></section>
+    <section id="talk" class="stop side-center" data-stop="6" aria-labelledby="talk-title"></section>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+
+  <script src="../shared/content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

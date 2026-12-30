@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actuate Ops · IT services, built with AI (mockup F, The atlas)</title>
+<meta name="description" content="Mockup F for review: The atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Phone: slim bar with the current plate and the index button -->
+<div class="phonebar" id="phonebar">
+  <a class="pb-home" href="#home">Home</a>
+  <p class="pb-here" aria-live="polite"><span class="pb-no">Plate I</span> <span class="pb-name">Home</span></p>
+  <button class="pb-btn" type="button" aria-expanded="false" aria-controls="index">Index</button>
+</div>
+
+<!-- Atlas index: always visible on desktop -->
+<aside class="index" id="index" aria-label="Index of plates">
+  <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">AO</span><span class="brand-name"></span></a>
+  <p class="ix-label"><span>Index</span><span class="ix-count">Plate <b>I</b> of VII</span></p>
+  <nav class="ix-nav" aria-label="Plates">
+    <div class="ix-track" aria-hidden="true"><span class="ix-fill"></span><span class="ix-pointer"><svg viewBox="0 0 22 12" width="22" height="12"><path d="M0 6h15M11 1.5 16.5 6 11 10.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="19.5" cy="6" r="1.6" fill="currentColor"/></svg></span></div>
+    <ol class="ix-list"></ol>
+  </nav>
+  <p class="ix-hint">Scroll, or choose a plate to turn to it.</p>
+  <a class="btn btn-ink ix-cta" href="#talk"></a>
+</aside>
+
+<div class="page">
+  <!-- Top menu (desktop) -->
+  <header class="topbar">
+    <p class="tb-here"><span class="tb-dot" aria-hidden="true"></span>You are here: <b class="tb-name">Plate I · Home</b></p>
+    <nav class="tb-nav" aria-label="Main"><ul class="tb-list"></ul></nav>
+    <a class="btn btn-ink tb-cta" href="#talk"></a>
+  </header>
+
+  <main id="main">
+    <section id="home" class="plate plate-hero" aria-labelledby="h-home"></section>
+    <section id="services" class="plate" aria-labelledby="h-services"></section>
+    <section id="ai-os" class="plate" aria-labelledby="h-ai-os"></section>
+    <section id="how" class="plate" aria-labelledby="h-how"></section>
+    <section id="work" class="plate" aria-labelledby="h-work"></section>
+    <section id="about" class="plate" aria-labelledby="h-about"></section>
+    <section id="talk" class="plate" aria-labelledby="h-talk"></section>
+  </main>
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<div class="tip" id="tip" role="status" aria-live="polite" hidden></div>
+
+<script src="../shared/content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

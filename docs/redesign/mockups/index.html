@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Actuate Ops redesign: six options</title>
+<style>
+  @font-face { font-family: "Archivo"; src: url("shared/fonts/archivo-wdth.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: "Geist Mono"; src: url("shared/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; }
+  :root { --bg: #eeeeeb; --ink: #121212; --body: #3a3a38; --muted: #5c5c59; --accent: #ff5b1f; --ring: #b83a0b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--body); font: 17px/1.5 "Archivo", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 56px 24px 80px; }
+  .kicker { font: 500 13px/1 "Geist Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--ring); }
+  h1 { font-stretch: 112%; font-weight: 800; font-size: clamp(34px, 5vw, 56px); line-height: 1.05; color: var(--ink); margin: 12px 0 12px; }
+  .lede { max-width: 62ch; margin: 0 0 32px; }
+  ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  a.card { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 24px; border-radius: 18px; background: #fff; color: inherit; text-decoration: none; border: 1px solid #dcdcd8; transition: transform .2s, box-shadow .2s, border-color .2s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(184,58,11,.45); border-color: var(--accent); outline: none; }
+  a.card:focus-visible { box-shadow: 0 0 0 3px var(--ring); }
+  .letter { font: 600 13px/1 "Geist Mono", monospace; color: var(--muted); }
+  h2 { margin: 0; font-size: 24px; font-stretch: 110%; color: var(--ink); }
+  .open { margin-top: auto; font: 500 13px/1 "Geist Mono", monospace; color: var(--ring); }
+  .note { margin-top: 36px; font-size: 15px; color: var(--muted); max-width: 70ch; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Redesign · round 1</p>
+  <h1>Six options for the new actuateops.com</h1>
+  <p class="lede">Each option is the same home page with the same words. Only the design and the way you find your way around change. Open each one, scroll to the end, and try the menu, How we work and Try your AI OS.</p>
+  <ol>
+    <li><a class="card" href="a-town/"><span class="letter">Option A</span><h2>Town map</h2><span>An illustrated town where each building is a service. Click a building to zoom in. A mini-map shows where you are.</span><span class="open">Open option A ↗</span></a></li>
+    <li><a class="card" href="b-building/"><span class="letter">Option B</span><h2>The building</h2><span>Each section is a floor. A lift panel on the right lights up the floor you are on and takes you to any other.</span><span class="open">Open option B ↗</span></a></li>
+    <li><a class="card" href="c-journey/"><span class="letter">Option C</span><h2>Journey path</h2><span>A glowing path runs down a night map from stop to stop. A bar shows "Stop 3 of 7" and the next stop.</span><span class="open">Open option C ↗</span></a></li>
+    <li><a class="card" href="d-desktop/"><span class="letter">Option D</span><h2>The desktop</h2><span>The site looks like a computer desktop. Each section is an app window, opened from a dock. Press Cmd+K to search.</span><span class="open">Open option D ↗</span></a></li>
+    <li><a class="card" href="e-control/"><span class="letter">Option E</span><h2>Control room</h2><span>Grows from today's look: pale grid, orange accent, live sample cards and a mission panel listing every chapter.</span><span class="open">Open option E ↗</span></a></li>
+    <li><a class="card" href="f-atlas/"><span class="letter">Option F</span><h2>The atlas</h2><span>Calm printed-atlas style, close to Ciridae but simpler. An index on the left marks the plate you are reading.</span><span class="open">Open option F ↗</span></a></li>
+  </ol>
+  <p class="note">Mockups for review. All words are placeholders written by our agent, and every number on a dashboard is sample data. Nothing here is live.</p>
+</main>
+</body>
+</html>

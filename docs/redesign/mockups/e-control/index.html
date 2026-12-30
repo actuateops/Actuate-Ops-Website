@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actuate Ops · IT services, built with AI (mockup E, Control room)</title>
+  <meta name="theme-color" content="#eeeeeb">
+  <link rel="preload" href="../shared/fonts/archivo-wdth.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../shared/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <!-- Desktop: mission panel (always visible). Phone: slim top bar + chapter sheet. -->
+  <aside class="mission" aria-label="Mission panel">
+    <a class="brand" href="#home" data-jump="home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">Actuate Ops</span>
+    </a>
+
+    <div class="mp-status">
+      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring-track" cx="32" cy="32" r="27"></circle>
+        <circle class="ring-fill" cx="32" cy="32" r="27" pathLength="100"></circle>
+      </svg>
+      <div class="mp-status-text">
+        <span class="mono mp-label">You are here</span>
+        <strong class="mp-current" id="mp-current">Home</strong>
+        <span class="mono mp-pct"><span id="mp-pct">0</span>% through the page</span>
+      </div>
+    </div>
+
+    <nav class="mp-nav" aria-label="Chapters">
+      <ol class="mp-list" id="mp-list"></ol>
+    </nav>
+
+    <p class="mono mp-hint">Scroll, or click a chapter to jump.</p>
+
+    <a class="mp-next" id="mp-next" href="#services">
+      <span class="mono">Next</span>
+      <span class="mp-next-label" id="mp-next-label">Services</span>
+      <span class="mp-next-arrow" aria-hidden="true">↓</span>
+    </a>
+  </aside>
+
+  <header class="phonebar" aria-label="Site menu">
+    <a class="pb-home" href="#home" data-jump="home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Home</span>
+    </a>
+    <p class="pb-where"><span class="mono" id="pb-num">CH 01</span> <strong id="pb-name">Home</strong></p>
+    <button class="pb-open" type="button" id="pb-open" aria-expanded="false" aria-controls="sheet">Chapters</button>
+    <span class="pb-bar" aria-hidden="true"><span id="pb-fill"></span></span>
+  </header>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <p class="mono" id="sheet-title">Chapters · you are on <span id="sheet-cur">Home</span></p>
+        <button type="button" class="sheet-close" id="sheet-close">Close</button>
+      </div>
+      <nav aria-label="Chapters (phone)">
+        <ol class="mp-list sheet-list" id="sheet-list"></ol>
+      </nav>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- CH 01 · HOME -->
+    <section class="console hero" id="home" aria-labelledby="hero-title">
+      <div class="strip"><span class="mono strip-l" data-strip="home"></span><span class="mono strip-r"><span class="led" aria-hidden="true"></span>Start here</span></div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="mono kicker" id="hero-kicker"></p>
+          <h1 id="hero-title"></h1>
+          <p class="lede" id="hero-lede"></p>
+          <div class="btns">
+            <a class="btn btn-primary" id="hero-primary" href="#talk" data-jump="talk"></a>
+            <a class="btn btn-ghost" id="hero-secondary" href="#try" data-jump="ai-os"></a>
+          </div>
+          <div class="doors">
+            <p class="mono doors-label">Where you can go</p>
+            <ul class="doors-list" id="doors"></ul>
+          </div>
+        </div>
+
+        <div class="deck" aria-label="Sample instruments and a map of what we do">
+          <div class="deck-orange">
+            <p class="mono deck-tag"><span class="led led-dark" aria-hidden="true"></span>Sample instruments</p>
+
+            <div class="glass g1" aria-label="Sample instrument">
+              <div class="glass-top"><span class="mono">Support agent</span><span class="sample">Sample</span></div>
+              <p class="glass-label" id="g1-label"></p>
+              <p class="glass-num"><span id="g1-num">46</span></p>
+              <svg class="spark" viewBox="0 0 120 36" aria-hidden="true" preserveAspectRatio="none">
+                <path class="spark-area" d="M0,32 L12,28 L24,30 L36,22 L48,24 L60,16 L72,18 L84,11 L96,13 L108,6 L120,4 L120,36 L0,36 Z"></path>
+                <path class="spark-line" d="M0,32 L12,28 L24,30 L36,22 L48,24 L60,16 L72,18 L84,11 L96,13 L108,6 L120,4"></path>
+              </svg>
+              <span class="chip c1" aria-hidden="true">+1</span>
+              <span class="chip c2" aria-hidden="true">+1</span>
+              <span class="chip c3" aria-hidden="true">+1</span>
+            </div>
+
+            <div class="glass g2" aria-label="Sample instrument">
+              <div class="glass-top"><span class="mono">Pilot checks</span><span class="sample">Sample</span></div>
+              <p class="glass-num small"><span>38</span> <span class="of">of 40</span></p>
+              <span class="meter" aria-hidden="true"><span style="width:95%"></span></span>
+              <p class="glass-label" id="g2-label"></p>
+            </div>
+
+            <div class="glass g3" aria-label="Sample instrument">
+              <div class="glass-top"><span class="mono" id="g3-title"></span><span class="sample">Sample</span></div>
+              <p class="glass-line" id="g3-line"></p>
+              <span class="mono glass-pill">Needs you</span>
+            </div>
+
+            <div class="flow">
+              <p class="mono flow-hint">Click an icon to jump there</p>
+              <svg class="flow-svg" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true">
+                <path class="flow-glow" id="flow-path-bg" d=""></path>
+                <path class="flow-line" id="flow-path" d=""></path>
+              </svg>
+              <ul class="flow-nodes" id="flow-nodes" aria-label="What we do"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="next-cue" data-next="home"></div>
+    </section>
+
+    <!-- CH 02 · SERVICES -->
+    <section class="console" id="services" aria-labelledby="svc-title">
+      <div class="strip"><span class="mono strip-l" data-strip="services"></span><span class="mono strip-r">5 groups</span></div>
+      <header class="sec-head">
+        <p class="mono eyebrow" id="svc-eyebrow"></p>
+        <h2 id="svc-title"></h2>
+        <p class="lede" id="svc-lede"></p>
+      </header>
+      <div class="svc-grid" id="svc-grid"></div>
+      <div class="next-cue" data-next="services"></div>
+    </section>
+
+    <!-- CH 03 · YOUR AI OS -->
+    <section class="console" id="ai-os" aria-labelledby="os-title">
+      <div class="strip"><span class="mono strip-l" data-strip="ai-os"></span><span class="mono strip-r">Interactive</span></div>
+      <header class="sec-head">
+        <p class="mono eyebrow" id="os-eyebrow"></p>
+        <h2 id="os-title"></h2>
+        <p class="lede" id="os-lede"></p>
+      </header>
+
+      <h3 class="sub mono">Modules</h3>
+      <ul class="mod-grid" id="mod-grid"></ul>
+
+      <h3 class="sub mono">Three modes</h3>
+      <ol class="modes" id="modes"></ol>
+
+      <div class="try" id="try">
+        <div class="try-head">
+          <h3 id="try-title"></h3>
+          <p id="try-lede"></p>
+        </div>
+        <div class="try-body">
+          <div class="try-controls">
+            <fieldset class="ctl">
+              <legend class="mono">1 · Business type</legend>
+              <div class="chips" id="biz-chips"></div>
+            </fieldset>
+            <fieldset class="ctl">
+              <legend class="mono">2 · Modules (pick one or more)</legend>
+              <div class="toggles" id="mod-toggles"></div>
+            </fieldset>
+            <fieldset class="ctl">
+              <legend class="mono">3 · Mode</legend>
+              <div class="seg" id="mode-seg"></div>
+              <p class="modes-note" id="modes-note"></p>
+            </fieldset>
+          </div>
+
+          <div class="screen" aria-live="polite" aria-label="Sample OS screen">
+            <div class="screen-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="mono" id="scr-title">AI OS</span>
+              <span class="sample">Sample</span>
+            </div>
+            <div class="screen-body">
+              <div class="scr-side">
+                <p class="scr-company" id="scr-company"></p>
+                <p class="mono scr-side-label">Modules</p>
+                <ul id="scr-mods"></ul>
+              </div>
+              <div class="scr-main">
+                <p class="scr-mode" id="scr-mode"></p>
+                <div class="kpis" id="kpis"></div>
+                <div class="queue">
+                  <h4 class="q-title"><span id="q-title"></span> <span class="q-count" id="q-count">0</span></h4>
+                  <ul class="q-list" id="q-list"></ul>
+                  <div class="q-lanes">
+                    <div><h4 class="q-title small">Done <span class="q-count" id="done-count">0</span></h4><ul class="q-list q-mini" id="done-list"></ul></div>
+                    <div><h4 class="q-title small">Sent back <span class="q-count" id="back-count">0</span></h4><ul class="q-list q-mini" id="back-list"></ul></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="scr-note" id="scr-note"></p>
+          </div>
+        </div>
+      </div>
+      <div class="next-cue" data-next="ai-os"></div>
+    </section>
+
+    <!-- CH 04 · HOW WE WORK -->
+    <section class="console" id="how" aria-labelledby="how-title">
+      <div class="strip"><span class="mono strip-l" data-strip="how"></span><span class="mono strip-r">3 stages</span></div>
+      <header class="sec-head">
+        <p class="mono eyebrow" id="how-eyebrow"></p>
+        <h2 id="how-title"></h2>
+        <p class="lede" id="how-lede"></p>
+      </header>
+      <div class="how-grid">
+        <ol class="stages" id="stages"></ol>
+        <div class="dash-wrap">
+          <div class="dash" id="dash">
+            <div class="dash-bar">
+              <span class="mono">Dashboard</span>
+              <span class="sample" id="dash-sample"></span>
+            </div>
+            <div class="markers" id="markers" role="group" aria-label="Stages"></div>
+            <div class="dash-body">
+              <p class="mono dash-kicker" id="dash-kicker"></p>
+              <p class="dash-title" id="dash-title"></p>
+              <div class="dash-stat">
+                <span class="dash-num" id="dash-num">0</span>
+                <span class="dash-of" id="dash-of"></span>
+                <span class="dash-stat-label" id="dash-stat-label"></span>
+              </div>
+              <div class="chart" id="chart" hidden>
+                <svg viewBox="0 0 320 150" id="chart-svg" aria-hidden="true"></svg>
+                <div class="chart-tip" id="chart-tip" hidden></div>
+              </div>
+              <ul class="dash-list" id="dash-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="next-cue" data-next="how"></div>
+    </section>
+
+    <!-- CH 05 · WORK -->
+    <section class="console" id="work" aria-labelledby="work-title">
+      <div class="strip"><span class="mono strip-l" data-strip="work"></span><span class="mono strip-r">1 case study</span></div>
+      <header class="sec-head">
+        <p class="mono eyebrow" id="work-eyebrow"></p>
+        <h2 id="work-title"></h2>
+        <p class="lede" id="work-lede"></p>
+      </header>
+      <div id="work-items"></div>
+      <div class="next-cue" data-next="work"></div>
+    </section>
+
+    <!-- CH 06 · ABOUT US -->
+    <section class="console" id="about" aria-labelledby="about-title">
+      <div class="strip"><span class="mono strip-l" data-strip="about"></span><span class="mono strip-r">3 people</span></div>
+      <header class="sec-head">
+        <p class="mono eyebrow" id="about-eyebrow"></p>
+        <h2 id="about-title"></h2>
+        <p class="lede" id="about-lede"></p>
+      </header>
+      <ul class="people" id="people"></ul>
+      <div class="next-cue" data-next="about"></div>
+    </section>
+
+    <!-- CH 07 · TALK TO US -->
+    <section class="console talk" id="talk" aria-labelledby="talk-title">
+      <div class="strip"><span class="mono strip-l" data-strip="talk"></span><span class="mono strip-r">Last chapter</span></div>
+      <div class="talk-grid">
+        <header class="sec-head">
+          <p class="mono eyebrow" id="talk-eyebrow"></p>
+          <h2 id="talk-title"></h2>
+          <p class="lede" id="talk-lede"></p>
+          <a class="btn btn-wa" id="talk-wa" href="#" rel="noopener" target="_blank"></a>
+          <p class="mono talk-meta" id="talk-meta"></p>
+        </header>
+        <form class="form" id="form" novalidate>
+          <div class="fields" id="fields"></div>
+          <div class="form-row">
+            <button class="btn btn-primary" type="submit" id="form-send"></button>
+            <p class="form-msg mono" id="form-msg" role="status"></p>
+          </div>
+        </form>
+      </div>
+      <div class="next-cue" data-next="talk"></div>
+    </section>
+
+    <footer class="foot">
+      <p id="foot-line"></p>
+      <p class="mono foot-note" id="foot-note"></p>
+    </footer>
+  </main>
+
+  <script src="../shared/content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
