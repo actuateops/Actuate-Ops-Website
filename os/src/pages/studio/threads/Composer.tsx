@@ -162,11 +162,8 @@ export function when(iso: string, now = new Date()): string {
   if (day(d) === day(y)) return `Yesterday, ${time}`;
   return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) })}, ${time}`;
 }
-/** "Seen by Aditi, 2:15 pm" (and the others who've seen it). */
+/** "Seen by Aditi, Yesterday, 2:15 pm; Riya, 3:05 am": each person with when they saw it, in the order given. */
 export function seenText(seen: { name: string; at: string }[]): string {
   if (!seen.length) return "";
-  const last = seen[seen.length - 1]!;
-  const names = seen.map((s) => s.name);
-  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `Seen by ${who}, ${when(last.at)}`;
+  return `Seen by ${seen.map((s) => `${s.name}, ${when(s.at)}`).join("; ")}`;
 }

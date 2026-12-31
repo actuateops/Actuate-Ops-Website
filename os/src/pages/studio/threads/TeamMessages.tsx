@@ -172,7 +172,7 @@ function ConversationPane({ id, backTo, showClient }: { id: string; backTo: stri
             </div>
             {p.body && <p className="msg-post__body">{p.body}</p>}
             <Files files={p.files} />
-            {p.id === seen_post && seen_by.length > 0 && <p className="msg-seen">{seenText(seen_by.map((s) => ({ ...s, name: first(s.name) })))}</p>}
+            {p.id === seen_post && seen_by.length > 0 && <p className="msg-seen">{seenText([...seen_by.filter((s) => s.client), ...seen_by.filter((s) => !s.client)].map((s) => ({ ...s, name: first(s.name) })))}</p>}
           </li>
         ))}
       </ol>

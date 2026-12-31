@@ -55,8 +55,8 @@ const THREADS: ThreadSpec[] = [
   {
     client: "saffron",
     subject: "The Koregaon Park branch reopens next week",
-    posts: [{ who: "con_demo_saffron_1", day: 0, at: "09:20", text: "Could the Koregaon Park menu go live first? The branch reopens next Thursday, and we'd like to share the link with regulars." }],
-    reads: [["con_demo_saffron_1", 0, "09:20"]],
+    posts: [{ who: "con_demo_saffron_1", day: -1, at: "20:40", text: "Could the Koregaon Park menu go live first? The branch reopens next Thursday, and we'd like to share the link with regulars." }],
+    reads: [["con_demo_saffron_1", -1, "20:40"]],
   },
   {
     client: "saffron",

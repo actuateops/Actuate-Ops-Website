@@ -286,6 +286,7 @@
   flex: 1;
   min-inline-size: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .portal .pm-topic__subject {
@@ -394,6 +395,7 @@
   flex: 1;
   min-inline-size: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
 }
 .shell[data-product="studio"] .tm-row__top {
