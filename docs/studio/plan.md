@@ -73,7 +73,7 @@ Anything else shared: find a way inside Studio OS. If there's none, write it und
 4. Build until they pass.
 5. Check: `cd os && npm run check && npx vitest run`. Both must pass, including every test that was there before.
 6. For UI: run the demo (section 3), take desktop and phone screenshots of every page you touched, look at them, and fix what's wrong: sideways scrolling, console errors, failed API calls, anything that looks broken or unfinished next to section 11.
-7. Add your section to `docs/studio/build-log.md` (append only; never rewrite another section).
+7. Write your log in `docs/studio/log/task-<N>.md` (section 13).
 8. Commit only your own files, by path: `git add <paths>` then `git commit -m "Studio OS task <N>: <what it adds, in plain words>"`. Commit at every working point; several commits per task are fine.
 9. Report back in 200 words or fewer: what works, test counts, commits, decisions, anything not done.
 
@@ -544,7 +544,9 @@ Fix what's found, inside Studio OS only.
 
 ## 13. The build log
 
-`docs/studio/build-log.md` has a section per task, added by the agent that did it:
+From task 3 on, each task writes its log in its own file, `docs/studio/log/task-<N>.md` (for example `task-4a.md`), so parallel branches never clash. `docs/studio/build-log.md` holds tasks 1 and 2 and the run's overview. Read both before starting.
+
+Shared words (services, access systems, priorities, status and group colour names) are in `shared/products/studio/vocab.ts`. Use them; don't redefine them.
 
 ```
 ## Task <N>: <title> (<slot>, <branch>)
