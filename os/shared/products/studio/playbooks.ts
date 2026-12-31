@@ -14,12 +14,26 @@
 import { addDays } from "../../dates.ts";
 import type { FieldError } from "../../schema.ts";
 import { ACCESS_SYSTEMS, GROUP_COLOURS, PRIORITIES, SERVICES, type Service } from "./vocab.ts";
+import { AEO } from "./playbooks/aeo.ts";
 import { AI_OS } from "./playbooks/ai_os.ts";
 import { BRANDING } from "./playbooks/branding.ts";
+import { CONTENT } from "./playbooks/content.ts";
 import { CRM } from "./playbooks/crm.ts";
+import { DASHBOARDS } from "./playbooks/dashboards.ts";
+import { GRAPHICS } from "./playbooks/graphics.ts";
+import { HOSTING } from "./playbooks/hosting.ts";
+import { INTEGRATIONS } from "./playbooks/integrations.ts";
+import { LOCAL } from "./playbooks/local.ts";
 import { MARKETING } from "./playbooks/marketing.ts";
+import { MIGRATION } from "./playbooks/migration.ts";
+import { MOBILE } from "./playbooks/mobile.ts";
 import { OTHER } from "./playbooks/other.ts";
+import { SECURITY } from "./playbooks/security.ts";
 import { SEO } from "./playbooks/seo.ts";
+import { STORE } from "./playbooks/store.ts";
+import { SUPPORT } from "./playbooks/support.ts";
+import { UIUX } from "./playbooks/uiux.ts";
+import { WEBAPP } from "./playbooks/webapp.ts";
 import { WEBSITE } from "./playbooks/website.ts";
 import { BILLINGS, DELIVERABLE_KINDS, type Plan, type Playbook, type PlannedItem } from "./playbooks/types.ts";
 
@@ -55,8 +69,32 @@ const deepFreeze = <T>(value: T): T => {
   return value;
 };
 
+/** One built-in playbook per service; the type makes sure no service is missing one. */
+const BUILT_IN: Record<Service, Playbook> = {
+  website: WEBSITE,
+  store: STORE,
+  webapp: WEBAPP,
+  mobile: MOBILE,
+  crm: CRM,
+  seo: SEO,
+  aeo: AEO,
+  marketing: MARKETING,
+  content: CONTENT,
+  local: LOCAL,
+  branding: BRANDING,
+  uiux: UIUX,
+  graphics: GRAPHICS,
+  dashboards: DASHBOARDS,
+  integrations: INTEGRATIONS,
+  migration: MIGRATION,
+  hosting: HOSTING,
+  security: SECURITY,
+  support: SUPPORT,
+  ai_os: AI_OS,
+  other: OTHER,
+};
 /** The built-in playbooks, one per service, in the order of SERVICES. Read-only: playbookFor gives a copy to change. */
-export const PLAYBOOKS: readonly Playbook[] = deepFreeze([WEBSITE, BRANDING, SEO, MARKETING, CRM, AI_OS, OTHER]);
+export const PLAYBOOKS: readonly Playbook[] = deepFreeze(SERVICES.map((s) => BUILT_IN[s.value]));
 
 /**
  * The playbook to use for a service: a saved (edited) one when given for

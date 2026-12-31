@@ -160,3 +160,150 @@ export const workTools = (what: string): PlaybookAccess => ({
     "Tell us when it's done. You can remove our access at any time.",
   ),
 });
+
+// ---------- Added in task 27, for the full service list ----------
+// The menu names below weren't checked against the products' help pages
+// tonight (docs/studio/log/task-27.md): check them before a client sees them.
+
+export const HOSTING_CARE: PlaybookAccess = {
+  system: "hosting",
+  what: "An admin user on your website's hosting or site builder, for our team email, to look after updates, monitoring and backups",
+  how: HOSTING_HOW,
+};
+export const HOSTING_SECURITY: PlaybookAccess = {
+  system: "hosting",
+  what: "An admin user on your website's hosting or site builder, for our team email, to set up backups, apply security updates and review its users",
+  how: HOSTING_HOW,
+};
+export const HOSTING_SUPPORT: PlaybookAccess = {
+  system: "hosting",
+  what: "An admin user on the website or app we support, for our team email (not needed if we built it or already look after it)",
+  how: HOSTING_HOW,
+};
+export const HOSTING_CONTENT: PlaybookAccess = {
+  system: "hosting",
+  what: "An editor user on your website, for our team email, to publish the pages and posts you approve (not needed if we built it)",
+  how: steps(
+    "Tell us where your website is built or hosted (for example Wix, WordPress or a hosting company).",
+    "Open its settings for the people who can work on the site. On Wix it's Settings, then Roles & Permissions, then Invite People. On WordPress it's Users, then Add New User.",
+    "Invite our team email with a role that can publish pages and posts. On WordPress, choose Editor and tick Send User Notification, so we set up our own sign-in.",
+    "Tell us when it's done. You can remove our access whenever you like.",
+  ),
+};
+export const ANALYTICS_VIEW: PlaybookAccess = {
+  system: "analytics",
+  what: "Viewer role on your website's Google Analytics property, for our team email",
+  how: steps(
+    "Open Google Analytics (analytics.google.com) and choose your website's property.",
+    "Click Admin (the gear at the bottom left).",
+    "Under Property, click Access management.",
+    "Click + at the top right, then Add users, and enter our team email.",
+    "Choose the Viewer role, then click Add.",
+  ),
+};
+export const META_CONTENT: PlaybookAccess = {
+  system: "meta",
+  what: "Partner access for our business to your Facebook Page and Instagram account, to schedule the posts you approve, without full control",
+  how: steps(
+    "Open Meta Business Suite (business.facebook.com) and choose your business portfolio at the top left.",
+    "Click Settings, then Partners (under Users).",
+    "Click Add, then Give a partner access to your assets.",
+    "Enter the business portfolio ID we send you.",
+    "Choose your Facebook Page and Instagram account, and allow managing content and viewing insights. We don't need full control or your ad account.",
+    "Click Save. You can remove our access at any time.",
+  ),
+};
+export const BUSINESS_PROFILES: PlaybookAccess = {
+  system: "gbp",
+  what: "Manager access to the Business Profile of each office and factory, for our team email (you stay the owner)",
+  how: steps(
+    "Sign in to the Google account that manages your business, then open business.google.com to see every profile you manage.",
+    "Open the first profile, click More (the three dots), then Business Profile settings, then People and access.",
+    "Click Add and enter our team email.",
+    "Under Access, choose Manager, then click Invite.",
+    "Do the same for each office and factory. If a place has no profile yet, tell us: we'll create it and add you as its owner.",
+  ),
+};
+export const LISTINGS: PlaybookAccess = {
+  system: "other",
+  what: "A user on your IndiaMART, JustDial and ExporterIndia accounts, for our team email, to keep your name, address, phone and photos the same everywhere",
+  how: steps(
+    "Tell us which of these sites, and which other directories, list your business, and who at your company runs each account.",
+    "In each account, open the settings for users or team members, and invite our team email with a role that can edit the business profile.",
+    "If a site can't add a user, we send you the exact changes to make, or join a short screen-share while you make them.",
+    "We never need you to share how you sign in. You can remove our access at any time.",
+  ),
+};
+export const APP_STORE: PlaybookAccess = {
+  system: "other",
+  what: "The App Manager role in your company's App Store Connect account, for our team email (you stay its Account Holder)",
+  how: steps(
+    "Your company needs its own Apple Developer Program membership, in the company's name. Not enrolled yet? Tell us and we'll talk you through it. Apple checks the company first (it asks for a D-U-N-S number), so start early.",
+    "Sign in to App Store Connect (appstoreconnect.apple.com) and click Users and Access.",
+    "Click the add button (+), enter our team email and choose the App Manager role.",
+    "Click Invite. You stay the Account Holder and can remove us at any time.",
+  ),
+};
+export const PLAY_CONSOLE: PlaybookAccess = {
+  system: "other",
+  what: "A user on your company's Google Play Console, for our team email, who can manage your app's releases and store listing (you stay its owner)",
+  how: steps(
+    "Your company needs its own Google Play developer account, in the company's name. Not set up yet? Tell us and we'll talk you through it. Google checks the company first, so start early.",
+    "Sign in to Google Play Console (play.google.com/console) and click Users and permissions.",
+    "Click Invite new users and enter our team email.",
+    "Under App permissions, add your app and allow managing releases and the store listing. We don't need admin rights on the whole account.",
+    "Click Invite user. You can remove our access at any time.",
+  ),
+};
+export const PAYMENTS: PlaybookAccess = {
+  system: "other",
+  what: "A team member on your payment provider's dashboard, for our team email, with a developer or view-only role (not an owner, and no payout rights)",
+  how: steps(
+    "Open a payment account in your company's name with the provider we agree (for example Razorpay, Cashfree or Stripe). The provider checks your company's documents first, so start early.",
+    "In its dashboard, open the settings for the team or users.",
+    "Invite our team email with the developer role, or view-only if there's no developer role.",
+    "Where the store needs a key from your account, you create it on a short screen-share with us and paste it into the store's settings yourself. Never send it by message or email.",
+    "Payouts go only to your bank account, and you can remove our access at any time.",
+  ),
+};
+export const CRM_ADMIN: PlaybookAccess = {
+  system: "other",
+  what: "An admin user on your CRM, for our team email, to set up the incoming connections (you stay the owner)",
+  how: steps(
+    "Tell us which CRM you use. If it's one we set up for you, there's nothing to do.",
+    "In the CRM, open the settings for users or team members.",
+    "Invite our team email with an admin role: setting up connections needs one. We'll ask you to lower it to your staff's role once the connections are live.",
+    "Tell us when it's done. You can remove our access at any time.",
+  ),
+};
+export const LEAD_FEEDS: PlaybookAccess = {
+  system: "other",
+  what: "The lead feed from your IndiaMART and ExporterIndia seller accounts to your CRM, set up with you on a short screen-share, without our team email needing a sign-in of its own",
+  how: steps(
+    "Tell us which marketplaces send you enquiries, and who at your company runs each seller account.",
+    "We book a short screen-share with that person. You sign in to the seller account yourself and open the part that connects leads to a CRM.",
+    "Where it needs a key, you create it and paste it into the connection's settings yourself while we guide you. Never send it by message or email.",
+    "Where a site has no connection for CRMs, we agree a daily export instead, which your team uploads in the portal.",
+  ),
+};
+export const WHATSAPP_CRM: PlaybookAccess = {
+  system: "whatsapp",
+  what: "Partner access for our business to your WhatsApp Business account, to connect its chats to your CRM, without full control",
+  how: steps(
+    "Open Meta Business Suite (business.facebook.com) and choose your business portfolio.",
+    "Click Settings, then under Accounts choose WhatsApp accounts (it may be called Messaging accounts).",
+    "Choose your WhatsApp account, open its Partners tab and click Assign partner.",
+    "Enter the business portfolio ID we send you, allow managing messages (not full control), then click Assign.",
+    "If your number is on the WhatsApp Business app on a phone, tell us first: connecting it to a CRM changes how the number works, and we'll explain the choices before anything changes, so no chats are lost.",
+  ),
+};
+export const CALL_TRACKING: PlaybookAccess = {
+  system: "other",
+  what: "A user on your call-tracking or business phone service, for our team email, with a reports or developer role",
+  how: steps(
+    "Tell us which service gives you your tracked or business phone numbers.",
+    "In its dashboard, open the settings for users or team members.",
+    "Invite our team email with a reports or developer role, enough to send call details to your CRM. We don't need billing or admin rights.",
+    "Tell us when it's done. You can remove our access at any time.",
+  ),
+};

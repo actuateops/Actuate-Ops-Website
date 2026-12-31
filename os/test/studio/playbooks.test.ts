@@ -97,8 +97,8 @@ describe("The built-in playbooks", () => {
     }
   });
 
-  it("bill SEO and digital marketing monthly, and the rest once", () => {
-    expect(PLAYBOOKS.filter((p) => p.billing === "monthly").map((p) => p.service)).toEqual(["seo", "marketing"]);
+  it("bill the ongoing services monthly (SEO, AEO, marketing, content, listings, care, security, support), and the rest once", () => {
+    expect(PLAYBOOKS.filter((p) => p.billing === "monthly").map((p) => p.service)).toEqual(["seo", "aeo", "marketing", "content", "local", "hosting", "security", "support"]);
   });
 
   it("never ask for a password, a passcode or login details, anywhere", () => {

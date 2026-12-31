@@ -123,7 +123,7 @@ describe("onboarding a client", () => {
     expect(projects.map((p) => p.data.service).sort()).toEqual(["seo", "website"]);
     const website = projects.find((p) => p.data.service === "website")!;
     const search = projects.find((p) => p.data.service === "seo")!;
-    expect(website.data).toMatchObject({ name: "Website", billing: "one_time", status: "active", start: today, fee: 18_000_000, lead: DEMO_TEAM.owner, playbook: web.name, client_name: "Monsoon Ceramics" });
+    expect(website.data).toMatchObject({ name: "Website design and development", billing: "one_time", status: "active", start: today, fee: 18_000_000, lead: DEMO_TEAM.owner, playbook: web.name, client_name: "Monsoon Ceramics" });
     // A one-time project is due on its last item's day; a monthly one carries on, and one starting later is still being planned.
     const webItems = await all<Item>(t.owner, "item", website.id);
     expect(website.data.due).toBe(webItems.map((i) => i.data.due).sort().at(-1));
@@ -134,7 +134,7 @@ describe("onboarding a client", () => {
     expect([...stages].sort((a, b) => a.data.order - b.data.order).map((s) => [s.data.name, s.data.colour, s.data.client_visible])).toEqual(web.stages.map((s) => [s.name, s.colour, true]));
     const kickoff = stages.find((s) => s.data.name === web.stages[0]!.name)!;
     const first = webItems.find((i) => i.data.title === web.stages[0]!.items[0]!.title)!;
-    expect(first.data).toMatchObject({ stage_id: kickoff.id, start: today, due: addDays(today, web.stages[0]!.items[0]!.days - 1), show_client: web.stages[0]!.items[0]!.show_client, priority: web.stages[0]!.items[0]!.priority, owner: "", project_name: "Website" });
+    expect(first.data).toMatchObject({ stage_id: kickoff.id, start: today, due: addDays(today, web.stages[0]!.items[0]!.days - 1), show_client: web.stages[0]!.items[0]!.show_client, priority: web.stages[0]!.items[0]!.priority, owner: "", project_name: "Website design and development" });
     for (const it of webItems) expect(stages.some((s) => s.id === it.data.stage_id)).toBe(true);
     const seoItems = await all<Item>(t.owner, "item", search.id);
     expect(seoItems.map((i) => i.data.start).sort()[0]).toBe(addDays(today, 7));
@@ -276,10 +276,16 @@ describe("onboarding a client", () => {
     must(await t.owner.post<Created>("/api/studio/onboard", sample(today)), 201);
   });
 
-  it("stays within a Worker's database queries, even with every service at once", async () => {
+  it("stays within a Worker's database queries with seven services at once, and refuses every service at once", async () => {
+    // Task 27: all 21 services at once are more than one request can make, so they're refused before anything is written.
+    const before = census(db);
+    const everything = await t.owner.post<Invalid>("/api/studio/onboard", { ...sample(today), services: PLAYBOOKS.map((p) => ({ service: p.service, start: today })) });
+    expect(everything.status).toBe(400);
+    expect(everything.json.field).toBe("services");
+    expect(census(db)).toEqual(before);
     let n = 0;
     watched(env, () => void (n += 1));
-    const services = PLAYBOOKS.map((p) => ({ service: p.service, start: today }));
+    const services = ["website", "branding", "seo", "marketing", "crm", "ai_os", "other"].map((service) => ({ service, start: today }));
     const r = must(await t.owner.post<Created>("/api/studio/onboard", { ...sample(today), services }), 201);
     expect(r.counts.projects).toBe(7);
     // Workers Paid allows 1,000 D1 queries per request, the sign-in check included.
@@ -319,7 +325,7 @@ describe("playbooks in Settings", () => {
     const r = must(await t.manager.get<{ playbooks: InUse[] }>("/api/studio/onboard/playbooks"));
     expect(r.playbooks.map((p) => [p.service, p.source])).toEqual(PLAYBOOKS.map((p) => [p.service, "built_in"]));
     const web = r.playbooks[0]!;
-    expect(web).toMatchObject({ label: "Website", id: null, errors: [] });
+    expect(web).toMatchObject({ label: "Website design and development", id: null, errors: [] });
     expect(web.counts.items).toBe(PLAYBOOKS[0]!.stages.reduce((n, s) => n + s.items.length, 0));
     expect(web.playbook).toEqual(PLAYBOOKS[0]);
   });
