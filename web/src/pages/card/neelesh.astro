@@ -9,7 +9,7 @@ import Section from "../../components/town/Section.astro";
 import Tag from "../../components/town/Tag.astro";
 import Button from "../../components/town/Button.astro";
 import BrandMark from "../../components/town/BrandMark.astro";
-import { CARD_FILE, CARD_META, CARD_PERSON as P, CARD_WORDS as W } from "../../data/town/card.ts";
+import { CARD_FILE, CARD_IMAGE, CARD_META, CARD_PERSON as P, CARD_SHARE_URL, CARD_WORDS as W } from "../../data/town/card.ts";
 import "../../styles/town/card.css";
 const name = `${P.first} ${P.last}`;
 const tel = `tel:+${P.phone.digits}`;
@@ -54,7 +54,21 @@ const mail = `mailto:${P.email}?subject=${encodeURIComponent(W.emailSubject)}`;
   <Section id={W.share.id} sheet="ink" eyebrow={W.share.eyebrow} title={W.share.title}>
     <div class="cd-share">
       <img class="cd-qr" src="/card/neelesh-qr.svg" width="240" height="240" alt={W.share.qrAlt} loading="lazy" decoding="async" />
-      <p class="lede">{W.share.text}</p>
+      <div class="cd-share-text">
+        <p class="lede">{W.share.text}</p>
+        <div class="cd-share-do" data-card-share data-url={CARD_SHARE_URL} data-title={W.share.shareTitle} data-text={W.share.shareText} data-copied={W.share.copied} data-failed={W.share.copyFailed} hidden>
+          <Button variant="dark" aria-describedby="cd-share-note" data-card-share-button>{W.share.button}</Button>
+          <p class="cd-note" id="cd-share-note">{W.share.buttonNote}</p>
+          <p class="cd-status" role="status" data-card-share-status></p>
+        </div>
+        <div class="cd-share-do">
+          <Button href={CARD_IMAGE} variant="ghost" aria-describedby="cd-image-note">{W.share.image}</Button>
+          <p class="cd-note" id="cd-image-note">{W.share.imageNote}</p>
+        </div>
+      </div>
     </div>
   </Section>
 </Town>
+<script>
+  import "../../scripts/town/card.ts";
+</script>

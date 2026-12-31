@@ -11,6 +11,10 @@
 export const CARD_PATH = "/card/neelesh";
 /** What the QR code opens. `src=qr` tells scans apart from other visits. */
 export const CARD_URL = `https://actuateops.com${CARD_PATH}?src=qr`;
+/** What the Share this card button sends. */
+export const CARD_SHARE_URL = `https://actuateops.com${CARD_PATH}?src=share`;
+/** The phone image of the QR (made by scripts/make-card-qr.ts). */
+export const CARD_IMAGE = `${CARD_PATH}-card.png`;
 export const CARD_PERSON = {
   first: "Neelesh",
   last: "Jain",
@@ -56,5 +60,14 @@ export const CARD_WORDS = {
     title: "Share this card",
     text: "Show this code to someone. They point their phone camera at it and tap the link to open this card.",
     qrAlt: "QR code that opens Neelesh Jain's contact card.",
+    /** Shown only when the browser can share or copy (needs JavaScript). */
+    button: "Share this card",
+    buttonNote: "Opens your phone's share menu with the link to this card, for WhatsApp, Messages, AirDrop or email. Where there is no share menu, it copies the link.",
+    shareTitle: "Neelesh Jain, Actuate Ops",
+    shareText: "Neelesh Jain, CTO of Actuate Ops. Save his contact here:",
+    copied: "Link copied. Paste it into a message or email.",
+    copyFailed: "Couldn't copy the link. It is actuateops.com/card/neelesh.",
+    image: "Save the QR image",
+    imageNote: "Opens the image with this code. On a phone, press and hold it, then save it to your photos.",
   },
 };

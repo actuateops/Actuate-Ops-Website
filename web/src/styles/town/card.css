@@ -132,6 +132,31 @@
     gap: 4px;
   }
 }
+.cd-share-text {
+  display: grid;
+  gap: 20px;
+}
+.cd-share-do {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  max-width: 46ch;
+}
+.cd-share-do[hidden] {
+  display: none;
+}
+.cd-share-do .cd-note {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.cd-status {
+  color: var(--ok);
+  font-weight: 600;
+  font-size: 14px;
+}
+.cd-status:empty {
+  display: none;
+}
 @media (max-width: 560px) {
   .cd-share {
     flex-direction: column;

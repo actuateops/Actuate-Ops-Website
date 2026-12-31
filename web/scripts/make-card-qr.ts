@@ -1,7 +1,8 @@
 // Makes the shareable images of Neelesh's card QR code from the QR itself
 // (public/card/neelesh-qr.svg), into docs/card/ at the repo root:
 // - neelesh-card-phone.png: 1080 x 1920, to keep in Photos or set as the lock
-//   screen and show people when you meet them
+//   screen and show people when you meet them. Also copied to
+//   public/card/neelesh-card.png, the card page's Save the QR image link.
 // - neelesh-qr-print.png: 1200 px square, for printing (the SVG is the vector copy)
 //
 // The QR was made once, with the free qrcode tool (not a site dependency):
@@ -10,7 +11,7 @@
 // It must keep pointing at CARD_URL in src/data/town/card.ts; printed copies
 // rely on that address never changing. Run by hand: node scripts/make-card-qr.ts
 // Uses sharp, which Astro already installs for its image service.
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { CARD_PERSON as P, CARD_WORDS as W } from "../src/data/town/card.ts";
@@ -41,8 +42,11 @@ const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W_}" height="${H}">
   <text x="50%" y="${qrTop + qrSize + 140}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="700" fill="#1f2f52">${esc(W.image.scan)}</text>
   <text x="50%" y="${qrTop + qrSize + 210}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="34" fill="#4a5470">${esc(W.image.address)}</text>
 </svg>`;
-await sharp(Buffer.from(bg))
+const phone = await sharp(Buffer.from(bg))
   .composite([{ input: await qrPng(qrSize), left: (W_ - qrSize) / 2, top: qrTop }])
-  .png()
-  .toFile(`${outDir}neelesh-card-phone.png`);
-console.log(`Wrote ${outDir}neelesh-card-phone.png and neelesh-qr-print.png`);
+  .png({ compressionLevel: 9 })
+  .toBuffer();
+const publicCopy = fileURLToPath(new URL("../public/card/neelesh-card.png", import.meta.url));
+writeFileSync(`${outDir}neelesh-card-phone.png`, phone);
+writeFileSync(publicCopy, phone);
+console.log(`Wrote ${outDir}neelesh-card-phone.png, neelesh-qr-print.png and ${publicCopy}`);
