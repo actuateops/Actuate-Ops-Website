@@ -67,7 +67,7 @@ for (const [route, h] of html) {
     if (href.startsWith("/fonts/") || href.startsWith("/_astro/")) continue;
     // Static files (icons, images, sitemap) may carry a ?v= cache-buster: check the file is built.
     const file = href.split(/[?#]/)[0]!;
-    if (/\.(svg|png|ico|xml|txt)$/.test(file)) {
+    if (/\.(svg|png|ico|xml|txt|vcf)$/.test(file)) {
       if (!existsSync(join(dist, file))) problems.push(`${where}: link to missing file ${href}`);
       continue;
     }

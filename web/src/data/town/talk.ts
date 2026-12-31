@@ -44,6 +44,14 @@ export const TALK_FORM = {
     label: "Rather message than fill in a form?",
     email: "Or email",
   },
+  /** DRAFT COPY (agent-written): the QR to Neelesh's contact card, /card/neelesh. */
+  card: {
+    text: "To save Neelesh's number on your phone,",
+    /** Shown only beside the QR (wider screens). */
+    scan: "scan the code with your phone camera or",
+    link: "open his contact card",
+    qrAlt: "QR code that opens Neelesh Jain's contact card.",
+  },
   note: "Four quick fields. Everything else is optional.",
   fields: {
     name: "Your name",

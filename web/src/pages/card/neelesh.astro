@@ -1,0 +1,60 @@
+---
+// Neelesh's contact card (/card/neelesh): what the QR code opens when someone
+// meets him. Save contact first (the .vcf beside this page), then call,
+// WhatsApp and email, then the QR itself so he can show it from this page.
+// Kept out of search (noindex, not in the sitemap).
+// Words and details: src/data/town/card.ts. Styles: src/styles/town/card.css.
+import Town from "../../layouts/Town.astro";
+import Section from "../../components/town/Section.astro";
+import Tag from "../../components/town/Tag.astro";
+import Button from "../../components/town/Button.astro";
+import BrandMark from "../../components/town/BrandMark.astro";
+import { CARD_FILE, CARD_META, CARD_PERSON as P, CARD_WORDS as W } from "../../data/town/card.ts";
+import "../../styles/town/card.css";
+const name = `${P.first} ${P.last}`;
+const tel = `tel:+${P.phone.digits}`;
+const wa = `https://wa.me/${P.phone.digits}?text=${encodeURIComponent(W.whatsappText)}`;
+const mail = `mailto:${P.email}?subject=${encodeURIComponent(W.emailSubject)}`;
+---
+<Town title={CARD_META.title} description={CARD_META.description} breadcrumb={[{ label: CARD_META.crumb }]} noindex>
+  <section class="section cd" aria-labelledby="cd-name">
+    <div class="wrap cd-wrap">
+      <div class="sheet" data-sheet="terracotta">
+        <Tag torn as="p">{W.eyebrow}</Tag>
+        <div class="card cd-card" data-edge="ink">
+          <div class="cd-head">
+            <img class="cd-photo" src={P.photo} width="272" height="272" alt={W.photoAlt} decoding="async" />
+            <div class="cd-who">
+              <h1 id="cd-name">{name}</h1>
+              <p class="cd-role">{W.role}</p>
+              <p class="cd-line"><BrandMark class="cd-mark" />{W.line}</p>
+            </div>
+          </div>
+          <dl class="cd-details">
+            <div><dt>{W.phoneLabel}</dt><dd><a href={tel}>{P.phone.display}</a></dd></div>
+            <div><dt>{W.emailLabel}</dt><dd><a href={mail}>{P.email}</a></dd></div>
+          </dl>
+          <div class="cd-save">
+            <Button href={CARD_FILE.href} size="lg" aria-describedby="cd-save-note">{W.save}</Button>
+            <p class="cd-note" id="cd-save-note">{W.saveNote}</p>
+          </div>
+          <div class="cd-reach">
+            <ul class="cd-actions">
+              <li><Button href={tel} variant="ghost" aria-describedby="cd-actions-note">{W.call}</Button></li>
+              <li><Button href={wa} variant="ghost" external aria-describedby="cd-actions-note">{W.whatsapp}</Button></li>
+              <li><Button href={mail} variant="ghost">{W.email}</Button></li>
+            </ul>
+            <p class="cd-note" id="cd-actions-note">{W.actionsNote}</p>
+          </div>
+        </div>
+        <p class="cd-more"><a href="/">{W.more}<span aria-hidden="true">→</span></a></p>
+      </div>
+    </div>
+  </section>
+  <Section id={W.share.id} sheet="ink" eyebrow={W.share.eyebrow} title={W.share.title}>
+    <div class="cd-share">
+      <img class="cd-qr" src="/card/neelesh-qr.svg" width="240" height="240" alt={W.share.qrAlt} loading="lazy" decoding="async" />
+      <p class="lede">{W.share.text}</p>
+    </div>
+  </Section>
+</Town>

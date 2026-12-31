@@ -150,6 +150,29 @@
 .card .talk-email {
   color: var(--ink);
 }
+/* The QR to Neelesh's contact card. Hidden on phones: you can't scan your own screen. */
+.talk-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1.5px solid var(--line-soft);
+}
+.talk-card-qr {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+}
+@media (max-width: 640px) {
+  .talk-card-qr,
+  .talk-card-scan {
+    display: none;
+  }
+}
 .talk-form {
   gap: 18px;
 }

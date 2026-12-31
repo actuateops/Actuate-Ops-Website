@@ -12,6 +12,7 @@ import { TALK_FORM, TALK_UI } from "../../../data/town/talk.ts";
 import { BRAND, WHATSAPP, whatsappHref } from "../../../data/town/site.ts";
 import { TURNSTILE_SITEKEY } from "../../../lib/turnstile.ts";
 import { APPLY_LIMITS, TEAM_SIZES } from "../../../lib/apply.ts";
+import { CARD_PATH } from "../../../data/town/card.ts";
 const F = TALK_FORM.fields;
 const mail = `mailto:${BRAND.email}`;
 ---
@@ -29,6 +30,10 @@ const mail = `mailto:${BRAND.email}`;
       <Button href={whatsappHref()} variant="ghost" size="lg" external aria-describedby="talk-wa-note">{WHATSAPP.label}</Button>
       <p class="talk-note" id="talk-wa-note">{WHATSAPP.note}</p>
       <p class="talk-email">{TALK_FORM.direct.email} <a href={mail}>{BRAND.email}</a></p>
+      <div class="talk-card">
+        <img class="talk-card-qr" src="/card/neelesh-qr.svg" width="96" height="96" alt={TALK_FORM.card.qrAlt} loading="lazy" decoding="async" />
+        <p class="talk-note">{TALK_FORM.card.text} <span class="talk-card-scan">{TALK_FORM.card.scan}</span> <a href={CARD_PATH}>{TALK_FORM.card.link}</a>.</p>
+      </div>
     </Card>
   </div>
   <div class="talk-main">
