@@ -88,6 +88,7 @@ export function KanbanView({ projectId }: { projectId: string }) {
     <div className="sv-kanban-view">
       <p className="sv-hint" id="sv-kanban-hint">
         {edit ? "Drag a card to another column to change its status, or use the card's Move to… menu. Arrow keys move between cards; Enter opens one." : "Each column is a status. Arrow keys move between cards; Enter opens one."}
+        <span className="sv-phone-only"> Swipe sideways for the other columns.</span>
       </p>
       <p className="sr-only" role="status">
         {said}
