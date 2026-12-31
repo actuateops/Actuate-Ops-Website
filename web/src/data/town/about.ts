@@ -35,6 +35,8 @@ export interface Leader {
   alt: string;
   body: string[];
   link?: { href: string; label: string };
+  /** Their contact card, /card/<id> (data/town/card.ts). */
+  card: string;
 }
 
 export const TEAM = {
@@ -48,6 +50,7 @@ export const TEAM = {
       role: "CEO",
       tagline: "Partner at ZS · data, analytics and AI for pharma",
       photo: "/images/lokesh.webp",
+      card: "lokesh",
       alt: "Portrait of Lokesh Jain.",
       body: [
         "Lokesh is a Partner at ZS, the global consulting firm, where he leads data, analytics and technology programmes for pharma and life sciences companies. His work spans cloud analytics, data warehousing and AI-driven analytics, delivered at enterprise scale and held to enterprise standards.",
@@ -60,6 +63,7 @@ export const TEAM = {
       role: "CTO",
       tagline: "Forward deployed engineer · Amadeus, SAP",
       photo: "/images/neelesh.webp",
+      card: "neelesh",
       alt: "Portrait of Neelesh Jain.",
       body: [
         "Neelesh has spent more than twelve years building enterprise software inside Amadeus and SAP, two of the companies the travel and business worlds run on. Today he leads AI workflow adoption for 20+ designers across France and India, and is PMI-certified in applying generative AI to project delivery.",
@@ -72,6 +76,7 @@ export const TEAM = {
       role: "CMO",
       tagline: "Chief Marketing Officer · 10+ years in IT",
       photo: "/images/twinkle.webp",
+      card: "twinkle",
       alt: "Portrait of Twinkle Jain.",
       body: [
         "Twinkle has spent more than a decade in the IT industry, working alongside delivery teams and the clients they serve. She has seen how technology gets explained, bought and adopted, and why good work so often goes unnoticed.",
@@ -80,6 +85,8 @@ export const TEAM = {
     },
   ] as Leader[],
   linkNote: "(opens in a new tab)",
+  /** DRAFT COPY (agent-written): the link under each leader to their contact card. */
+  cardLink: (first: string) => `Open ${first}'s contact card`,
 };
 
 /** Three facts: an even row of three, never one alone. */

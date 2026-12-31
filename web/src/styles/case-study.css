@@ -870,12 +870,42 @@
     visibility: visible;
   }
 }
+/* One column (phones, small tablets): the two faces sharing one place made
+   every front as tall as its much longer back, with a large empty gap. Here
+   only the face in use is shown, at its own height, and it fades in instead
+   of turning in 3D. */
 @media (max-width: 980px) {
   .cs-flips {
     grid-template-columns: minmax(0, 1fr);
   }
-  .cs-flip.is-live .cs-flip-inner {
-    min-height: 260px;
+  .cs-flip.is-live .cs-flip-inner,
+  .cs-flip.is-live.is-flipped .cs-flip-inner {
+    min-height: 0;
+    height: auto;
+    transform: none;
+    transition: none;
+  }
+  .cs-flip.is-live .cs-flip-back {
+    transform: none;
+  }
+  .cs-flip.is-live .cs-flip-face {
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+    animation: cs-flip-fade 0.25s var(--ease-out);
+  }
+  .cs-flip.is-live:not(.is-flipped) .cs-flip-back,
+  .cs-flip.is-live.is-flipped .cs-flip-front {
+    display: none;
+  }
+}
+@keyframes cs-flip-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (max-width: 980px) and (prefers-reduced-motion: reduce) {
+  .cs-flip.is-live .cs-flip-face {
+    animation: none;
   }
 }
 

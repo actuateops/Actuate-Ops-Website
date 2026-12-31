@@ -10,6 +10,7 @@ import Card from "../components/town/Card.astro";
 import Faq from "../components/town/Faq.astro";
 import PageIntro from "../components/town/intro/PageIntro.astro";
 import { BRAND, stop } from "../data/town/site.ts";
+import { cardPath } from "../data/town/card.ts";
 import { ABOUT_META, ABOUT_INTRO, ABOUT_NEXT, BRING, TEAM } from "../data/town/about.ts";
 import { ABOUT_FAQ, FAQ_UI } from "../data/town/faq.ts";
 import { faqJsonLd } from "../lib/town/faq.ts";
@@ -86,6 +87,7 @@ const jsonLd = [
             {l.link && (
               <p class="ab-link"><a href={l.link.href} target="_blank" rel="noopener">{l.link.label}<span class="visually-hidden"> {TEAM.linkNote}</span></a></p>
             )}
+            <p class="ab-link"><a href={cardPath(l.card)}>{TEAM.cardLink(l.name.split(" ")[0]!)}<span aria-hidden="true"> →</span></a></p>
           </div>
         </Card>
       ))}
