@@ -5,9 +5,13 @@ import { designKitUi } from "./designkit/index.tsx";
 import { clientsUi } from "./clients/index.tsx";
 import { projectsUi } from "./projects/index.tsx";
 import { portalTeamUi } from "./portalteam/index.tsx";
+import { onboardUi } from "./onboard/index.tsx";
+import { playbooksUi } from "./playbooks/index.tsx";
 export const STUDIO_UI: StudioUi[] = [
   designKitUi,
   clientsUi,
   projectsUi,
   portalTeamUi,
+  onboardUi,
+  playbooksUi,
 ];

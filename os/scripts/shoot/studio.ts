@@ -31,6 +31,14 @@ export const studio: ShootProduct = {
     ["portal-step", "/p/studio/projects/{portalProject}#{portalItem}"],
     ["portal-preview", "/p/studio/preview/{portalContact}"],
     ["portal-signed-out", "/p/studio/signed-out"],
+    // The new-client wizard: step 1 empty, then steps 2 to 4 with a made-up client (?sample=1 works on demo installs only).
+    ["onboard-1", "/clients/new"],
+    ["onboard-2", "/clients/new?sample=1&step=2"],
+    ["onboard-3", "/clients/new?sample=1&step=3"],
+    ["onboard-4", "/clients/new?sample=1&step=4"],
+    ["playbooks", "/settings/playbooks"],
+    ["playbooks-seo", "/settings/playbooks?service=seo"],
+    ["playbooks-edit", "/settings/playbooks?service=seo&edit=1"],
   ],
   // Records to open: the portal's are Saffron Table's founder, her link from the team's "Copy portal link", the website project and a step waiting on her.
   find: `(async () => {
