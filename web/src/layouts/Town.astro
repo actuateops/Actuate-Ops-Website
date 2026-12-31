@@ -93,7 +93,10 @@ if (jsonLd) ld.push(...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]));
     <meta property="og:image" content={shareImage} />
     <meta property="og:locale" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Icons are made by scripts/make-icons.ts. Raise ?v= when the mark changes so browsers drop the cached one. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
     {!noindex && ld.map((item) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
   </head>

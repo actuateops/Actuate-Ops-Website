@@ -6,7 +6,7 @@
 //   left out of the sitemap
 // - every page has a title, a description and a Content-Security-Policy
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -64,7 +64,13 @@ for (const [route, h] of html) {
 
   for (const m of h.matchAll(/href="(\/[^"]*)"/g)) {
     const href = m[1]!;
-    if (href.startsWith("/fonts/") || href.startsWith("/_astro/") || /\.(svg|png|xml|txt)$/.test(href)) continue;
+    if (href.startsWith("/fonts/") || href.startsWith("/_astro/")) continue;
+    // Static files (icons, images, sitemap) may carry a ?v= cache-buster: check the file is built.
+    const file = href.split(/[?#]/)[0]!;
+    if (/\.(svg|png|ico|xml|txt)$/.test(file)) {
+      if (!existsSync(join(dist, file))) problems.push(`${where}: link to missing file ${href}`);
+      continue;
+    }
     const [path, hash] = href.split("#") as [string, string | undefined];
     const target = path === "" ? route : path.replace(/\/$/, "") || "/";
     if (!html.has(target) && PLANNED.has(target)) {
