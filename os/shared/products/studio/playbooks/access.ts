@@ -114,7 +114,7 @@ export const DNS: PlaybookAccess = {
 
 export const EMAIL_SETTINGS: PlaybookAccess = {
   system: "email",
-  what: "No user needed: the name of your email provider, and a short screen-share if a setting must change",
+  what: "The name of your email provider, and a short screen-share if a setting must change. No user needed",
   how: steps(
     "Tell us who provides your company email (for example Google Workspace, Microsoft 365, or your domain or hosting company).",
     "We check your email records in DNS before we change anything, and send you a list of what we found.",

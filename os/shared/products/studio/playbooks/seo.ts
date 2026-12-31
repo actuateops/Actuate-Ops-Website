@@ -32,7 +32,7 @@ export const SEO: Playbook = {
         { title: "Business Profile updates", start: 21, days: 28, show_client: true, priority: "medium", description: "Posts, new photos and replies to reviews on your Google Business Profile." },
         { title: "Listings kept consistent", start: 28, days: 7, show_client: false, priority: "low", description: "New or changed listings checked so your details match everywhere." },
         { title: "Technical checks", start: 35, days: 5, show_client: false, priority: "medium", description: "Speed, broken links and errors in Search Console, fixed as they appear." },
-        { title: "Monthly report", start: 48, days: 3, show_client: true, priority: "high", description: "What we did, what changed in search, and what's next month." },
+        { title: "Monthly report", start: 48, days: 3, show_client: true, priority: "high", description: "What we did, what changed in search, and the plan for next month." },
         { title: "Monthly review call", start: 51, days: 1, show_client: true, priority: "medium", description: "We go through the report together and agree next month's pages and guide." },
       ],
     },

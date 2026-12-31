@@ -8,7 +8,7 @@ import type { Playbook } from "./types.ts";
 export const MARKETING: Playbook = {
   service: "marketing",
   name: "Digital marketing",
-  about: "Monthly ads and social media on Meta (Facebook, Instagram, WhatsApp) and Google. Set-up and a campaign plan first, then launch, then weekly optimising and a monthly report. Ad spend is paid to the platforms directly, from accounts in your name.",
+  about: "Monthly paid campaigns on Meta (Facebook and Instagram, including ads that open a WhatsApp chat) and Google Ads. Set-up and a campaign plan first, then launch, then weekly optimising and a monthly report. Ad spend is paid to the platforms directly, from accounts in your name.",
   billing: "monthly",
   stages: [
     {
