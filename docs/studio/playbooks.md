@@ -166,7 +166,7 @@ How to read this page:
 
 ## Online store
 
-**One-time.** An online store with a catalogue, cart, payments and delivery options, linked to your stock. The catalogue starts first, because products, prices and photos take longest. Launch is planned for the seventh week, once test orders and refunds work from start to finish.
+**One-time.** An online store with a catalogue, cart, payments and delivery options, linked to your stock. The catalogue starts first, because products, prices and photos take longest. Launch is planned for the sixth week, once test orders and refunds work from start to finish.
 
 ### Stages and items
 

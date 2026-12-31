@@ -8,7 +8,7 @@ import type { Playbook } from "./types.ts";
 export const STORE: Playbook = {
   service: "store",
   name: "Online store",
-  about: "An online store with a catalogue, cart, payments and delivery options, linked to your stock. The catalogue starts first, because products, prices and photos take longest. Launch is planned for the seventh week, once test orders and refunds work from start to finish.",
+  about: "An online store with a catalogue, cart, payments and delivery options, linked to your stock. The catalogue starts first, because products, prices and photos take longest. Launch is planned for the sixth week, once test orders and refunds work from start to finish.",
   billing: "one_time",
   stages: [
     {
