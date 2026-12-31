@@ -93,7 +93,7 @@ export function ClientsPage() {
       ? ([
           { key: "services", label: "Services", width: 170, render: (c) => <ServiceChips services={c.services} /> },
           { key: "progress", label: "Progress", width: 108, render: (c) => (c.items ? <ProgressBar value={c.progress} label={`${c.name}: share of their items done`} /> : <span className="sx-none">No items yet</span>) },
-          { key: "due", label: "Next due", width: 96, phone: true, render: (c) => (c.next_due ? <DateCell value={c.next_due} today={today} /> : <span className="sx-none">Nothing open</span>) },
+          { key: "due", label: "Next due", width: 120, phone: true, render: (c) => (c.next_due ? <DateCell value={c.next_due} today={today} /> : <span className="sx-none">Nothing open</span>) },
           { key: "waiting", label: "Waiting on", width: 136, phone: true, render: (c) => <WaitingOn w={c.waiting} /> },
         ] satisfies BoardColumn<Row>[])
       : []),

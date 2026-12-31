@@ -50,7 +50,7 @@ export function TableView({ data, actions }: { data: BoardData; actions: BoardAc
         summary: (rows) => <StatusBar values={rows.map((r) => r.status)} options={ITEM_STATUSES} />,
       },
       { key: "priority", label: "Priority", width: 104, fill: true, render: (it) => <PriorityCell value={it.priority} onChange={edit ? (v) => void actions.changeItem(it.id, { priority: v }, "change the priority") : undefined} /> },
-      { key: "due", label: "Due", width: 96, phone: true, render: (it) => <DateCell value={it.due} today={today} done={it.status === "done"} onChange={edit ? (v) => void actions.changeItem(it.id, { due: v ?? "" }, "change the due date") : undefined} /> },
+      { key: "due", label: "Due", width: 120, phone: true, render: (it) => <DateCell value={it.due} today={today} done={it.status === "done"} onChange={edit ? (v) => void actions.changeItem(it.id, { due: v ?? "" }, "change the due date") : undefined} /> },
       {
         key: "timeline",
         label: "Timeline",

@@ -122,7 +122,8 @@
 :is(.shell[data-product="studio"], .portal) .st-date {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  /* "safe": a date wider than its cell runs off the end, never off the start edge. */
+  justify-content: safe center;
   gap: 4px;
   inline-size: 100%;
   min-block-size: 30px;

@@ -69,6 +69,22 @@
   inline-size: 18px;
   block-size: 18px;
 }
+/* The name and its Rename button side by side (the button stays out of the heading). */
+.shell[data-product="studio"] .sx-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-title--edit {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.shell[data-product="studio"] .sx-title__rename {
+  flex: none;
+  color: var(--muted);
+}
 .shell[data-product="studio"] input.sx-title__input {
   inline-size: min(100%, 640px);
   min-block-size: 40px;
