@@ -581,3 +581,21 @@ Read the task logs in `docs/studio/log/` for detail. What every later task must 
     - `/projects/:id`, `/projects/:id?view=<view>` and `/projects/:id/<tab>`: the project page;
     - `/kit`: the design kit.
   - Portal: `/p/studio/*`.
+- **Built in wave 1 (tasks 5, 9 and 8b; see their logs):**
+  - **Clients API** `/api/studio/clients`: `GET /`, `GET /:id`, `PATCH /:id`, `POST /:id/contacts`, `PATCH /:id/contacts/:contact`, `DELETE /:id/contacts/:contact`.
+  - **Projects API** `/api/studio/projects`:
+    - `GET /`, `PATCH /:id`;
+    - `GET /:id/board`: project, client, stages, items, people and the caller's rights, in one call;
+    - items: `POST /:id/items`, `PATCH /:id/items/:item`, `DELETE /:id/items/:item`, `POST /:id/items/bulk`;
+    - stages: `POST /:id/stages`, `PATCH /:id/stages/:stage`, `DELETE /:id/stages/:stage`, `POST /:id/stages/order`.
+  - **App pages:**
+    - `src/pages/studio/clients/`: ClientsPage, ClientPage with tabs, ContactsTab with `contactActions()`, DetailsTab;
+    - `src/pages/studio/projects/`: ProjectsPage, ProjectPage with view tabs and `projectViews()` and `projectTabs()`, TableView, cells, and the board data hooks in `data.ts`, which your views should reuse.
+  - **Portal (server):**
+    - `worker/products/studio/portal/`: `session.ts` (`portalSession(c, { write })`, `portalJson`, `portalLimit`, `authorOf`, `portalAudit`, `noPreview`, `PORTAL_LIMITS`), `views.ts` (allow-list views), `base.ts` (`/enter`, `/link`, `/leave`, `/me`, `/home`, `/projects`, `/projects/:id`), and `files.ts` (`/files/:id`, served only when a feature's `portalFile` says yes).
+    - Features feed the portal through `needsYou`, `homeUpdates` and `portalFile` on `StudioFeature` (`worker/products/studio/kit.ts`).
+    - Team actions are at `/api/studio/portal/contacts/:id/(link|send|cancel)`.
+  - **Portal (app):** `src/pages/studio/portal/` (PortalApp, Shell, Home, Projects, Project, SignedOut, Help, `api.ts`, `portal.css`). Features add pages and tabs through `portal` in their StudioUi.
+  - **Portal test helpers:** `test/studio/portal-helpers.ts` (`portalAs`, `linkFor`, `enter`, `PORTAL_GETS`, `PORTAL_FOREIGN`, `addInternal`, `leaks`). Add your portal routes to `PORTAL_GETS` and `PORTAL_FOREIGN`, and your internal data to `addInternal`.
+  - **Onboarding:** `POST /api/studio/onboard`, and playbooks at `GET /api/studio/onboard/playbooks`, `PUT` and `DELETE /api/studio/onboard/playbooks/:service`. Pages: the wizard at `/clients/new` (`src/pages/studio/onboard/`) and Settings → Playbooks (`src/pages/studio/playbooks/`).
+- **How agents work from now on:** `docs/studio/agent-guide.md`. Agents are stopped at 60 minutes, so commit early.
