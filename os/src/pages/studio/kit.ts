@@ -29,4 +29,54 @@ export interface StudioUi {
   aiTasks?: Record<string, string>;
   /** Its pages (and tabs) in the client portal. */
   portal?: PortalPage[];
+  /** Tabs it adds to a client's page (Messages, Files, Access, Billing...). */
+  clientTabs?: ClientTab[];
+  /** Tabs it adds to a project's page (Requests, Deliverables, Reports...). */
+  projectTabs?: ProjectTab[];
+  /** Views it adds to a project's board, beside Table (Kanban, Timeline, Calendar). */
+  projectViews?: ProjectView[];
+  /** Actions it adds to each contact on a client's page (Copy portal link, Cancel access...). */
+  contactActions?: ContactAction[];
+}
+
+/** A tab on a client's page, at /clients/:id/<id>, shown in `order` to roles that can open `module`. */
+export interface ClientTab {
+  id: string;
+  label: string;
+  order: number;
+  module: string;
+  element: (clientId: string) => ReactNode;
+}
+
+/** A tab on a project's page, at /projects/:id/<id>, shown in `order` to roles that can open `module`. */
+export interface ProjectTab {
+  id: string;
+  label: string;
+  order: number;
+  module: string;
+  element: (projectId: string) => ReactNode;
+}
+
+/** A view of a project's board, a tab beside Table at /projects/:id?view=<id>. It loads its own data (the board's query is shared and cached). */
+export interface ProjectView {
+  id: string;
+  label: string;
+  icon: IconName;
+  order: number;
+  element: (projectId: string) => ReactNode;
+}
+
+/** The contact an action is for. */
+export interface ContactRef {
+  id: string;
+  client_id: string;
+  name: string;
+}
+
+/** An action shown with each contact on a client's page, to roles that can open `module`. */
+export interface ContactAction {
+  id: string;
+  order: number;
+  module: string;
+  element: (contact: ContactRef) => ReactNode;
 }

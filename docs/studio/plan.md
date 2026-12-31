@@ -559,3 +559,25 @@ Started <time>, finished <time>. Status: done | partly done | blocked.
 - Questions for the morning: ...
 - Not done: ...
 ```
+
+## 14. Notes from earlier tasks (kept up to date by the orchestrator)
+
+Read the task logs in `docs/studio/log/` for detail. What every later task must know:
+
+- **Record rules live in one place.** `worker/products/studio/core.ts` has the loaders (`clientOf`, `contactOf`, `projectOf`, `stageOf`, `itemOf`, `contactsOf`, `projectsOf`, `stagesOf`, `itemsOf`, `byTitle`) and the rules (`createContact`, `updateContact`, `updateClient`, `removeClient`, `createStage`, `removeStage`, `createItem`, `updateItem`, `removeItem`, `removeProject`, `refreshProgress`, `newPortalKey`). Your routes must call these rules, never `createRec`/`updateRec` directly on those kinds, or progress, `done_at` and portal keys go wrong.
+- **Hooks for a record kind live in one feature only.** `index.ts` joins hooks with `Object.assign`, so a second feature with hooks for the same kind would replace the first. The `records` feature (`features/records/`) owns the hooks for client, contact, project, stage and item. Your feature adds hooks only for its own kinds.
+- **Status colours:** `statusColour(entity, value)` and `STATUS_COLOURS` from `shared/products/studio/entities/index.ts` give the colour name; `shared/products/studio/colours.ts` gives the hex fill and text.
+- **The design kit** is `src/pages/studio/ui/` (import from `ui/index.ts`; see `/kit` and `designkit/`). Build every screen from it so the product looks like one thing. In parallel tasks don't edit kit files (only the wave's named owner may fix kit bugs); wrap a component in your feature folder if you need a variant. `frame.css` (fonts, tokens, frame look) loads with the app; `studio.css` loads with the kit.
+- **Test helpers:** `test/studio/helpers.ts` has `studioEnv`, `signedIn(env, role)`, `team(env)`, `must`, `all`, and finders (`findClient`, `findContact`, `findProject`, `findStage`, `findItem`). Put new helpers in your own file.
+- **Demo data:** `worker/products/studio/seed.ts` (`seedStudio`, `DEMO_TEAM` user ids). Your feature's own demo data goes in its own `seed` (run after the base seed), using the existing clients and projects by name.
+- **Playbooks:** `shared/products/studio/playbooks.ts` (`PLAYBOOKS`, `playbookFor`, `planFromPlaybook`, `validatePlaybook`); the review page is `docs/studio/playbooks.md`.
+- **Places on pages where features add parts** (`src/pages/studio/kit.ts`, rendered through `src/pages/studio/slots.ts`): `clientTabs` (client page), `projectTabs` (project page), `projectViews` (board views beside Table), `contactActions` (actions on each contact). The pages that render them must call the `slots.ts` functions.
+- **Routes features agree on:**
+  - Team side:
+    - `/clients`: the Clients board;
+    - `/clients/new`: the new-client wizard (task 8b);
+    - `/clients/:id` and `/clients/:id/<tab>`: the client page;
+    - `/projects`: all projects;
+    - `/projects/:id`, `/projects/:id?view=<view>` and `/projects/:id/<tab>`: the project page;
+    - `/kit`: the design kit.
+  - Portal: `/p/studio/*`.
