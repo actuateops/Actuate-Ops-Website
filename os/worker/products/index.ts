@@ -12,7 +12,8 @@ import { eventsServer } from "./events/index.ts";
 import { obgynServer } from "./obgyn/index.ts";
 import { danceServer } from "./dance/index.ts";
 import { jewelleryServer } from "./jewellery/index.ts";
+import { studioServer } from "./studio/index.ts";
 
 export const SERVER_CORES: ServerCore[] = [clinicCore];
 
-export const SERVER_PRODUCTS: ServerProduct[] = [dentalServer, caServer, eventsServer, obgynServer, danceServer, jewelleryServer];
+export const SERVER_PRODUCTS: ServerProduct[] = [dentalServer, caServer, eventsServer, obgynServer, danceServer, jewelleryServer, studioServer];

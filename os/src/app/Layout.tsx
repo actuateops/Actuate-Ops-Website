@@ -63,7 +63,7 @@ export function Layout() {
   const badge = (module: string) => (module === "queue" ? counts.data?.queue : module === "messages" ? counts.data?.unread : 0);
 
   return (
-    <div className="shell" data-drawer={drawer || undefined}>
+    <div className="shell" data-product={p.id} data-drawer={drawer || undefined}>
       <a className="skip" href="#main">
         Skip to the page
       </a>

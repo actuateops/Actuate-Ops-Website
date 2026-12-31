@@ -12,7 +12,7 @@ const ids = PACKS.map((p) => p.def.id);
 
 describe("Registered products", () => {
   it("are the six products, each with an admin role and a demo brand", () => {
-    expect(ids).toEqual(["dental", "ca", "events", "obgyn", "dance", "jewellery"]);
+    expect(ids).toEqual(["dental", "ca", "events", "obgyn", "dance", "jewellery", "studio"]);
     for (const p of PACKS) {
       expect(p.def.roles.some((r) => r.admin), p.def.id).toBe(true);
       expect(p.def.demo.name.length, p.def.id).toBeGreaterThan(2);

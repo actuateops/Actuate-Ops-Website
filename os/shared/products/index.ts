@@ -11,5 +11,6 @@ import { events } from "./events/index.ts";
 import { obgyn } from "./obgyn/index.ts";
 import { dance } from "./dance/index.ts";
 import { jewellery } from "./jewellery/index.ts";
+import { studio } from "./studio/index.ts";
 
-export const PACKS: ProductPack[] = [dental, ca, events, obgyn, dance, jewellery];
+export const PACKS: ProductPack[] = [dental, ca, events, obgyn, dance, jewellery, studio];

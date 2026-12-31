@@ -1,0 +1,4 @@
+// Studio OS's features in the app, one line each. Each feature exports one
+// StudioUi from src/pages/studio/<feature>/.
+import type { StudioUi } from "./kit.ts";
+export const STUDIO_UI: StudioUi[] = [];

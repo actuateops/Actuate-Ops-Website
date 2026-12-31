@@ -12,5 +12,6 @@ import { eventsUi } from "./pages/events/product.tsx";
 import { obgynUi } from "./pages/obgyn/product.tsx";
 import { danceUi } from "./pages/dance/product.tsx";
 import { jewelleryUi } from "./pages/jewellery/product.tsx";
+import { studioUi } from "./pages/studio/product.tsx";
 
-registerUi([dentalUi, caUi, eventsUi, obgynUi, danceUi, jewelleryUi], [clinicUi]);
+registerUi([dentalUi, caUi, eventsUi, obgynUi, danceUi, jewelleryUi, studioUi], [clinicUi]);

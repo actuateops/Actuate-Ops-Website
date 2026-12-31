@@ -6,6 +6,7 @@ import { events } from "./events.ts";
 import { obgyn } from "./obgyn.ts";
 import { dance } from "./dance.ts";
 import { jewellery } from "./jewellery.ts";
+import { studio } from "./studio.ts";
 
 export type { ShootProduct } from "./kit.ts";
-export const SHOOT: Record<string, ShootProduct> = Object.fromEntries([dental, ca, events, obgyn, dance, jewellery].map((p) => [p.id, p]));
+export const SHOOT: Record<string, ShootProduct> = Object.fromEntries([dental, ca, events, obgyn, dance, jewellery, studio].map((p) => [p.id, p]));

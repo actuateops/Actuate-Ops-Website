@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Studio OS demo: an agency's back office and client portal, with made-up
+  // clients and sample data. Never copy DEMO="1" into a real client's install.
+  "name": "os-demo-studio",
+  "main": "../../worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "os-demo-studio",
+      "database_id": "00000000-0000-4000-8000-000000005701",
+      "migrations_dir": "../../migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "os-demo-studio-files" }],
+  "send_email": [{ "name": "MAIL" }],
+  "vars": {
+    "PRODUCT": "studio",
+    "DEMO": "1",
+    "AUTO_MIGRATE": "1",
+    "TZ": "Asia/Kolkata",
+    "AI_LIVE": "0",
+    "MAIL_FROM": "no-reply@demo.actuateops.com"
+  },
+  "triggers": { "crons": ["7 * * * *"] },
+  "observability": { "enabled": true }
+}

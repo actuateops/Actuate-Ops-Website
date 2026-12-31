@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Actuate Ops' white-label platforms: Dental OS, CA OS, Event OS, OB/GYN OS, Dance OS and Jewellery OS. One codebase; one install (Worker + D1 + R2) per client.",
+  "description": "Actuate Ops' white-label platforms: Dental OS, CA OS, Event OS, OB/GYN OS, Dance OS, Jewellery OS and Studio OS. One codebase; one install (Worker + D1 + R2) per client.",
   "scripts": {
     "dev": "vite",
     "dev:dental": "OS_CLIENT=demo-dental vite --port 5181",
@@ -12,6 +12,7 @@
     "dev:obgyn": "OS_CLIENT=demo-obgyn vite --port 5184",
     "dev:dance": "OS_CLIENT=demo-dance vite --port 5185",
     "dev:jewellery": "OS_CLIENT=demo-jewellery vite --port 5186",
+    "dev:studio": "OS_CLIENT=demo-studio vite --port 5187",
     "build": "npm run check && vite build",
     "check": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
     "test": "vitest run",
