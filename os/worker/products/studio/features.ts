@@ -3,6 +3,8 @@
 // them). Each feature exports one StudioFeature from features/<id>/.
 import type { StudioFeature } from "./kit.ts";
 import { recordsFeature } from "./features/records/index.ts";
+import { portalFeature } from "./features/portal/index.ts";
 export const STUDIO_FEATURES: StudioFeature[] = [
   recordsFeature,
+  portalFeature,
 ];
