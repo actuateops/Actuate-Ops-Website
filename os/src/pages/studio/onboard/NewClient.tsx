@@ -162,6 +162,11 @@ export function NewClient() {
         </div>
       )}
       <div className="ob-actions">
+        {step === 3 && (
+          <p className="ob-actions__note">
+            {n ? `${plural(n, "service", "services")} chosen` : "No services chosen yet"}
+          </p>
+        )}
         {step > 1 ? (
           <Button icon="chevronLeft" onClick={() => go(step - 1)} disabled={!!busy}>
             Back to {STEPS[step - 2]!.toLowerCase()}

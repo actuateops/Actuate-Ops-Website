@@ -6,9 +6,10 @@ import type { UserRow } from "../../../../shared/api.ts";
 import { formatDate } from "../../../../shared/dates.ts";
 import { money } from "../../../../shared/format.ts";
 import { CLIENT_STATUSES, NOTIFY_CHANNELS } from "../../../../shared/products/studio/entities/clients.ts";
-import { SERVICES, type Service } from "../../../../shared/products/studio/vocab.ts";
+import { SERVICE_GROUPS, SERVICES, serviceLineOf, type Service } from "../../../../shared/products/studio/vocab.ts";
 import { Button, ErrorNote, Note, Segmented } from "../../../components/ui.tsx";
 import { Field, MoneyInput } from "../../../components/fields.tsx";
+import { Icon } from "../../../components/Icons.tsx";
 import { Skeleton } from "../ui/index.ts";
 import { AskList, plural, StageChips, type PlaybookInUse } from "../playbooks/common.tsx";
 import { chosen, newPerson, type Draft, type PersonDraft, type Preview, type ServiceDraft } from "./model.ts";
@@ -192,10 +193,54 @@ function Check({ id, checked, onChange, label, why }: { id: string; checked: boo
 }
 
 // ---------- Step 3: the services ----------
+/** Moves focus to a service's tick box, scrolling it into view (instantly when motion is reduced). */
+function jumpTo(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+  el.focus({ preventScroll: true });
+}
+
+/** How many services are chosen, how many board items they plan, and a button for each that goes to it. */
+function ChosenSummary({ chosenOnes }: { chosenOnes: PlaybookInUse[] }) {
+  const items = chosenOnes.reduce((n, pb) => n + pb.counts.items, 0);
+  return (
+    <div className="ob-chosen" data-empty={chosenOnes.length ? undefined : true}>
+      <p className="ob-chosen__count" aria-live="polite">
+        {chosenOnes.length ? (
+          <>
+            <strong>{chosenOnes.length} chosen</strong> · {plural(items, "board item", "board items")} to plan
+          </>
+        ) : (
+          <>
+            <strong>None chosen yet.</strong> Tick a service below to add a project for it.
+          </>
+        )}
+      </p>
+      {chosenOnes.length > 0 && (
+        <ul className="ob-chosen__list" aria-label="Chosen services">
+          {chosenOnes.map((pb) => (
+            <li key={pb.service}>
+              <button type="button" className="ob-chosen__chip" onClick={() => jumpTo(`ob-svc-${pb.service}-on`)}>
+                <Icon name="check" />
+                <span className="sr-only">Go to </span>
+                {pb.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function ServicesStep({ draft, set, errors, team, playbooks, playbooksError, withFee, today }: StepProps) {
   if (playbooksError) return <ErrorNote error={playbooksError} />;
   if (!playbooks) return <Skeleton rows={6} label="Loading the playbooks" />;
   const order = chosen(draft);
+  const byService = new Map(playbooks.map((pb) => [pb.service, pb]));
+  const chosenOnes = order.map((s) => byService.get(s)).filter((pb): pb is PlaybookInUse => !!pb);
   const toggle = (pb: PlaybookInUse, on: boolean) =>
     set(
       (d) => {
@@ -205,88 +250,121 @@ export function ServicesStep({ draft, set, errors, team, playbooks, playbooksErr
       },
       ["services"],
     );
+  const card = (pb: PlaybookInUse) => {
+    const s = draft.services[pb.service];
+    const on = !!s?.on;
+    const i = order.indexOf(pb.service);
+    const at = `services[${i}]`;
+    const err = (f: string) => (i >= 0 ? errors[`${at}.${f}`] : undefined);
+    const id = (f: string) => `ob-svc-${pb.service}-${f}`;
+    const put = (change: Partial<ServiceDraft>, f: string) => set((d) => ({ ...d, services: { ...d.services, [pb.service]: { ...d.services[pb.service]!, ...change } } }), [`${at}.${f}`]);
+    const p = pb.playbook;
+    return (
+      <article key={pb.service} className="ob-svc" data-on={on || undefined} aria-labelledby={id("name-label")}>
+        <div className="ob-svc__head">
+          <label className="ob-svc__pick" htmlFor={id("on")}>
+            <input id={id("on")} type="checkbox" checked={on} onChange={(e) => toggle(pb, e.target.checked)} aria-describedby={id("line")} />
+            <span className="ob-svc__name" id={id("name-label")}>
+              <span className="sr-only">Add a project for </span>
+              {pb.label}
+            </span>
+          </label>
+          <span className="ob-svc__tags">
+            {pb.source === "saved" && (
+              <span className="badge" data-tone="info">
+                Your edited playbook
+              </span>
+            )}
+            <span className="badge">{p.billing === "monthly" ? "Monthly" : "One-time"}</span>
+          </span>
+        </div>
+        <p className="ob-svc__line" id={id("line")}>
+          {serviceLineOf(pb.service)}
+        </p>
+        <details className="ob-svc__more">
+          <summary>
+            More details<span className="sr-only"> about the {pb.label} playbook</span>
+          </summary>
+          <div className="ob-svc__detail">
+            <p className="ob-svc__about">{p.about}</p>
+            <StageChips stages={p.stages} label={`${pb.label} stages`} />
+            <p className="ob-svc__counts">
+              {plural(pb.counts.items, "board item", "board items")} · {plural(pb.counts.deliverables, "piece of work to approve", "pieces of work to approve")} · {p.billing === "monthly" ? "billed monthly" : "billed once"} by default
+            </p>
+            <div className="ob-svc__ask">
+              <p className="ob-svc__label">The client will be asked for</p>
+              <AskList playbook={p} max={3} />
+            </div>
+          </div>
+        </details>
+        {err("service") && (
+          <p className="field__error" role="alert" id={id("service-err")}>
+            {err("service")}
+          </p>
+        )}
+        {on && s && (
+          <div className="ob-svc__set">
+            <Field id={id("name")} label="Project name" error={err("name")}>
+              <input {...wire(id("name"), err("name"))} value={s.name} maxLength={200} onChange={(e) => put({ name: e.target.value }, "name")} />
+            </Field>
+            <Field id={id("start")} label="Starts on" error={err("start")}>
+              <input {...wire(id("start"), err("start"))} type="date" value={s.start} onChange={(e) => put({ start: e.target.value }, "start")} />
+            </Field>
+            <div className="field" data-error={err("billing") ? true : undefined}>
+              <span className="field__label">Billing</span>
+              <Segmented
+                label={`Billing for ${pb.label}`}
+                value={s.billing}
+                options={[
+                  { value: "one_time", label: "One-time" },
+                  { value: "monthly", label: "Monthly" },
+                ]}
+                onChange={(v) => put({ billing: v }, "billing")}
+              />
+              {err("billing") && (
+                <p className="field__error" role="alert">
+                  {err("billing")}
+                </p>
+              )}
+            </div>
+            {withFee && (
+              <Field id={id("fee")} label={s.billing === "monthly" ? "Fee each month" : "Fee"} hint="Optional. Only roles with Billing see it." error={err("fee")}>
+                <MoneyInput id={id("fee")} value={s.fee} onChange={(v) => put({ fee: v }, "fee")} invalid={!!err("fee")} describedBy={err("fee") ? `${id("fee")}-err` : `${id("fee")}-hint`} />
+              </Field>
+            )}
+            <Field id={id("lead")} label="Project lead" error={err("lead")}>
+              <TeamSelect id={id("lead")} value={s.lead} team={team} onChange={(v) => put({ lead: v }, "lead")} error={err("lead")} none="The account manager" />
+            </Field>
+          </div>
+        )}
+      </article>
+    );
+  };
+  // The website's groups (every service is in exactly one: test/studio/catalogue.test.ts).
+  const groups = SERVICE_GROUPS.map((g) => ({ ...g, list: g.services.map((sv) => byService.get(sv)).filter((pb): pb is PlaybookInUse => !!pb) })).filter((g) => g.list.length);
   return (
     <>
       <p className="ob-step__sub">Choose the work you'll do for them. Each service becomes a project planned from its playbook: the stages, board items with dates, work for the client to approve, and what we'll ask them for. You can choose none and add projects later.</p>
       <StepError message={errors.services} />
-      <div className="ob-svcs">
-        {playbooks.map((pb) => {
-          const s = draft.services[pb.service];
-          const on = !!s?.on;
-          const i = order.indexOf(pb.service);
-          const at = `services[${i}]`;
-          const err = (f: string) => (i >= 0 ? errors[`${at}.${f}`] : undefined);
-          const id = (f: string) => `ob-svc-${pb.service}-${f}`;
-          const put = (change: Partial<ServiceDraft>, f: string) => set((d) => ({ ...d, services: { ...d.services, [pb.service]: { ...d.services[pb.service]!, ...change } } }), [`${at}.${f}`]);
-          const p = pb.playbook;
+      <ChosenSummary chosenOnes={chosenOnes} />
+      <div className="ob-groups">
+        {groups.map((g) => {
+          const k = g.list.filter((pb) => draft.services[pb.service]?.on).length;
           return (
-            <article key={pb.service} className="ob-svc" data-on={on || undefined} aria-labelledby={id("name-label")}>
-              <div className="ob-svc__head">
-                <label className="ob-svc__pick" htmlFor={id("on")}>
-                  <input id={id("on")} type="checkbox" checked={on} onChange={(e) => toggle(pb, e.target.checked)} aria-describedby={id("about")} />
-                  <span className="ob-svc__name" id={id("name-label")}>
-                    <span className="sr-only">Add a project for </span>
-                    {pb.label}
-                  </span>
-                </label>
-                {pb.source === "saved" && (
+            <section key={g.id} className="ob-group" aria-labelledby={`ob-group-${g.id}`}>
+              <header className="ob-group__head">
+                <h3 className="ob-group__title" id={`ob-group-${g.id}`}>
+                  {g.label}
+                </h3>
+                <p className="ob-group__line">{g.line}</p>
+                {k > 0 && (
                   <span className="badge" data-tone="info">
-                    Your edited playbook
+                    {k} chosen
                   </span>
                 )}
-              </div>
-              <p className="ob-svc__about" id={id("about")}>
-                {p.about}
-              </p>
-              <StageChips stages={p.stages} label={`${pb.label} stages`} />
-              <p className="ob-svc__counts">
-                {plural(pb.counts.items, "board item", "board items")} · {plural(pb.counts.deliverables, "piece of work to approve", "pieces of work to approve")} · {p.billing === "monthly" ? "billed monthly" : "billed once"} by default
-              </p>
-              <div className="ob-svc__ask">
-                <p className="ob-svc__label">The client will be asked for</p>
-                <AskList playbook={p} max={3} />
-              </div>
-              {err("service") && (
-                <p className="field__error" role="alert" id={id("service-err")}>
-                  {err("service")}
-                </p>
-              )}
-              {on && s && (
-                <div className="ob-svc__set">
-                  <Field id={id("name")} label="Project name" error={err("name")}>
-                    <input {...wire(id("name"), err("name"))} value={s.name} maxLength={200} onChange={(e) => put({ name: e.target.value }, "name")} />
-                  </Field>
-                  <Field id={id("start")} label="Starts on" error={err("start")}>
-                    <input {...wire(id("start"), err("start"))} type="date" value={s.start} onChange={(e) => put({ start: e.target.value }, "start")} />
-                  </Field>
-                  <div className="field" data-error={err("billing") ? true : undefined}>
-                    <span className="field__label">Billing</span>
-                    <Segmented
-                      label={`Billing for ${pb.label}`}
-                      value={s.billing}
-                      options={[
-                        { value: "one_time", label: "One-time" },
-                        { value: "monthly", label: "Monthly" },
-                      ]}
-                      onChange={(v) => put({ billing: v }, "billing")}
-                    />
-                    {err("billing") && (
-                      <p className="field__error" role="alert">
-                        {err("billing")}
-                      </p>
-                    )}
-                  </div>
-                  {withFee && (
-                    <Field id={id("fee")} label={s.billing === "monthly" ? "Fee each month" : "Fee"} hint="Optional. Only roles with Billing see it." error={err("fee")}>
-                      <MoneyInput id={id("fee")} value={s.fee} onChange={(v) => put({ fee: v }, "fee")} invalid={!!err("fee")} describedBy={err("fee") ? `${id("fee")}-err` : `${id("fee")}-hint`} />
-                    </Field>
-                  )}
-                  <Field id={id("lead")} label="Project lead" error={err("lead")}>
-                    <TeamSelect id={id("lead")} value={s.lead} team={team} onChange={(v) => put({ lead: v }, "lead")} error={err("lead")} none="The account manager" />
-                  </Field>
-                </div>
-              )}
-            </article>
+              </header>
+              <div className="ob-svcs">{g.list.map(card)}</div>
+            </section>
           );
         })}
       </div>
