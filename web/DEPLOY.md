@@ -1,111 +1,142 @@
 # Deploying actuateops.com
 
-Status (12 Dec 2026): local only, by choice. Nothing is created on Cloudflare
-yet: no Worker, no D1 database, no Turnstile site, no AI Gateway, no build
-trigger, no Email Routing. The name is confirmed as "Actuate Ops" and
-actuateops.com is registered at Hostinger (DNS moves to Cloudflare when we
-go live).
+Status (31 Dec 2026): live since 12 Dec 2026 at actuateops.com and
+www.actuateops.com (www redirects to the bare domain). The redesigned site
+(the town map in the Paper cut look) is merged into `main` and goes live with
+the next push. The site before the redesign is tagged `site-v1` in git.
 
-Local development does open one connection to Cloudflare: Workers AI
-bindings always run remotely, so `wrangler dev` starts a remote session for
-the `AI` binding on the logged-in account. It makes no AI calls unless
-`XRAY_LIVE="1"` in `.dev.vars`.
+## How it runs
 
-## How it will run
+- **Worker** `actuateops-web` (`wrangler.jsonc`) on the Actuate Ops Cloudflare
+  account, with static assets from `dist/`. Pages are served without running
+  code. The Worker runs only for `/api/*`:
+  - `POST /api/apply`: the Talk to us form (`worker/apply.ts`).
+  - `POST /api/xray`: an AI sketch of a workflow (`worker/xray.ts`). No page
+    has used it since the redesign. It stays off: `XRAY_LIVE` is unset, so it
+    makes no AI calls.
+- **Redirects** for moved pages are in `public/_redirects` and run before any
+  page is served: `/examples` to `/work`, and `/for` and `/products` (the old
+  industry and product pages) to `/ai-os`.
+- **Unknown addresses** get `src/pages/404.astro`, with a 404 status.
+- **D1 database** `actuateops-web` (binding `DB`):
+  - `applications`: form messages, kept 12 months.
+  - `rate_limits`: hashed request counters, kept 2 hours.
+  - `xray_runs`: X-ray run logs. It stays empty while the X-ray is off.
+- **Hourly cron** (`17 * * * *`) deletes old rows and retries email alerts
+  that didn't go out.
+- **Email alerts** (`worker/notify.ts`): Resend emails each form message to
+  `NOTIFY_TO` (info@actuateops.com) from `website@actuateops.com`, in plain
+  text, with Reply-To set to the visitor. Resend's free plan covers 100
+  emails a day and 3,000 a month. The form never waits on the email or fails
+  because of it. Alerts that didn't go out are retried for 14 days.
+- **Settings on Cloudflare** (never in the repository):
+  - Worker secrets: `TURNSTILE_SECRET`, `SITE_SECRET` (the rate-limit key),
+    `RESEND_API_KEY`, `NOTIFY_TO`.
+  - Build variable: `PUBLIC_TURNSTILE_SITEKEY`. It is built into the pages;
+    without it the site uses Cloudflare's test key.
 
-- Cloudflare Worker `actuateops-web` with static assets from `dist/`
-  (`wrangler.jsonc`). Pages are served without running code; the Worker
-  handles `/api/xray` and `/api/apply` only.
-- D1 database `actuateops-web`: applications (kept 12 months), hashed rate-limit
-  buckets (2 hours), X-ray run logs without visitor text (90 days), and a
-  daily X-ray counter. An hourly cron deletes old rows.
-- Email alerts (`worker/notify.ts`): each application is emailed to your
-  inbox through Resend's web API (`RESEND_API_KEY`), from
-  `website@actuateops.com`, in plain text, with Reply-To set to the visitor.
-  Resend's free plan covers 3,000 emails a month. The form never waits on
-  it or fails because of it; alerts that didn't go out are retried by the hourly cron for 14 days.
-- Deploy on push: Cloudflare Workers Builds (Cloudflare's GitHub integration)
-  watches `main`. No GitHub Actions and no secrets in the repository.
-  - Root directory: repository root
-  - Build command: `cd web && npm install && npm run build`
-  - Deploy command: `cd web && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
-    (migrations run on every deploy, before the new code goes live)
-  - Watch paths: `web/*`
-  - A commit that fails `npm run build` (type checks included) doesn't
-    deploy; the live site keeps its last good version.
+## Deploy on push
 
-## Going live, step by step
+Cloudflare Workers Builds watches `main` and deploys every push that changes
+something under `web/`. There are no GitHub Actions.
 
-1. **GitHub**: create a repository for this folder and push `main`.
-2. **D1**: `npx wrangler d1 create actuateops-web`, then put the printed
-   `database_id` into `wrangler.jsonc` (it's a placeholder now). The first
-   deploy applies `migrations/` in order: `0001_initial.sql` (tables),
-   `0002_contact_phone.sql` (the optional phone field) and
-   `0003_alert_sent.sql` (when each message was emailed to you).
-3. **Turnstile**: create a widget for the site's hostnames in the Cloudflare
-   dashboard. Then:
-   - set the site key as `PUBLIC_TURNSTILE_SITEKEY` in the Workers Builds
-     build variables (it's baked into the pages)
-   - `npx wrangler secret put TURNSTILE_SECRET`
-4. **Rate-limit key**: `npx wrangler secret put SITE_SECRET` with a long
-   random value.
-5. **X-ray model**: after running the evals (below) and choosing a model, set
-   `XRAY_LIVE` to `"1"` under `vars` in `wrangler.jsonc`, and set
-   `XRAY_LIVE_ON_SITE` to `true` in `src/data/site.ts` so the page shows the
-   form instead of "Coming soon". Optional: create an
-   AI Gateway with request and response bodies not logged, and set its id as
-   `XRAY_GATEWAY`. Over Workers AI's free daily allowance this needs the
-   Workers Paid plan. `XRAY_DAILY_CAP` (40) limits model calls per day; after
-   that, visitors see a labelled sample.
-6. **Workers Builds**: Workers & Pages, then Create, then Import a
-   repository. Use the settings above.
-7. **Check** the workers.dev address. It's kept out of search results by
-   `public/_headers`. If forms should work there, add it to
-   `ALLOWED_ORIGINS`.
-8. **Domain**: register actuateops.com. Cloudflare Registrar sells .com at cost
-   and puts the domain straight onto the account. Add it to the Worker under
-   Domains & Routes, redirect www to the bare domain, and add it to the
-   Turnstile widget.
-9. **Email (done 12 Dec 2026)**: mail for actuateops.com is hosted at
-   Hostinger, not Cloudflare Email Routing. The zone has Hostinger's MX,
-   SPF (`include:_spf.mail.hostinger.com`), three DKIM CNAMEs
-   (`hostingermail-a/b/c._domainkey`, DNS only) and a DMARC record
-   (`p=none`). The mailbox is neelesh@actuateops.com, with aliases info@
-   and support@. `BRAND.email` is `info@actuateops.com`.
-   - Form alerts go through Resend, not Cloudflare Email Routing (which
-     can't run while the MX records point to Hostinger). Resend's domain is
-     `actuateops.com` (region Tokyo), with DNS-only records in the zone:
-     `resend._domainkey` (TXT), and CNAMEs `send` and `rsend` pointing to
-     Resend's `rmta.net` hosts. "Enable receiving" stays off, because it
-     would add MX records. Secrets on the Worker: `RESEND_API_KEY` (sending
-     access) and `NOTIFY_TO` (the inbox for alerts).
-   - Tighten DMARC from `p=none` to `quarantine` once mail has been
-     flowing for a few weeks.
+- Root directory: the repository root
+- Build command: `cd web && npm install && npm run build`
+- Deploy command: `cd web && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy`
+  (migrations run before the new code goes live)
+- Watch paths: `web/*`
+
+A push that fails `npm run build` (type checks included) doesn't deploy, and
+the live site keeps its last good version. Check whether a push deployed in the
+Cloudflare dashboard: Workers & Pages, then actuateops-web, then Deployments.
+A build usually finishes in about a minute.
+
+## Before you push
+
+Run these from `web/`:
+
+1. `npm run check` (types), `npm test`, `npm run build`
+2. `npm run budgets`: font and JavaScript size limits on the home page
+3. `node scripts/check-pages.ts`: one h1 per page, no skipped heading
+   levels, and every link and anchor resolves
+4. Serve the build, then run the accessibility check:
+   `python3 -m http.server 4399 --directory dist`, then `npm run a11y`
+5. For changes to the form, redirects or the Worker, test on the local
+   Cloudflare runtime. The Python server ignores `_redirects` and has no API.
+   Port 8787 may be taken by another project, so this uses 8790:
+
+   ```bash
+   npm run db:migrate:local   # once
+   npx wrangler dev --port 8790 \
+     --var TURNSTILE_SECRET:1x0000000000000000000000000000000AA \
+     --var SITE_SECRET:local-test --var NOTIFY_TO:test@example.com
+   node scripts/flow.ts http://localhost:8790
+   ```
+
+   The flow test opens the town, follows an old link, carries a Try your AI
+   OS sample into the form, sends it and reads the row back from the local
+   database. Its last check (the email alert) fails locally unless
+   `RESEND_API_KEY` is set, which is expected. The Turnstile secret above is
+   Cloudflare's always-pass test key.
+
+## After a deploy
+
+1. Open actuateops.com in a browser and press Cmd+Shift+R to skip the cache.
+   Shell checks of the live site can fail on networks that block new domains.
+2. For changes to the form or email, send one test message through Talk to
+   us and check that the alert reaches info@actuateops.com. Look in spam
+   too: the domain is new. Then delete the test row (below).
+
 ## Reading messages
 
-Every message is emailed to you once step 9 is done. They're also in D1, with
-`notified_at` showing when each was emailed (empty means not yet):
+Every message is emailed to info@actuateops.com. Messages are also stored in
+D1, where `notified_at` shows when each one was emailed (empty means not yet):
 
 ```bash
 npx wrangler d1 execute DB --remote --command "SELECT created_at, name, business, email, notified_at FROM applications ORDER BY created_at DESC LIMIT 20"
 ```
 
-## X-ray evals
-
-Before switching the model on, measure it:
-
-1. In `.dev.vars` set `XRAY_LIVE="1"` and `DEV_BYPASS="1"` (the bypass only
-   works on localhost).
-2. `npm run preview`, then in another terminal `npm run evals`.
-3. Read `evals/report.md`: pass count, failures by cause, timing. Each run
-   makes about 25 to 50 Workers AI calls. Set both values back to `"0"`
-   afterwards.
-
 ## Rolling back
 
-Cloudflare dashboard, then Workers & Pages, then actuateops-web, then
-Deployments: promote an earlier version. D1 Time Travel restores the
-database to any minute in the last 30 days.
+- **Quickest:** Cloudflare dashboard, then Workers & Pages, then
+  actuateops-web, then Deployments, and promote an earlier version. This
+  takes effect at once and leaves git unchanged.
+- **In the code:** revert the commit on `main` and push. The site before the
+  redesign is the tag `site-v1`.
+- **Database:** D1 Time Travel restores the database to any minute in the
+  last 30 days.
+
+## How it was set up (done, for reference)
+
+These steps were done in Dec 2026. Repeat them only to rebuild from scratch.
+
+1. **GitHub:** repository `actuateops/Actuate-Ops-Website`.
+2. **D1:** `npx wrangler d1 create actuateops-web`. The id is in
+   `wrangler.jsonc`. Deploys apply `migrations/` in order.
+3. **Turnstile:** a widget for actuateops.com and www.actuateops.com. Its site
+   key is the build variable and its secret is a Worker secret (see above).
+4. **Rate-limit key:** `npx wrangler secret put SITE_SECRET`, with a long
+   random value.
+5. **Workers Builds:** connected in the dashboard (Worker, then Settings,
+   then Build, then Connect), with the settings above. The Cloudflare GitHub
+   app must be allowed on the repository.
+6. **Domain:** registered at Hostinger, with nameservers on Cloudflare.
+   actuateops.com and www are Worker custom domains, and a redirect rule
+   sends www to the bare domain (301, query kept). The workers.dev address is
+   kept out of search results by `public/_headers`.
+7. **Email:** mail for actuateops.com is hosted at Hostinger, not Cloudflare
+   Email Routing.
+   - The zone has Hostinger's MX, SPF (`include:_spf.mail.hostinger.com`),
+     three DKIM CNAMEs (`hostingermail-a/b/c._domainkey`, DNS only) and DMARC
+     (`p=none`).
+   - The mailbox is neelesh@actuateops.com, with aliases info@ and support@.
+   - Form alerts go through Resend, because Cloudflare Email Routing can't
+     run while the MX records point to Hostinger. Resend's domain is
+     `actuateops.com` (region Tokyo), with DNS-only records: TXT
+     `resend._domainkey`, and CNAMEs `send` and `rsend` to Resend's `rmta.net`
+     hosts. Keep "Enable receiving" off, because it would add MX records.
+   - Tighten DMARC from `p=none` to `quarantine` once mail has been flowing
+     for a few weeks.
 
 ## Manual deploy (only if a push can't be used)
 
