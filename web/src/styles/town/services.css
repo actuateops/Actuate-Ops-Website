@@ -1,0 +1,451 @@
+/* The services pages: the hub (/services) and the group pages
+   (/services/<group>). Imported by those pages only. Uses the town tokens
+   (tokens.css) and the shared pieces (components.css). */
+
+/* ---------- Page top: "inside the building" (group pages) and the hub intro ---------- */
+.gh {
+  padding: clamp(24px, 4vw, 48px) 0 clamp(16px, 3vw, 32px);
+}
+.gh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.gh-text {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.gh-stop .tag {
+  background: var(--card);
+  color: var(--ink);
+}
+.gh h1 {
+  max-width: 18ch;
+}
+.gh-ai {
+  max-width: 60ch;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge-sm) var(--sheet-edge), var(--shadow-card);
+  color: var(--ink);
+}
+.gh-ai .label,
+.bcard-ai .label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent-ink);
+}
+
+/* The building, drawn large, with "You are inside the …" */
+.gh-art {
+  display: grid;
+  gap: 10px;
+  padding: clamp(14px, 2vw, 24px) clamp(14px, 2vw, 24px) 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge) var(--sheet-edge), var(--shadow-card);
+}
+.gh-bld {
+  display: grid;
+  place-items: end center;
+  min-height: 0;
+}
+.gh-bld .bicon {
+  width: 100%;
+  max-height: 380px;
+}
+.gh-bld .win.on {
+  fill: #f3c766;
+}
+.gh-art figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.gh-art figcaption strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+.gh-here {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  animation: svc-pulse 2.4s ease-out infinite;
+}
+@keyframes svc-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* "In this building": jump links to each service section */
+.gh-jump {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: clamp(22px, 3vw, 34px);
+  padding-top: clamp(16px, 2vw, 22px);
+  border-top: 1.5px dashed color-mix(in srgb, var(--control-line) 60%, transparent);
+}
+.gh-jump .label {
+  color: var(--ink-2);
+}
+.gh-jump ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+.gh-jump a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 2px 3px 0 -1px var(--sheet-edge), inset 0 0 0 1px var(--line);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.gh-jump-arrow {
+  color: var(--accent-ink);
+  transition: transform var(--dur) var(--ease);
+}
+.gh-jump a:hover,
+.gh-jump a:focus-visible {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 5px 0 -1px var(--sheet-edge), inset 0 0 0 1px var(--control-line);
+}
+.gh-jump a:hover .gh-jump-arrow,
+.gh-jump a:focus-visible .gh-jump-arrow {
+  transform: translateY(2px);
+}
+
+/* Hub intro: the five service buildings as a small street */
+.hub-street {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 4%;
+}
+.hub-street-bld {
+  flex: 0 0 40%;
+  margin: 0 -8%;
+}
+.hub-street-bld:nth-child(even) {
+  transform: translateY(18px);
+}
+.hub-street-bld:nth-child(3) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- One service: what it is, what you get, AI and people ---------- */
+.svc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "what get"
+    "ai get";
+  gap: clamp(16px, 2vw, 24px);
+}
+.svc-what {
+  grid-area: what;
+}
+.svc-get {
+  grid-area: get;
+}
+.svc-ai {
+  grid-area: ai;
+}
+.svc-body .card h3 {
+  font-size: clamp(19px, 1.7vw, 22px);
+}
+.svc-body .card p {
+  color: var(--ink);
+  font-size: 16.5px;
+}
+.svc-ai h3::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  vertical-align: 2px;
+}
+.svc-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin-top: 4px;
+}
+.svc-list li {
+  position: relative;
+  padding-left: 28px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.svc-list li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  box-shadow: inset 0 0 0 1.5px var(--ok);
+}
+.svc-list li::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--ok);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* ---------- How a project runs ---------- */
+.how-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.how-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.how-stage-top .label {
+  color: var(--ink-2);
+}
+.how-stage h3 {
+  font-size: 20px;
+}
+.how-more {
+  margin-top: clamp(18px, 2.5vw, 26px);
+}
+
+/* ---------- Talk to us band ---------- */
+.talk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.talk-note {
+  margin-top: 14px;
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+
+/* ---------- Hub: the five buildings as large cards ---------- */
+.bcards {
+  display: grid;
+  gap: clamp(20px, 3vw, 32px);
+}
+.bcard-grid {
+  display: grid;
+  grid-template-columns: clamp(130px, 15vw, 190px) minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-areas:
+    "art head list"
+    "art go list";
+  grid-template-rows: auto 1fr;
+  gap: 14px clamp(18px, 3vw, 36px);
+  scroll-margin-top: calc(var(--header-h) + 20px);
+}
+.bcard-art {
+  grid-area: art;
+  align-self: start;
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 1;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+  transition: transform var(--dur) var(--ease);
+}
+.bcard-art .bicon {
+  width: 100%;
+  height: 100%;
+}
+.bcard-art:hover {
+  transform: translateY(-4px);
+}
+.bcard:has(.bcard-head a:hover, .bcard-go a:hover, .bcard-art:hover, .bcard-head a:focus-visible, .bcard-go a:focus-visible) {
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 10px 0 -2px var(--card-edge), var(--shadow-lift);
+}
+.bcard-head {
+  grid-area: head;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  align-content: start;
+}
+.bcard-head .tag {
+  background: var(--label-bg);
+  color: var(--label-ink);
+}
+.bcard-head h3 {
+  font-size: clamp(24px, 2.4vw, 32px);
+}
+.bcard-head h3 a {
+  text-decoration: none;
+}
+.bcard-head h3 a:hover {
+  text-decoration: underline;
+}
+.bcard-line {
+  color: var(--ink);
+  font-size: 17px;
+}
+.bcard-ai {
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--card-edge);
+  font-size: 15px;
+}
+.card .bcard-ai {
+  color: var(--ink-2);
+}
+.bcard-list {
+  grid-area: list;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  list-style: none;
+}
+.bcard-list a {
+  display: grid;
+  gap: 2px;
+  padding: 10px 34px 10px 12px;
+  position: relative;
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: background-color var(--dur), box-shadow var(--dur);
+}
+.bcard-list a::after {
+  content: "→";
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--accent-ink);
+  font-weight: 700;
+  transition: transform var(--dur) var(--ease);
+}
+.bcard-list strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.bcard-list span {
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.bcard-list a:hover,
+.bcard-list a:focus-visible {
+  background: var(--paper-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.bcard-list a:hover::after,
+.bcard-list a:focus-visible::after {
+  transform: translateX(3px);
+}
+.bcard-go {
+  grid-area: go;
+  align-self: end;
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 980px) {
+  .bcard-grid {
+    grid-template-columns: clamp(110px, 18vw, 150px) minmax(0, 1fr);
+    grid-template-areas:
+      "art head"
+      "list list"
+      "go go";
+    grid-template-rows: auto;
+  }
+  .how-stages {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 860px) {
+  .gh-grid {
+    grid-template-columns: 1fr;
+  }
+  .gh-art {
+    max-width: 420px;
+    width: 100%;
+  }
+  .svc-body {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "what"
+      "get"
+      "ai";
+  }
+  .hub-street {
+    max-width: 460px;
+  }
+}
+@media (max-width: 560px) {
+  .bcard-grid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "art"
+      "head"
+      "list"
+      "go";
+  }
+  .bcard-art {
+    width: 120px;
+  }
+  .bcard-list a {
+    padding-left: 8px;
+  }
+  .gh-jump {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  /* Phones: the building sits beside "You are inside the …" so the jump list stays close */
+  .gh-art {
+    grid-template-columns: 120px 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+  }
+  .gh-art figcaption {
+    justify-content: flex-start;
+    padding-top: 0;
+    border-top: 0;
+    text-align: left;
+  }
+}

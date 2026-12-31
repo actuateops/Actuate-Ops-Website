@@ -1,0 +1,32 @@
+---
+// The site footer: the last ink-blue sheet. Menu, places in the town, contact.
+import { BRAND, CTA, FOOTER, NAV, STOPS, WHATSAPP, whatsappHref } from "../../data/town/site.ts";
+const places = STOPS.filter((s) => s.nav === "services" || s.id === "aios");
+---
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-brand">{BRAND.name}</p>
+        <p>{BRAND.where}</p>
+        <p>Email{" "}<a href={`mailto:${BRAND.email}`}>{BRAND.email}</a></p>
+        <p><a href={whatsappHref()} target="_blank" rel="noopener">{WHATSAPP.label}<span class="visually-hidden"> (opens WhatsApp)</span></a> · {BRAND.whatsapp.display}</p>
+      </div>
+      <nav aria-label="Footer">
+        <h2>Menu</h2>
+        <ul>
+          {NAV.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+          <li><a href={CTA.href}>{CTA.label}</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Places in the town">
+        <h2>In the town</h2>
+        <ul>
+          {places.map((s) => <li><a href={s.href}>{s.name}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+    <p class="foot-line">{FOOTER.line}</p>
+  </div>
+</footer>

@@ -1,0 +1,13 @@
+---
+// A small uppercase label. `torn` makes it a torn paper label (eyebrows,
+// kickers); tone picks the paper colour. Pass `as="h2"` etc. only if the
+// label really is a heading (usually it isn't).
+interface Props {
+  tone?: "accent" | "label" | "pink" | "sage" | "ink";
+  torn?: boolean;
+  as?: "span" | "p";
+  class?: string;
+}
+const { tone = "accent", torn = false, as: Tag = "span", class: className } = Astro.props;
+---
+<Tag class:list={["tag", tone !== "accent" && tone !== "label" && `tag-${tone}`, torn && "tag-torn", className]}><slot /></Tag>

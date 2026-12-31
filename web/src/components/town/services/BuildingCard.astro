@@ -1,0 +1,36 @@
+---
+// One service building on /services: the drawing, the stop, the group line,
+// every service in it (each links to its section on the group page), the AI
+// line and a button into the building.
+import Card from "../Card.astro";
+import Tag from "../Tag.astro";
+import Button from "../Button.astro";
+import { iconSVG } from "../../../lib/town/town.ts";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { HUB, type Group } from "../../../data/town/services.ts";
+interface Props {
+  group: Group;
+}
+const { group } = Astro.props;
+const place = stop(group.id);
+const titleId = `${group.id}-card-title`;
+---
+<Card as="article" class="bcard" edge={place.sheet}>
+  <div class="bcard-grid" id={group.id}>
+    <a class="bcard-art" href={place.href} tabindex="-1" aria-hidden="true" data-edge={place.sheet} set:html={iconSVG(group.id, "bicon")} />
+    <div class="bcard-head">
+      <Tag tone="label">Stop {stopNumber(group.id)} · {group.name}</Tag>
+      <h3 id={titleId}><a href={place.href}>{place.name}</a></h3>
+      <p class="bcard-line">{group.line}</p>
+      <p class="bcard-ai"><span class="label">{HUB.aiLabel}</span> {group.ai}</p>
+    </div>
+    <ul class="bcard-list" aria-labelledby={titleId}>
+      {group.items.map((s) => (
+        <li>
+          <a href={`${place.href}#${s.id}`}><strong>{s.name}</strong><span>{s.line}</span></a>
+        </li>
+      ))}
+    </ul>
+    <p class="bcard-go"><Button href={place.href} variant="ghost" arrow>{HUB.open(place.name)}</Button></p>
+  </div>
+</Card>

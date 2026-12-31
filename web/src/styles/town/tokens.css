@@ -1,0 +1,113 @@
+/* =====================================================================
+   Design tokens for the town site, Paper cut look.
+   Every colour, shadow, radius, font and duration on a town page comes from
+   here. Contrast is tested in test/town-palette.test.ts (it reads this
+   file), so keep plain #rrggbb values for colours that carry text.
+   See docs/redesign/COMPONENTS.md for what each token is for.
+   ===================================================================== */
+:root {
+  /* 1. Fonts */
+  --font-text: "Instrument Sans", "Instrument Fallback", system-ui, sans-serif;
+  --font-display: "Fraunces", "Fraunces Fallback", Georgia, serif;
+  --weight-display: 560;
+  --weight-heading: 600;
+  --weight-strong: 640;
+  --tracking-label: 0.1em;
+
+  /* 2. Paper and text */
+  --paper: #f3ead8;          /* page background (the desk) */
+  --paper-raised: #fbf6ea;   /* a sheet lying on the desk: header, mini-map, panels */
+  --card: #fffdf8;           /* clean near-white cards: most reading happens here */
+  --ink: #1f2f52;            /* headings and main text (ink blue) */
+  --ink-2: #4a5470;          /* secondary text */
+  --line: #dccdb0;           /* hairlines and dividers (decorative) */
+  --line-soft: #e8dcc4;
+  --control-line: #8a7a5e;   /* borders of inputs and ghost buttons (3:1) */
+
+  /* 3. Accent: terracotta */
+  --accent: #b8492b;         /* main action fill, focus accents */
+  --accent-ink: #9c3d25;     /* accent-coloured text on paper and cards */
+  --accent-deep: #7d2f1a;    /* the card edge under accent buttons */
+  --accent-soft: #f9e0d2;
+  --on-accent: #fffaf0;
+
+  /* 4. Dark ink sheet (footer, next cue, tip on phones, bottom bar) */
+  --dark: #1f2f52;
+  --dark-raised: #2a3c63;
+  --dark-line: #3d5281;
+  --on-dark: #fbf4e4;
+  --on-dark-2: #cfd3df;
+  --accent-on-dark: #f0a17f;
+
+  /* 5. Riso inks: the strong colours (building faces, peeking sheet edges) */
+  --ink-terracotta: #d98a6a;
+  --ink-mustard: #e3a940;
+  --ink-sage: #93ab84;
+  --ink-blue: #93a9cf;
+  --ink-pink: #e3a39b;
+
+  /* 6. Section colour sheets: a light tint per section (text sits on it),
+        and the riso ink peeking out at its edge. */
+  --sheet-terracotta: #f6dccd;
+  --sheet-mustard: #f6e5bd;
+  --sheet-sage: #e1e9d6;
+  --sheet-ink: #dde4f0;
+  --sheet-pink: #f5dcd7;
+
+  /* 7. Labels and status */
+  --label-bg: #f1cf7e;       /* torn paper label behind eyebrows */
+  --label-ink: #1f2f52;
+  --sample-bg: #f3d27a;      /* "Sample" badge on demo figures */
+  --sample-ink: #4f3a00;
+  --ok: #2f6b4a;
+  --ok-bg: #e7eedc;
+
+  /* 8. Software screens: sharp, flat, modern UI inside a paper frame */
+  --ui-bg: #ffffff;
+  --ui-surface: #f5f6f8;
+  --ui-line: #e2e5ea;
+  --ui-ink: #111827;
+  --ui-ink-2: #4b5563;
+  --ui-accent: #b8492b;
+  --ui-on-accent: #ffffff;
+  --ui-radius: 8px;
+  --ui-font: var(--font-text);
+
+  /* 9. Focus */
+  --focus: #1f2f52;
+  --focus-width: 2.5px;
+  --focus-offset: 3px;
+
+  /* 10. Shadows: warm, short, like card on a desk */
+  --shadow-ink: rgba(58, 38, 20, 0.55);
+  --shadow-card: 0 1px 0 rgba(58, 38, 20, 0.08), 0 2px 3px -1px rgba(58, 38, 20, 0.18), 0 18px 30px -22px rgba(58, 38, 20, 0.55);
+  --shadow-lift: 0 2px 3px -1px rgba(58, 38, 20, 0.2), 0 22px 34px -18px rgba(58, 38, 20, 0.55);
+  --shadow-float: 0 2px 3px -1px rgba(58, 38, 20, 0.2), 0 20px 34px -20px rgba(58, 38, 20, 0.6);
+  --glow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 14px 22px -14px rgba(58, 38, 20, 0.55);
+  /* the offset "sheet peeking out" edge: use with box-shadow: var(--edge) var(--sheet-edge) */
+  --edge: 7px 8px 0 -2px;
+  --edge-sm: 4px 5px 0 -1px;
+
+  /* 11. Radii: cut card, small corners */
+  --radius: 3px;
+  --radius-sm: 2px;
+
+  /* 12. Layout */
+  --wrap: 1120px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --header-h: 68px;
+
+  /* 13. Motion */
+  --ease: cubic-bezier(0.25, 1, 0.4, 1);
+  --ease-spring: cubic-bezier(0.25, 1.5, 0.45, 1);
+  --dur: 0.25s;
+
+  /* 14. Grain: a 3 KB tiled image (only on large areas: body, hero, section sheets) */
+  --grain: url("/images/town/grain.png");
+}
+@media (max-width: 760px) {
+  :root {
+    --header-h: 60px;
+    --edge: 5px 6px 0 -2px;
+  }
+}

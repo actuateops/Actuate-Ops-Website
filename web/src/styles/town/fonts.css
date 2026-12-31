@@ -1,0 +1,40 @@
+/* Self-hosted fonts for the town site (SIL OFL 1.1, licence files next to
+   them in public/fonts/). Latin subset woff2 from Google Fonts.
+   - Instrument Sans, variable weight 400 to 700: text, labels, buttons (30 KB, preloaded)
+   - Fraunces roman, variable weight 400 to 700 and optical size 9 to 144: headings (66 KB)
+   - Fraunces italic, variable weight 400 to 700 (fixed optical size): emphasis in
+     headings only (45 KB). The browser only downloads it when italic text is on screen,
+     so keep italic off the home page (font budget 120 KB, see scripts/check-budgets.ts). */
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-opsz.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/fonts/fraunces-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+/* Metric-close local fallbacks so the swap barely moves the layout. */
+@font-face {
+  font-family: "Fraunces Fallback";
+  src: local("Georgia");
+  size-adjust: 104%;
+  ascent-override: 92%;
+}
+@font-face {
+  font-family: "Instrument Fallback";
+  src: local("Helvetica Neue"), local("Arial");
+  size-adjust: 97%;
+}

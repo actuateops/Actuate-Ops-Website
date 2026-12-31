@@ -1,0 +1,21 @@
+---
+// The closing band on the services pages: Talk to us (goes to /talk), with
+// WhatsApp as the second way in. The main button is this section's next step.
+import Section from "../Section.astro";
+import Button from "../Button.astro";
+import type { Sheet } from "../../../data/town/site.ts";
+import { WHATSAPP, whatsappHref } from "../../../data/town/site.ts";
+import { TALK_BAND } from "../../../data/town/services.ts";
+interface Props {
+  sheet?: Sheet;
+}
+const { sheet = "ink" } = Astro.props;
+const noteId = "talk-wa-note";
+---
+<Section id={TALK_BAND.id} class="talk-band" sheet={sheet} eyebrow={TALK_BAND.eyebrow} title={TALK_BAND.title} lede={TALK_BAND.lede} icon="talk">
+  <div class="talk-actions">
+    <Button href={TALK_BAND.primary.href} size="lg" arrow>{TALK_BAND.primary.label}</Button>
+    <Button href={whatsappHref()} variant="ghost" size="lg" external aria-describedby={noteId}>{WHATSAPP.label}</Button>
+  </div>
+  <p class="talk-note" id={noteId}>{WHATSAPP.note}</p>
+</Section>

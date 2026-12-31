@@ -1,0 +1,491 @@
+/* How we work (components/town/how/): stages on a road on the left, a sharp
+   software dashboard on the right. Inside the screen only --ui-* tokens.
+   Without JS every panel shows, stacked; scripts/town/how.ts sets
+   [data-how-live], then one panel shows and the dashboard sticks. */
+
+.how {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: start;
+}
+
+/* ---------- Stages on the How-we-work road ---------- */
+.how-stages {
+  position: relative;
+  list-style: none;
+  padding-left: 64px;
+}
+.how-stages::before {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: 6px;
+  bottom: 6px;
+  width: 10px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(180deg, var(--ink-pink) 0 16px, var(--card) 16px 24px);
+  box-shadow: 2px 3px 0 -1px var(--line);
+}
+.how-stage {
+  position: relative;
+  padding: 4px 0 48px;
+  scroll-margin-top: calc(var(--header-h) + 24px);
+}
+.how-stage:last-child {
+  padding-bottom: 8px;
+}
+.how-post {
+  position: absolute;
+  left: -64px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 14px/1 var(--font-text);
+  box-shadow: 3px 4px 0 -1px var(--ink-pink), var(--shadow-card);
+  transition: background-color 0.5s var(--ease), color 0.5s, box-shadow 0.5s var(--ease), transform 0.5s var(--ease);
+}
+.how-meta {
+  font: 650 12.5px/1.3 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.how-num {
+  color: var(--accent-ink);
+}
+.how-title {
+  margin: 10px 0 12px;
+  font: var(--weight-display) clamp(24px, 2.6vw, 32px) / 1.15 var(--font-display);
+  font-variation-settings: "opsz" 72;
+}
+.how-body {
+  max-width: 52ch;
+  color: var(--ink-2);
+}
+.how-points {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  list-style: none;
+}
+.how-points li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-weight: 560;
+}
+.how-points li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* ---------- The dashboard: a sharp software screen ---------- */
+.how-dash,
+.how-stages {
+  min-width: 0;
+}
+.how-screen {
+  box-shadow: var(--edge-sm) var(--ink-mustard), var(--shadow-card);
+}
+.how-screen .ui-bar .sample-badge {
+  margin-left: auto;
+}
+.how-markers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+}
+.how-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--ui-ink-2);
+  font: 600 13.5px/1 var(--ui-font);
+  text-decoration: none;
+  transition: background-color var(--dur), color var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease);
+}
+.how-marker-n {
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink);
+  font-weight: 700;
+}
+.how-marker:hover,
+.how-marker:focus-visible {
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  box-shadow: 0 0 0 1px var(--ui-line), 0 4px 10px -6px rgba(17, 24, 39, 0.35);
+  transform: translateY(-1px);
+}
+.how-marker:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.how-marker[aria-current] {
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  box-shadow: none;
+}
+.how-marker[aria-current] .how-marker-n {
+  color: var(--ui-on-accent);
+}
+
+.how-panels {
+  display: grid;
+  gap: 18px;
+  margin-top: 14px;
+}
+/* No JS: all three panels, one under the other, divided by a line. */
+.how-panel + .how-panel {
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-line);
+}
+.how-p-kicker {
+  font: 600 12px/1.3 var(--ui-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-ink-2);
+}
+.how-p-title {
+  margin-top: 4px;
+  font: 700 20px/1.2 var(--ui-font);
+  color: var(--ui-ink);
+}
+.how-stat {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+}
+.how-stat-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.how-stat-n {
+  font: 700 44px/1 var(--ui-font);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink);
+}
+.how-stat-of {
+  font-weight: 600;
+  color: var(--ui-ink-2);
+}
+.how-stat-badge {
+  margin-left: auto;
+  align-self: center;
+}
+.how-stat-label {
+  color: var(--ui-ink-2);
+}
+.how-bar {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--ui-line);
+  overflow: hidden;
+}
+.how-bar-fill {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  border-radius: 3px;
+  background: var(--ok);
+}
+
+.how-list {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.how-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+  color: var(--ui-ink-2);
+  transition: color 0.5s, background-color 0.5s, border-color 0.5s;
+}
+.how-item-state {
+  font: 600 12px/1 var(--ui-font);
+  color: var(--ui-ink-2);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.how-ic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ui-line);
+  border-radius: 50%;
+  color: var(--ui-on-accent);
+  font: 800 11px/1 var(--ui-font);
+  transition: background-color 0.5s, border-color 0.5s, transform 0.5s var(--ease-spring);
+}
+.how-item.is-in {
+  color: var(--ui-ink);
+}
+.how-item.is-in .how-item-state {
+  opacity: 1;
+}
+.how-item.is-in .how-ic {
+  transform: scale(1);
+}
+.how-item:not(.is-in) .how-ic {
+  transform: scale(0.8);
+}
+.how-item.is-in[data-state="done"] .how-ic,
+.how-item.is-in[data-state="up"] .how-ic,
+.how-item.is-in[data-state="down"] .how-ic {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+.how-item.is-in[data-state="done"] .how-ic::after { content: "✓"; }
+.how-item.is-in[data-state="up"] .how-ic::after { content: "↑"; }
+.how-item.is-in[data-state="down"] .how-ic::after { content: "↓"; }
+.how-item.is-in[data-state="done"] .how-item-state,
+.how-item.is-in[data-state="up"] .how-item-state,
+.how-item.is-in[data-state="down"] .how-item-state {
+  color: var(--ok);
+}
+.how-item.is-in[data-state="active"] {
+  border-color: color-mix(in srgb, var(--ui-accent) 45%, var(--ui-line));
+}
+.how-item.is-in[data-state="active"] .how-ic {
+  border-color: var(--ui-accent);
+  background: radial-gradient(circle, var(--ui-accent) 0 4px, transparent 4.5px);
+  animation: how-pulse 1.8s ease-out infinite;
+}
+.how-item.is-in[data-state="active"] .how-item-state {
+  color: var(--accent-ink);
+}
+.how-item.is-in[data-state="todo"] .how-ic {
+  border-style: dashed;
+  border-color: var(--ui-ink-2);
+}
+@keyframes how-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+  100% { box-shadow: 0 0 0 9px transparent; }
+}
+
+/* ---------- Area chart ---------- */
+.how-chart {
+  margin: 0 0 12px;
+  padding: 12px 12px 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+}
+.how-chart-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 13px/1.3 var(--ui-font);
+  color: var(--ui-ink);
+}
+.how-chart-box {
+  position: relative;
+  margin-top: 6px;
+  border-radius: 6px;
+  cursor: crosshair;
+}
+.how-chart-box:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+.how-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.how-grid {
+  stroke: var(--ui-line);
+  stroke-width: 1;
+}
+.how-ax {
+  stroke: var(--ui-ink-2);
+  stroke-width: 1.2;
+}
+.how-axis {
+  font: 500 10.5px var(--ui-font);
+  fill: var(--ui-ink-2);
+}
+.how-stop {
+  stop-color: var(--ui-accent);
+}
+.how-line {
+  stroke: var(--ui-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.how-guide {
+  stroke: var(--ui-ink-2);
+  stroke-dasharray: 3 3;
+  visibility: hidden;
+}
+.how-dot {
+  fill: var(--ui-bg);
+  stroke: var(--ui-accent);
+  stroke-width: 2.5;
+  visibility: hidden;
+}
+.how-chart-box.is-hover .how-guide,
+.how-chart-box.is-hover .how-dot {
+  visibility: visible;
+}
+.how-chart-x {
+  margin-top: -4px;
+  text-align: center;
+  font: 500 11px var(--ui-font);
+  color: var(--ui-ink-2);
+}
+.how-card {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--ui-ink);
+  color: var(--ui-bg);
+  font: 500 12.5px/1.2 var(--ui-font);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+  box-shadow: 0 8px 18px -8px rgba(17, 24, 39, 0.6);
+}
+.how-card[hidden] {
+  display: none;
+}
+.how-chart-help {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ui-ink-2);
+}
+
+/* ---------- With the script: one panel, sticky, stage highlight ---------- */
+[data-how-live] .how-panel:not(.is-active) {
+  display: none;
+}
+[data-how-live] .how-panel + .how-panel {
+  padding-top: 0;
+  border-top: 0;
+}
+/* The stage in view: its post lights up and its title gets an accent rule
+   (text keeps full contrast on every stage). */
+.how-title {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.14em;
+  transition: text-decoration-color 0.6s var(--ease);
+}
+[data-how-live] .how-stage.is-active .how-title {
+  text-decoration-color: var(--ink-pink);
+}
+[data-how-live] .how-stage.is-active .how-post,
+[data-how-live] .how-stage.is-past .how-post {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 3px 4px 0 -1px var(--accent-deep), var(--shadow-card);
+}
+[data-how-live] .how-stage.is-active .how-post {
+  transform: translateX(-2px) scale(1.08);
+}
+.how-panel.is-entering .how-p-kicker,
+.how-panel.is-entering .how-p-title {
+  animation: how-swap 0.7s var(--ease) both;
+}
+.how-panel.is-entering .how-stat,
+.how-panel.is-entering .how-chart {
+  animation: how-swap 0.7s 0.12s var(--ease) both;
+}
+@keyframes how-swap {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 901px) {
+  .how-stage {
+    min-height: 68vh;
+  }
+  [data-how-live] .how-dash {
+    position: sticky;
+    top: calc(var(--header-h) + 20px);
+  }
+}
+@media (max-width: 900px) {
+  .how {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .how-stages {
+    padding-left: 56px;
+  }
+  .how-post {
+    left: -56px;
+  }
+}
+/* Shorter laptop screens: keep the sticky dashboard inside the window. */
+@media (min-width: 901px) and (max-height: 860px) {
+  .how-panels { margin-top: 10px; }
+  .how-p-kicker { display: none; }
+  .how-stat { margin: 8px 0; padding: 10px 14px; }
+  .how-stat-n { font-size: 34px; }
+  .how-item { padding: 6px 10px; }
+  .how-chart { margin-bottom: 8px; padding: 8px 10px 6px; }
+  .how-chart-svg { max-height: 150px; }
+  .how-chart-help { display: none; }
+}
+@media (max-width: 420px) {
+  .how-marker {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .how-stat-n {
+    font-size: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how *,
+  .how *::before,
+  .how *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html[data-motion="paused"] .how * {
+  animation: none !important;
+}

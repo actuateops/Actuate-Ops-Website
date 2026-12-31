@@ -1,0 +1,22 @@
+---
+// The hero's "where can I go" list: a few big links with a note each.
+interface Props {
+  doors: { label: string; note: string; href: string }[];
+  /** Accessible name of the list's navigation region. */
+  label?: string;
+}
+const { doors, label = "Where to start" } = Astro.props;
+---
+<nav aria-label={label}>
+  <ul class="doors">
+    {doors.map((d) => (
+      <li>
+        <a class="door" href={d.href}>
+          <span class="door-label">{d.label}</span>
+          <span class="door-note">{d.note}</span>
+          <span class="pill" aria-hidden="true">Open ↗</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>

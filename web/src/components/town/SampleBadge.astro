@@ -1,0 +1,11 @@
+---
+// The visible "Sample" label every demo figure must carry (BUILD.md: never
+// present sample figures as real). Put it next to the figure or on its card.
+interface Props {
+  /** Defaults to "Sample". Keep it short ("Sample data"). */
+  text?: string;
+  class?: string;
+}
+const { text = "Sample", class: className } = Astro.props;
+---
+<span class:list={["sample-badge", className]}>{text}</span>

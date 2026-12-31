@@ -1,0 +1,27 @@
+---
+// The small town map on every town page: a card in the bottom-right corner
+// on desktop, a compact bottom bar on phones. Marks "You are here" on the
+// current place; every building is a link.
+import { miniSVG } from "../../lib/town/town.ts";
+import { FRAME, STOPS, stop, type StopId } from "../../data/town/site.ts";
+interface Props {
+  /** The place this page belongs to. Leave out on pages that aren't a place. */
+  here?: StopId;
+}
+const { here } = Astro.props;
+const hereName = here ? stop(here).name : undefined;
+---
+<aside class="minimap" aria-label={FRAME.townMapLabel}>
+  <div class="mm-head"><span class="label">{FRAME.townMapLabel}</span><span class="mm-help">{FRAME.townMapHelp}</span></div>
+  <Fragment set:html={miniSVG(here)} />
+  {hereName && <p class="mm-here"><span class="here-dot" aria-hidden="true"></span><span>{FRAME.hereLabel}</span> <strong>{hereName}</strong></p>}
+</aside>
+<nav class="bottombar" aria-label={`${FRAME.townMapLabel}, compact`}>
+  {hereName && <p class="bb-here"><span>{FRAME.hereLabel}</span><strong>{hereName}</strong></p>}
+  <ul class="bb-list" data-bottombar>
+    {STOPS.map((s) => (
+      <li><a href={s.href} aria-current={s.id === here ? "page" : undefined} aria-label={s.id === "home" ? `${s.name} (home)` : s.name}>{s.short}</a></li>
+    ))}
+  </ul>
+</nav>
+<div class="tip" data-town-tip aria-hidden="true"></div>

@@ -24,6 +24,12 @@ const routeOf = (file: string) => {
   const r = "/" + relative(dist, file).replace(/index\.html$/, "").replace(/\.html$/, "").replace(/\/$/, "");
   return r === "/" ? "/" : r.replace(/\/$/, "");
 };
+// Redesign checkpoint 1: pages other agents are building next. The town
+// header, mini-map and hero already link to them. While one of these pages
+// doesn't exist yet, links to it are listed as a warning, not a failure;
+// once it's built, its links and anchors are checked like any other.
+const PLANNED = new Set(["/services", "/services/build", "/services/grow", "/services/design", "/services/data", "/services/care", "/ai-os"]);
+const pending = new Set<string>();
 const html = new Map(pages.map((f) => [routeOf(f), readFileSync(f, "utf8")]));
 const ids = new Map([...html].map(([route, h]) => [route, new Set([...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!))]));
 
@@ -61,6 +67,10 @@ for (const [route, h] of html) {
     if (href.startsWith("/fonts/") || href.startsWith("/_astro/") || /\.(svg|png|xml|txt)$/.test(href)) continue;
     const [path, hash] = href.split("#") as [string, string | undefined];
     const target = path === "" ? route : path.replace(/\/$/, "") || "/";
+    if (!html.has(target) && PLANNED.has(target)) {
+      pending.add(target);
+      continue;
+    }
     if (!html.has(target)) {
       problems.push(`${where}: link to missing page ${href}`);
       continue;
@@ -83,6 +93,7 @@ for (const r of exampleRoutes) {
 }
 if (!sitemap.includes("https://actuateops.com/</loc>")) problems.push("sitemap is missing the home page");
 
+if (pending.size) console.log(`Not built yet (planned, links allowed): ${[...pending].join(", ")}`);
 console.log(`Checked ${html.size} pages: ${[...html.keys()].join(", ")}`);
 if (problems.length) {
   console.log(`\n${problems.length} problem(s):\n- ${problems.join("\n- ")}`);

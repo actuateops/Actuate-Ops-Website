@@ -1,0 +1,49 @@
+---
+// One service on a group page, as its own section with an anchor
+// (/services/grow#seo): what it is (answers the question directly), what you
+// get, and how AI helps and where a person decides. Ends with a next cue.
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import type { Sheet, StopId } from "../../../data/town/site.ts";
+import { LABELS, type Service } from "../../../data/town/services.ts";
+interface Props {
+  service: Service;
+  /** e.g. "Growth tower" */
+  place: string;
+  groupName: string;
+  n: number;
+  of: number;
+  sheet: Sheet;
+  /** The building's own colour sheet, used for the cards' edges. */
+  edge: Sheet;
+  next: { href: string; name: string; label?: string; icon?: StopId };
+}
+const { service: s, place, groupName, n, of, sheet, edge, next } = Astro.props;
+---
+<Section
+  id={s.id}
+  class="svc"
+  sheet={sheet}
+  eyebrow={groupName}
+  title={s.name}
+  lede={s.line}
+  enter={`${place} · ${LABELS.progress(n, of)}`}
+  next={next}
+>
+  <div class="svc-body">
+    <Card class="svc-what" edge={edge}>
+      <h3>{s.ask}</h3>
+      <p>{s.what}</p>
+    </Card>
+    <Card class="svc-get" edge={edge}>
+      <h3>{LABELS.getTitle}</h3>
+      <ul class="svc-list">
+        {s.get.map((g) => <li>{g}</li>)}
+      </ul>
+    </Card>
+    <Card class="svc-ai" edge={edge}>
+      <h3>{LABELS.aiTitle}</h3>
+      <p>{s.ai}</p>
+    </Card>
+  </div>
+</Section>

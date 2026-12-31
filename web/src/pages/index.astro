@@ -1,34 +1,54 @@
 ---
-// Home: the story once, briefly. What we do (with a way in for each kind of
-// visitor), why it works, the sorting game, then one card per chapter and a
-// single ending. The full detail lives on the chapter pages (data/chapters.ts).
-import Base from "../layouts/Base.astro";
-import Hero from "../components/Hero.astro";
-import Edge from "../components/Edge.astro";
-import Inbox from "../components/Inbox.astro";
-import Closing from "../components/Closing.astro";
-import Room from "../components/shell/Room.astro";
-import ChapterCards from "../components/shell/ChapterCards.astro";
-import { DOORS, chapter } from "../data/chapters.ts";
-
-const doors = DOORS.map((d) => ({ ...d, href: chapter(d.key).path }));
+// Home (redesign, checkpoint 1): the town hero, then one section component
+// per stop. Words live in src/data/town/home.ts.
+import Town from "../layouts/Town.astro";
+import TownHero from "../components/town/TownHero.astro";
+import Doors from "../components/town/Doors.astro";
+import Button from "../components/town/Button.astro";
+import Tag from "../components/town/Tag.astro";
+import HomeServices from "../components/town/home/HomeServices.astro";
+import HomeAiOs from "../components/town/home/HomeAiOs.astro";
+import HomeHow from "../components/town/home/HomeHow.astro";
+import HomeWork from "../components/town/home/HomeWork.astro";
+import HomeAbout from "../components/town/home/HomeAbout.astro";
+import HomeTalk from "../components/town/home/HomeTalk.astro";
+import { HERO, HOME_META } from "../data/town/home.ts";
+import "../styles/town/home.css";
 ---
+<Town title={HOME_META.title} description={HOME_META.description} current="home">
+  <TownHero titleId="hero-title" here="home">
+    <Tag torn as="p">{HERO.kicker}</Tag>
+    <h1 id="hero-title">{HERO.title}</h1>
+    <p class="lede">{HERO.lede}</p>
+    <div class="hero-actions">
+      <Button href={HERO.primary.href} size="lg">{HERO.primary.label}</Button>
+      <Button href={HERO.secondary.href} variant="ghost" size="lg">{HERO.secondary.label}</Button>
+    </div>
+    <Doors doors={HERO.doors} />
+  </TownHero>
 
-<Base current="home">
-  <Hero doors={doors} />
-  <Room id="edge" n={1} tone="paper"><Edge /></Room>
-  <Room id="inbox" n={2} tone="grid"><Inbox /></Room>
-  <Room id="chapters" n={3} tone="plain"><ChapterCards /></Room>
-  <Closing />
-</Base>
-
+  {/* One component per stop; neighbours use different sheets. No italic on
+      the home page (font budget); JS stays well under the 60 KB budget. */}
+  <HomeServices />
+  <HomeAiOs />
+  <HomeHow />
+  <HomeWork />
+  <HomeAbout />
+  <HomeTalk />
+</Town>
+<script>
+  import { initHomePlaces } from "../scripts/town/home-places.ts";
+  initHomePlaces();
+</script>
 <script>
   // The site used to be one long page. Old links to its sections
   // (actuateops.com/#talk, a calculator's /?task=…#talk) open the page they
-  // moved to, keeping anything in the query.
+  // moved to, keeping anything in the query. Anchors that exist on the new
+  // home page (#how, #about, #talk sections) stay here.
   import { movedAnchor } from "../lib/moved.ts";
-  const to = movedAnchor(location.hash.slice(1));
-  if (to) {
+  const id = location.hash.slice(1);
+  const to = movedAnchor(id);
+  if (to && !document.getElementById(id)) {
     const [path, hash] = to.split("#");
     location.replace(`${path}${location.search}${hash ? `#${hash}` : ""}`);
   }

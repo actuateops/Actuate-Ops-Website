@@ -1,0 +1,84 @@
+---
+// One template for the five group pages (/services/build, /grow, /design,
+// /data, /care): you are inside the building. Hero, one section per service
+// (anchor = service id), How a project runs, next building, Talk to us.
+// Words: src/data/town/services.ts. Styles: src/styles/town/services.css.
+import type { GetStaticPaths } from "astro";
+import Town from "../../layouts/Town.astro";
+import GroupHero from "../../components/town/services/GroupHero.astro";
+import ServiceSection from "../../components/town/services/ServiceSection.astro";
+import HowStrip from "../../components/town/services/HowStrip.astro";
+import TalkBand from "../../components/town/services/TalkBand.astro";
+import { stop, type Sheet } from "../../data/town/site.ts";
+import { AREA_SERVED, GROUPS, HOW_STRIP, LABELS, NEXT_BUILDING, type Group } from "../../data/town/services.ts";
+import "../../styles/town/services.css";
+
+export const getStaticPaths = (() => GROUPS.map((g) => ({ params: { group: g.id }, props: { group: g } }))) satisfies GetStaticPaths;
+
+interface Props {
+  group: Group;
+}
+const { group } = Astro.props;
+const place = stop(group.id);
+const site = Astro.site!;
+const pageUrl = new URL(place.href, site).href;
+
+// Sheets alternate down the page so neighbours differ: the hero is the
+// building's own sheet, the services start on the group's second sheet.
+const sheets: Sheet[] = group.items.map((_, i) => (i % 2 === 0 ? group.alt : place.sheet));
+const lastSheet = sheets[sheets.length - 1];
+const howSheet: Sheet = (["pink", "terracotta", "mustard"] as Sheet[]).find((s) => s !== lastSheet)!;
+const talkSheet: Sheet = howSheet === "ink" ? "sage" : "ink";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: `${place.name}: ${group.name} services`,
+  url: pageUrl,
+  numberOfItems: group.items.length,
+  itemListElement: group.items.map((s, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    item: {
+      "@type": "Service",
+      "@id": `${pageUrl}#${s.id}`,
+      name: s.name,
+      serviceType: s.name,
+      description: s.what,
+      url: `${pageUrl}#${s.id}`,
+      provider: { "@type": "ProfessionalService", "@id": `${site.href}#org`, name: "Actuate Ops", url: site.href },
+      areaServed: AREA_SERVED,
+    },
+  })),
+};
+---
+<Town
+  title={group.meta.title}
+  description={group.meta.description}
+  current="services"
+  breadcrumb={[{ label: LABELS.services, href: "/services" }, { label: place.name }]}
+  stop={group.id}
+  jsonLd={jsonLd}
+>
+  <GroupHero group={group} />
+  {group.items.map((s, i) => {
+    const after = group.items[i + 1];
+    const next = after
+      ? { href: `#${after.id}`, name: after.name, label: LABELS.nextInside, icon: group.id }
+      : { href: `#${HOW_STRIP.id}`, name: HOW_STRIP.title, label: LABELS.nextInside, icon: "how" as const };
+    return (
+      <ServiceSection
+        service={s}
+        place={place.name}
+        groupName={group.name}
+        n={i + 1}
+        of={group.items.length}
+        sheet={sheets[i]!}
+        edge={place.sheet}
+        next={next}
+      />
+    );
+  })}
+  <HowStrip sheet={howSheet} next={{ ...NEXT_BUILDING[group.id], label: LABELS.nextBuilding }} />
+  <TalkBand sheet={talkSheet} />
+</Town>

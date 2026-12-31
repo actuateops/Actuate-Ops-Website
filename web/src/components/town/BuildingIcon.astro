@@ -1,0 +1,13 @@
+---
+// A small drawing of one place in the town, drawn at build time.
+// Decorative (aria-hidden): always put the place's name in text nearby.
+import { iconSVG } from "../../lib/town/town.ts";
+import type { StopId } from "../../data/town/site.ts";
+interface Props {
+  id: StopId;
+  class?: string;
+}
+const { id, class: className } = Astro.props;
+const svg = iconSVG(id, ["bicon", className].filter(Boolean).join(" "));
+---
+<Fragment set:html={svg} />

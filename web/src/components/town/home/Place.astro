@@ -1,0 +1,18 @@
+---
+// A wrapper that tells scripts/town/home-places.ts which building a part of
+// the home page belongs to, so the mini-map, bottom bar and breadcrumb can
+// mark it while the visitor scrolls. The marker's spot on the mini-map is
+// worked out here at build time (the client script never imports lib/town).
+import { stopCenter } from "../../../lib/town/town.ts";
+import { stop, type StopId } from "../../../data/town/site.ts";
+interface Props {
+  id: StopId;
+  as?: "div" | "li";
+  class?: string;
+}
+const { id, as: Wrap = "div", class: className } = Astro.props;
+const st = stop(id);
+const [x, y] = stopCenter(id);
+const xy = `${x.toFixed(1)} ${(y - (id === "how" ? 0 : 12)).toFixed(1)}`;
+---
+<Wrap class={className} data-place={id} data-place-name={st.name} data-place-href={st.href} data-place-xy={xy}><slot /></Wrap>

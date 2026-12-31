@@ -1,0 +1,24 @@
+---
+// The "next" cue at the end of every section: where to go from here.
+// A same-page anchor (#id) gets a ↓, another page a →, the top of the page ↑.
+import { iconSVG } from "../../lib/town/town.ts";
+import type { StopId } from "../../data/town/site.ts";
+interface Props {
+  href: string;
+  /** The place or section you go to ("Build studio", "How we work"). */
+  name: string;
+  /** Small label above or before the name. */
+  label?: string;
+  /** Building drawn beside the name. */
+  icon?: StopId;
+  dir?: "next" | "down" | "up";
+}
+const { href, name, label = "Next stop", icon, dir = href.startsWith("#") ? "down" : "next" } = Astro.props;
+const arrow = dir === "down" ? "↓" : dir === "up" ? "↑" : "→";
+---
+<a class:list={["next", { "no-icon": !icon }]} href={href} data-dir={dir}>
+  <span class="next-label">{label}</span>
+  {icon && <span class="next-icon" set:html={iconSVG(icon, "bicon")} />}
+  <span class="next-name">{name}</span>
+  <span class="next-arrow" aria-hidden="true">{arrow}</span>
+</a>

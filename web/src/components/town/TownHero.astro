@@ -1,0 +1,31 @@
+---
+// The home hero: the big town (every building a link), the hero panel (your
+// content in the slot: kicker, h1, lede, buttons, doors), a hint and the
+// "Pause motion" control. The panel's h1 is the page's only h1.
+import { townSVG } from "../../lib/town/town.ts";
+import { FRAME, type StopId } from "../../data/town/site.ts";
+interface Props {
+  /** id of the panel's h1, so the section is labelled by it. */
+  titleId?: string;
+  here?: StopId;
+}
+const { titleId = "hero-title", here } = Astro.props;
+const town = townSVG({ here });
+---
+<section class="hero" id="town" aria-labelledby={titleId} data-hero>
+  <div class="hero-panel">
+    <slot />
+  </div>
+  <div class="cam" data-cam>
+    <nav class="town-wrap" aria-label={FRAME.townNavLabel} set:html={town} />
+  </div>
+  <div class="veil" data-veil aria-hidden="true"></div>
+  <div class="hero-tools">
+    <p class="hint"><span class="hint-dot" aria-hidden="true"></span>{FRAME.heroHint}</p>
+    <label class="motion-toggle">
+      <input type="checkbox" data-motion-toggle aria-describedby="motion-help" />
+      <span>{FRAME.pauseMotion}</span>
+    </label>
+    <span id="motion-help" class="visually-hidden">{FRAME.pauseHelp}</span>
+  </div>
+</section>

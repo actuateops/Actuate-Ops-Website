@@ -1,0 +1,30 @@
+---
+// Home: the five service buildings, each a card linking to its group page.
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Button from "../Button.astro";
+import Place from "./Place.astro";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { SERVICES } from "../../../data/town/home.ts";
+---
+<Place id="build">
+  <Section id="services" sheet="mustard" eyebrow={SERVICES.eyebrow} title={SERVICES.title} lede={SERVICES.lede}
+    enter={SERVICES.enter} next={{ href: "#ai-os", name: stop("aios").name, icon: "aios" }}>
+    <ul class="svc-grid">
+      {SERVICES.groups.map((g) => (
+        <Place id={g.id} as="li" class="svc-cell">
+          <Card href={`/services/${g.id}`} icon={g.id} edge={stop(g.id).sheet} class="svc-card">
+            <p class="svc-stop">Stop {stopNumber(g.id)} · {g.name}</p>
+            <h3>{stop(g.id).name}</h3>
+            <p class="svc-line">{g.line}</p>
+            <ul class="svc-items">
+              {g.items.map((it) => <li>{it}</li>)}
+            </ul>
+            <p class="svc-ai"><span class="svc-ai-tag">{SERVICES.aiTag}</span>{g.ai}</p>
+          </Card>
+        </Place>
+      ))}
+    </ul>
+    <p class="home-actions"><Button href={SERVICES.all.href} variant="ghost" arrow>{SERVICES.all.label}</Button></p>
+  </Section>
+</Place>

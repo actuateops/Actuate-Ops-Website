@@ -1,0 +1,43 @@
+---
+// Home: what Your AI OS is, a glimpse of the modules and the three modes.
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Button from "../Button.astro";
+import Place from "./Place.astro";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { AI_OS } from "../../../data/town/home.ts";
+---
+<Place id="aios">
+  <Section id="ai-os" sheet="terracotta" eyebrow={AI_OS.eyebrow} title={AI_OS.title} lede={AI_OS.lede} icon="aios"
+    enter={`Stop ${stopNumber("aios")} · ${stop("aios").name}`} next={{ href: "#how", name: stop("how").name, icon: "how" }}>
+    <div class="os-grid">
+      <Card edge="ink" class="os-modules">
+        <h3>{AI_OS.modulesTitle}</h3>
+        <ul class="os-chips">
+          {AI_OS.modules.map((m) => (
+            <li><span class="os-chip-name">{m.name}</span><span class="os-chip-agent"><span class="os-dot" aria-hidden="true"></span>{m.agent}</span></li>
+          ))}
+        </ul>
+      </Card>
+      <div class="os-modes">
+        <p class="label os-modes-label">{AI_OS.modesTitle}</p>
+        <ol class="os-mode-list">
+          {AI_OS.modes.map((m, i) => (
+            <li class="os-mode">
+              <span class="os-mode-n" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3>{m.name}</h3>
+                <p>{m.line}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p class="os-note">{AI_OS.modesNote}</p>
+      </div>
+    </div>
+    <p class="home-actions">
+      <Button href={AI_OS.primary.href} size="lg">{AI_OS.primary.label}</Button>
+      <Button href={AI_OS.secondary.href} variant="ghost" size="lg" arrow>{AI_OS.secondary.label}</Button>
+    </p>
+  </Section>
+</Place>

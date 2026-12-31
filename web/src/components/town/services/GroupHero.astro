@@ -1,0 +1,41 @@
+---
+// The top of a group page: you are "inside" the building. The group name,
+// its line (the h1), an intro, the AI line, a jump list of the services in
+// this building, and the building drawn large.
+import Tag from "../Tag.astro";
+import { iconSVG } from "../../../lib/town/town.ts";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { LABELS, type Group } from "../../../data/town/services.ts";
+interface Props {
+  group: Group;
+}
+const { group } = Astro.props;
+const place = stop(group.id);
+---
+<section class="gh" aria-labelledby="gh-title">
+  <div class="wrap">
+    <div class="sheet gh-sheet" data-sheet={place.sheet}>
+      <div class="gh-grid">
+        <div class="gh-text">
+          <p class="gh-stop"><Tag tone="label">Stop {stopNumber(group.id)} · {place.name}</Tag></p>
+          <Tag torn tone="pink" as="p">{LABELS.services} · {group.name}</Tag>
+          <h1 id="gh-title">{group.line}</h1>
+          <p class="lede">{group.intro}</p>
+          <p class="gh-ai"><span class="label">{LABELS.aiLabel}</span> {group.ai}</p>
+        </div>
+        <figure class="gh-art" data-edge={place.sheet}>
+          <div class="gh-bld" set:html={iconSVG(group.id, "bicon")} />
+          <figcaption><span class="gh-here" aria-hidden="true"></span>{LABELS.inside} <strong>{place.name}</strong></figcaption>
+        </figure>
+      </div>
+      <nav class="gh-jump" aria-label={`${LABELS.jump}: ${place.name}`}>
+        <p class="label" aria-hidden="true">{LABELS.jump}</p>
+        <ol>
+          {group.items.map((s) => (
+            <li><a href={`#${s.id}`}>{s.name}<span class="gh-jump-arrow" aria-hidden="true">↓</span></a></li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+  </div>
+</section>

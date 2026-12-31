@@ -1,0 +1,16 @@
+---
+// Home: How we work, with the sticky stage dashboard (components/town/how).
+import Section from "../Section.astro";
+import Button from "../Button.astro";
+import Place from "./Place.astro";
+import HowWeWork from "../how/HowWeWork.astro";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { HOW } from "../../../data/town/home.ts";
+---
+<Place id="how">
+  <Section id="how" sheet="pink" eyebrow={HOW.eyebrow} title={HOW.title} lede={HOW.lede} icon="how"
+    enter={`Stop ${stopNumber("how")} · ${stop("how").name}`} next={{ href: "#work", name: stop("work").name, icon: "work" }}>
+    <HowWeWork stages={HOW.stages} labels={HOW.labels} />
+    <p class="home-actions"><Button href={HOW.more.href} variant="ghost" arrow>{HOW.more.label}</Button></p>
+  </Section>
+</Place>

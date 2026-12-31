@@ -1,0 +1,26 @@
+---
+// "How a project runs": the three stages in short, a link to /how, and the
+// next building as the section's next cue.
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Tag from "../Tag.astro";
+import Button from "../Button.astro";
+import type { Sheet, StopId } from "../../../data/town/site.ts";
+import { HOW_STRIP } from "../../../data/town/services.ts";
+interface Props {
+  sheet: Sheet;
+  next: { href: string; name: string; label?: string; icon?: StopId };
+}
+const { sheet, next } = Astro.props;
+---
+<Section id={HOW_STRIP.id} class="how-strip" sheet={sheet} eyebrow={HOW_STRIP.eyebrow} title={HOW_STRIP.title} lede={HOW_STRIP.lede} icon="how" next={next}>
+  <ol class="how-stages">
+    {HOW_STRIP.stages.map((st) => (
+      <Card as="li" edge="pink" class="how-stage">
+        <p class="how-stage-top"><Tag tone="ink">{st.number} · {st.name}</Tag><span class="label">{st.when}</span></p>
+        <h3>{st.title}</h3>
+      </Card>
+    ))}
+  </ol>
+  <p class="how-more"><Button href={HOW_STRIP.href} variant="ghost" arrow>{HOW_STRIP.more}</Button></p>
+</Section>

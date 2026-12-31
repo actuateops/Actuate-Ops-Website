@@ -1,0 +1,862 @@
+/* Your AI OS page (/ai-os): intro, points, modules, the agent diagram, modes
+   and safety, and the Try your AI OS demo. Uses only the town tokens; the
+   demo's software screen uses only --ui-* tokens (sharp, flat, no grain). */
+
+.aios-intro [hidden],
+.try [hidden] {
+  display: none !important;
+}
+
+/* ---------- Intro ---------- */
+.aios-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+}
+.aios-intro-text {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.aios-intro h1 {
+  font-size: clamp(38px, 5vw, 66px);
+}
+.aios-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+}
+.aios-art {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge) var(--ink-terracotta), var(--shadow-card);
+}
+.aios-art-svg {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+.aios-onpage {
+  display: grid;
+  gap: 10px;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.aios-onpage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+.aios-onpage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur);
+}
+.aios-onpage a:hover,
+.aios-onpage a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--control-line);
+  box-shadow: var(--glow);
+}
+.aios-onpage-n {
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) {
+  .aios-intro-grid {
+    grid-template-columns: 1fr;
+  }
+  .aios-art {
+    order: -1;
+    max-width: 220px;
+    padding: 12px;
+  }
+}
+
+/* ---------- Card grids ---------- */
+.aios-grid {
+  display: grid;
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.aios-grid-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aios-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+  .aios-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .aios-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+.aios-point .card {
+  height: 100%;
+}
+.aios-point-n {
+  order: -1;
+  color: var(--accent-ink);
+  font: 700 13px/1 var(--font-text);
+  letter-spacing: 0.06em;
+}
+.card.aios-point,
+.card.aios-module {
+  height: 100%;
+}
+.aios-agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+  color: var(--ink) !important;
+  font-weight: 600;
+  font-size: 14px !important;
+}
+.aios-agent-dot,
+.os-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- How an agent works: the diagram ---------- */
+.flow {
+  margin: 0;
+}
+.flow-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 44px;
+  list-style: none;
+}
+.flow-step {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: clamp(18px, 2vw, 24px);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge-sm) var(--ink-pink);
+}
+/* connectors: a drawn line with an arrow head between the steps */
+.flow-step:not(.flow-end)::after {
+  position: absolute;
+  top: 38px;
+  right: -40px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-dark);
+  font: 700 18px/1 var(--font-text);
+  content: "→";
+}
+.flow-n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--dark);
+  color: var(--on-dark);
+  font: 700 15px/1 var(--font-text);
+}
+.flow-step h3 {
+  font-size: clamp(19px, 1.6vw, 22px);
+}
+.flow-step p {
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.flow-events {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.flow-events li {
+  padding: 7px 10px;
+  border-left: 3px solid var(--ink-pink);
+  background: var(--paper-raised);
+  font-size: 15px;
+  font-weight: 600;
+}
+.flow-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sheet-ink);
+  color: var(--ink) !important;
+  font-size: 14.5px !important;
+}
+.flow-ai {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 11px/1.2 var(--font-text);
+  letter-spacing: 0.06em;
+}
+.flow-outcomes {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.flow-out {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.flow-out strong {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+}
+.flow-out[data-out="done"] {
+  background: var(--ok-bg);
+}
+.flow-out[data-out="person"] {
+  background: var(--accent-soft);
+}
+.flow-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 15px;
+}
+.flow-out[data-out="done"] .flow-mark {
+  background: var(--ok);
+  color: #fff;
+}
+.flow-out[data-out="person"] .flow-mark {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.flow-or {
+  justify-self: center;
+  color: var(--ink-2);
+  font: 700 12px/1 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .flow-steps {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .flow-step:not(.flow-end)::after {
+    top: auto;
+    bottom: -38px;
+    right: auto;
+    left: 24px;
+    content: "↓";
+  }
+}
+
+/* ---------- Modes and safety ---------- */
+.aios-mode {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: clamp(18px, 2vw, 26px);
+  border-radius: var(--radius);
+  background: var(--dark);
+  color: var(--on-dark);
+  box-shadow: var(--edge-sm) var(--ink-mustard), var(--shadow-card);
+}
+.aios-mode-n {
+  color: var(--accent-on-dark);
+  font: 700 13px/1 var(--font-text);
+}
+.aios-mode h3 {
+  font-size: 24px;
+}
+.aios-mode p {
+  color: var(--on-dark-2);
+  font-size: 15.5px;
+}
+.aios-modes-note {
+  margin: 18px 0 clamp(22px, 3vw, 32px);
+  color: var(--ink);
+  font-weight: 600;
+}
+.aios-safe-list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px 28px;
+  margin-top: 8px;
+  list-style: none;
+}
+.aios-safe-list li {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+  color: var(--ink-2);
+  font-size: 15.5px;
+}
+.aios-safe-list strong {
+  color: var(--ink);
+}
+.aios-tick {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+}
+@media (min-width: 900px) {
+  .aios-safe-list li:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 720px) {
+  .aios-safe-list li {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Talk band ---------- */
+.aios-wa-note {
+  margin-top: 12px;
+  color: var(--ink-2);
+  font-size: 15px;
+  max-width: 60ch;
+}
+
+/* ---------- Try your AI OS: controls ---------- */
+.try-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .try-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.try-controls {
+  display: grid;
+  gap: 22px;
+  padding: clamp(16px, 2vw, 22px);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge-sm) var(--ink-terracotta), var(--shadow-card);
+}
+.try-set {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.try-set legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.try-help,
+.try-mode-line {
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.try-modes-note {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.try-keep {
+  min-height: 1.4em;
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.try-keep:empty {
+  min-height: 0;
+}
+.try-noscript {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sample-bg);
+  color: var(--sample-ink);
+  font-size: 14px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip,
+.seg-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur);
+}
+.chip input,
+.seg-item input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.chip:has(input:disabled),
+.seg-item:has(input:disabled) {
+  cursor: default;
+}
+.chip:hover:not(:has(input:disabled)),
+.seg-item:hover:not(:has(input:disabled)) {
+  transform: translateY(-1px);
+  box-shadow: var(--glow);
+}
+.chip:has(input:focus-visible),
+.seg-item:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.chip:has(input:checked),
+.seg-item:has(input:checked) {
+  border-color: var(--dark);
+  background: var(--dark);
+  color: var(--on-dark);
+  box-shadow: 3px 4px 0 -1px var(--ink-terracotta);
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 1.5px solid var(--control-line);
+  border-radius: 2px;
+  background: var(--card);
+}
+.chip:has(input:checked) .tick {
+  border-color: var(--accent-on-dark);
+  background: var(--accent);
+}
+.chip:has(input:checked) .tick::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.seg-item {
+  justify-content: center;
+  font-weight: 600;
+}
+.try-send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: clamp(20px, 3vw, 32px);
+}
+.try-send .try-help {
+  max-width: 52ch;
+}
+
+/* ---------- Try your AI OS: the sample screen (sharp UI, --ui-* only) ---------- */
+.try-screen .ui-bar {
+  flex-wrap: wrap;
+}
+@media (max-width: 560px) {
+  .try-screen .ui-dots {
+    display: none;
+  }
+  .try-screen .ui-title {
+    flex: 1 0 100%;
+    white-space: normal;
+  }
+}
+.os-mode {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.try-screen .ui-body {
+  padding: 0;
+  container-type: inline-size;
+}
+.os {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  min-height: 420px;
+}
+.os-side {
+  padding: 14px 12px;
+  border-right: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+}
+.os-co {
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+.os-mods {
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+.os-mods li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-line);
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.os-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--ui-accent);
+  box-shadow: none;
+}
+.os-main {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px;
+  container-type: inline-size;
+}
+.os-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+}
+.os-kpi {
+  grid-column: span var(--sw, 3);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+}
+.os-kpi-label {
+  color: var(--ui-ink-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.os-kpi-v {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.os-kpi-wait {
+  background: var(--ui-surface);
+}
+@container (max-width: 520px) {
+  .os-kpi {
+    grid-column: span var(--sn, 3);
+  }
+}
+/* very narrow (phones): one full-width row per card, label left, figure right */
+@container (max-width: 380px) {
+  .os-kpi {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .os-kpi .sample-badge {
+    grid-column: 1;
+  }
+  .os-kpi-v {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+.os-queue h3,
+.os-lists h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+.os-queue h3:focus-visible {
+  outline-offset: 2px;
+}
+.os-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ui-ink);
+  color: var(--ui-bg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.os-list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.q {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+}
+.q-agent {
+  color: var(--ui-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.q-text {
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.q-act {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+.q-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.q-draft,
+.q-confirm {
+  display: none;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.q-draft {
+  color: var(--ui-ink-2);
+}
+.try[data-mode="shadow"] .q-btns {
+  display: none;
+}
+.try[data-mode="shadow"] .q-draft {
+  display: inline;
+}
+.q[data-pending] .q-btns {
+  visibility: hidden;
+}
+.q[data-pending] .q-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.q[data-pending="back"] .q-confirm {
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+}
+.q-confirm:focus {
+  outline: none;
+}
+.q-how {
+  display: none;
+}
+.ui-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  background: var(--ui-bg);
+  color: var(--ui-ink);
+  font: 600 14px/1.2 var(--ui-font);
+  cursor: pointer;
+  transition: background-color var(--dur), box-shadow var(--dur);
+}
+.ui-btn:hover {
+  background: var(--ui-surface);
+}
+.ui-btn-primary {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.ui-btn-primary:hover {
+  background: #9c3d25;
+}
+.ui-btn:disabled {
+  cursor: default;
+}
+.ui-btn:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.os-empty {
+  color: var(--ui-ink-2);
+  font-size: 13.5px;
+}
+.os-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ui-line);
+}
+/* Done and Sent back: compact rows */
+.os-list-mini .q {
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  padding: 8px 10px;
+  border-left-color: var(--ok);
+}
+.os-list-mini .q::before {
+  content: "✓";
+  grid-row: span 3;
+  color: var(--ok);
+  font-weight: 800;
+}
+[data-list="back"] .q {
+  border-left-color: var(--ui-ink-2);
+}
+[data-list="back"] .q::before {
+  content: "↩";
+  color: var(--ui-ink-2);
+}
+.os-list-mini .q-text {
+  font-size: 13.5px;
+}
+.os-list-mini .q-agent {
+  font-size: 11px;
+}
+.os-list-mini .q-act {
+  display: none;
+}
+.os-list-mini .q-how {
+  display: inline;
+  width: fit-content;
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.os-note {
+  padding: 10px 14px;
+  border-top: 1px solid var(--ui-line);
+  background: #fdf3d3;
+  color: #4f3a00;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+@container (max-width: 540px) {
+  .os {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .os-side {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .os-mods {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+/* nearest container of the lists is .os-main */
+@container (max-width: 380px) {
+  .os-lists {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Next cues without a building: keep the arrow at the right end.
+   (Workaround here; the shared .next grid assumes an icon.) */
+@media (min-width: 761px) {
+  .next:not(:has(.next-icon)) {
+    grid-template-columns: auto 1fr auto;
+  }
+}

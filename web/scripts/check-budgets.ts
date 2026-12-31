@@ -28,8 +28,16 @@ const js = [...seen].reduce((sum, n) => sum + gz(join(dist, "_astro", n)), 0);
 console.log(`JavaScript: ${kb(js)} (${[...seen].join(", ")})`);
 if (js > 60 * 1024) problems.push(`JavaScript is ${kb(js)}, over 60 KB`);
 
-const fonts = ["archivo-wdth.woff2", "geist-mono.woff2"].reduce((s, f) => s + statSync(join(dist, "fonts", f)).size, 0);
-console.log(`fonts: ${kb(fonts)}`);
+// Fonts the home page downloads: every /fonts/*.woff2 named in the CSS it
+// links. The browser only fetches an italic face when italic text is shown,
+// so the town's Fraunces italic counts only if the home page has <em>/<i>.
+const cssFiles = [...html.matchAll(/href="\/_astro\/([^"]+\.css)"/g)].map((m) => m[1]!);
+const css = cssFiles.map((f) => readFileSync(join(dist, "_astro", f), "utf8")).join("\n") + [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n");
+const usesItalic = /<(em|i)[\s>]/.test(html.replace(/<script[\s\S]*?<\/script>/g, ""));
+const fontFiles = [...new Set([...css.matchAll(/url\(["']?\/fonts\/([^"')]+\.woff2)/g)].map((m) => m[1]!))].filter((f) => usesItalic || !/italic/.test(f));
+const fonts = fontFiles.reduce((s, f) => s + statSync(join(dist, "fonts", f)).size, 0);
+console.log(`fonts: ${kb(fonts)} (${fontFiles.join(", ") || "none"})`);
+if (!fontFiles.length) problems.push("no fonts found in the home page's CSS");
 if (fonts > 120 * 1024) problems.push(`fonts are ${kb(fonts)}, over 120 KB`);
 
 if (problems.length) {

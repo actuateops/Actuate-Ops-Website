@@ -1,0 +1,29 @@
+---
+// A button or a link that looks like one. With `href` it renders <a>, without
+// it a <button>. The label says what happens ("Send message", not "Submit").
+// Buttons never change size while busy: keep the label, show progress beside it.
+interface Props {
+  href?: string;
+  /** primary = terracotta (the main action), ghost = card, dark = ink blue */
+  variant?: "primary" | "ghost" | "dark";
+  size?: "sm" | "md" | "lg";
+  /** Adds a → that nudges on hover (links to another page). */
+  arrow?: boolean;
+  /** Opens in a new tab (WhatsApp, other sites); adds the hidden "(opens in a new tab)". */
+  external?: boolean;
+  type?: "button" | "submit" | "reset";
+  class?: string;
+  [attr: string]: unknown;
+}
+const { href, variant = "primary", size = "md", arrow = false, external = false, type = "button", class: className, ...rest } = Astro.props;
+const cls = ["btn", `btn-${variant}`, size !== "md" && `btn-${size}`, className];
+---
+{href ? (
+  <a class:list={cls} href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})} {...rest}>
+    <slot />{arrow && <span class="arrow" aria-hidden="true">→</span>}{external && <span class="visually-hidden"> (opens in a new tab)</span>}
+  </a>
+) : (
+  <button class:list={cls} type={type} {...rest}>
+    <slot />{arrow && <span class="arrow" aria-hidden="true">→</span>}
+  </button>
+)}

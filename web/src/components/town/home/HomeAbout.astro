@@ -1,0 +1,25 @@
+---
+// Home: the three people, with photos and role lines.
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Button from "../Button.astro";
+import Place from "./Place.astro";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { ABOUT } from "../../../data/town/home.ts";
+---
+<Place id="about">
+  <Section id="about" sheet="sage" eyebrow={ABOUT.eyebrow} title={ABOUT.title} lede={ABOUT.lede} icon="about"
+    enter={`Stop ${stopNumber("about")} · ${stop("about").name}`} next={{ href: "#talk", name: stop("talk").name, icon: "talk" }}>
+    <ul class="people">
+      {ABOUT.people.map((p) => (
+        <Card as="li" edge="terracotta" class="person">
+          <img class="person-photo" src={p.photo} alt={`${ABOUT.photoAlt} ${p.name}`} width="144" height="144" loading="lazy" decoding="async" />
+          <h3>{p.name}</h3>
+          <p class="person-role">{p.role}</p>
+          <p>{p.line}</p>
+        </Card>
+      ))}
+    </ul>
+    <p class="home-actions"><Button href={ABOUT.more.href} variant="ghost" arrow>{ABOUT.more.label}</Button></p>
+  </Section>
+</Place>

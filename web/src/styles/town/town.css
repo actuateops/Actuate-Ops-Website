@@ -1,0 +1,570 @@
+/* The town: hero, the town drawing, building icons, the tip, the mini-map
+   and the phone bottom bar. The SVG colours are drawn in at build time
+   (src/lib/town/palette.ts); this file adds the effects.
+   Light mode: under 761px wide and with prefers-reduced-motion, the town
+   keeps its pre-drawn flat shadows and drops the SVG filters. */
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: max(calc(100svh - var(--header-h)), 640px);
+  overflow: hidden;
+  background: var(--grain) 0 0 / 96px 96px, radial-gradient(110% 80% at 68% 45%, #f8f1e2 0%, #f0e6d1 62%, #e9dcc2 100%);
+  isolation: isolate;
+}
+.cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  transition: transform 0.7s cubic-bezier(0.6, 0, 0.25, 1);
+}
+.cam.is-zooming {
+  transform: translate(var(--tx, 0), var(--ty, 0)) scale(2.6);
+}
+.town-wrap {
+  position: absolute;
+  top: 24px;
+  bottom: 64px;
+  right: 8px;
+  left: calc(var(--gutter) + min(500px, 40vw) + 8px);
+}
+.town {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--paper);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.veil.is-on {
+  opacity: 1;
+}
+.hero-panel {
+  position: relative;
+  z-index: 2;
+  width: min(500px, 40vw);
+  margin: 32px 0 72px var(--gutter);
+  padding: 32px 32px 24px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge) var(--ink-pink), 7px 8px 0 -1px rgba(58, 38, 20, 0.12), var(--shadow-card);
+  transition: opacity 0.3s;
+}
+.is-zooming-page .hero-panel,
+.is-zooming-page .hero-tools {
+  opacity: 0;
+}
+.hero-panel h1 {
+  margin: 14px 0 14px;
+  font-size: clamp(36px, 3.6vw, 54px);
+}
+.hero-panel .lede {
+  font-size: 17px;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0 18px;
+}
+.doors {
+  list-style: none;
+  border-top: 1.5px dashed var(--control-line);
+  padding-top: 8px;
+}
+.door {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 12px;
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: background-color var(--dur), box-shadow var(--dur), transform var(--dur);
+}
+.door-label {
+  font-weight: 650;
+  font-size: 15.5px;
+}
+.door-note {
+  grid-column: 1;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.door .pill {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--dur), transform var(--dur);
+}
+.door:hover,
+.door:focus-visible {
+  background: var(--paper-raised);
+  box-shadow: 3px 4px 0 -1px #f0cfc6, 0 10px 16px -12px var(--shadow-ink);
+  transform: translateY(-1px);
+}
+.door:hover .pill,
+.door:focus-visible .pill {
+  opacity: 1;
+  transform: none;
+}
+/* Hint and Pause motion, under the town */
+.hero-tools {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--gutter) + min(500px, 40vw) + 40px);
+  right: 240px;
+  bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  transition: opacity 0.3s;
+}
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 14px;
+  font-weight: 550;
+  transform: rotate(-0.6deg);
+}
+.hint-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  animation: tw-pulse 1.8s ease-out infinite;
+}
+.motion-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 14px/1 var(--font-text);
+  cursor: pointer;
+}
+.motion-toggle input {
+  appearance: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.motion-toggle input:checked {
+  background: var(--dark);
+  border-color: var(--dark);
+}
+.motion-toggle input:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid var(--on-dark);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.motion-toggle:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.motion-toggle input:focus-visible {
+  outline: none;
+}
+.motion-toggle:hover {
+  box-shadow: 2px 3px 0 -1px var(--line);
+}
+
+/* ---------- The town drawing ---------- */
+.bld,
+.mbld {
+  cursor: pointer;
+}
+.bld .lift {
+  transition: transform 0.45s var(--ease-spring);
+}
+.bld:hover .lift,
+.bld:focus-visible .lift,
+.bld.is-tip .lift {
+  transform: translateY(-12px);
+}
+.bld:focus,
+.mbld:focus,
+.is-zooming .bld {
+  outline: none;
+}
+.bld:focus-visible,
+.mbld:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 4px;
+}
+.is-zooming .bld:focus-visible {
+  outline: none;
+}
+/* Light mode (default): a crisp accent edge on hover instead of a filter */
+.bld:hover .l-body .face-top,
+.bld:focus-visible .l-body .face-top {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.bld.is-here .l-body .face-top {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.bld-how:hover .ms-sign,
+.bld-how:focus-visible .ms-sign {
+  fill: var(--accent);
+}
+.mtext {
+  font: 650 11px var(--font-text);
+  letter-spacing: 0.04em;
+}
+.town .win,
+.bicon .win {
+  transition: fill 0.8s;
+}
+.town .win.on {
+  fill: #f3c766;
+}
+.town .win.blink {
+  animation: tw-win 7s steps(1) infinite;
+}
+.town .win.blink:nth-of-type(3n) {
+  animation-delay: -2.3s;
+}
+.town .win.blink:nth-of-type(3n + 1) {
+  animation-delay: -4.6s;
+}
+.town .glow {
+  animation: tw-glow 3s ease-in-out infinite;
+}
+.town .core {
+  animation: tw-core 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.town .ring {
+  animation: tw-ring 2.4s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.town .beacon {
+  animation: tw-blink 1.6s steps(2) infinite;
+}
+.town .flag {
+  animation: tw-flag 2.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+@keyframes tw-win {
+  0%, 60% { fill: #f3c766; }
+  61%, 100% { fill: var(--off, #cfe0ee); }
+}
+@keyframes tw-glow { 50% { opacity: 0.6; } }
+@keyframes tw-core { 50% { opacity: 0.75; } }
+@keyframes tw-ring {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes tw-blink { 50% { opacity: 0.2; } }
+@keyframes tw-flag { 50% { transform: scaleX(0.8); } }
+@keyframes tw-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* Full paper look: soft card shadows as SVG filters, only on big screens
+   with motion allowed. The flat pre-drawn shadows step aside. */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .town .flat-sh {
+    display: none;
+  }
+  .town .ground {
+    filter: url(#tw-ground);
+  }
+  .town .l-plate {
+    filter: url(#tw-plate);
+  }
+  .town .l-body {
+    filter: url(#tw-body);
+  }
+  .town .tree {
+    filter: url(#tw-tree);
+  }
+  .town .bld:hover .l-body,
+  .town .bld:focus-visible .l-body,
+  .town .bld.is-tip .l-body {
+    filter: url(#tw-body-hi);
+  }
+  .town .bld.is-here:not(:hover):not(:focus-visible) .l-body {
+    filter: url(#tw-here);
+  }
+  .town .bld .l-body .face-top {
+    stroke: none !important;
+  }
+}
+
+/* ---------- Building icons (BuildingIcon, cards, next cues) ---------- */
+.bicon {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------- Tip: a paper tag on a string ---------- */
+.tip {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: 280px;
+  padding: 13px 16px 12px 30px;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(58, 38, 20, 0.1), 4px 5px 0 -1px var(--ink-pink), 0 18px 26px -14px var(--shadow-ink);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px)) rotate(-2deg);
+  transition: opacity 0.15s;
+}
+.tip.is-left {
+  transform: translate(-100%, -50%) rotate(-2deg);
+}
+.tip.is-shown {
+  opacity: 1;
+}
+.tip::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e9dcc2;
+  box-shadow: inset 1px 1px 2px rgba(58, 38, 20, 0.45), 0 0 0 2px var(--ink-mustard);
+}
+.tip-num {
+  font: 650 11.5px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.tip strong {
+  font: 600 19px/1.15 var(--font-display);
+}
+.tip-line {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.tip .pill {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+/* ---------- Mini-map: a small card pinned in the corner ---------- */
+.minimap {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 210px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: var(--edge-sm) var(--ink-blue), var(--shadow-float);
+}
+.mm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mm-head .label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.mm-help {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.mini {
+  width: 100%;
+  height: auto;
+  margin: 4px 0 2px;
+  overflow: visible;
+}
+.mbld {
+  transition: transform 0.25s var(--ease);
+}
+.mbld:hover,
+.mbld:focus-visible,
+.mbld.is-tip {
+  transform: translateY(-14px);
+}
+.mbld.is-here polygon {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+.here-pulse {
+  animation: tw-ring 1.8s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mm-here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.mm-here strong {
+  color: var(--ink);
+}
+.here-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: rotate(45deg);
+  flex: none;
+}
+.minimap-toggle {
+  display: none;
+}
+.bottombar {
+  display: none;
+}
+
+/* ---------- Phones: no parallax, no filters, a bottom bar ---------- */
+@media (max-width: 760px) {
+  .hero {
+    display: block;
+    min-height: 0;
+    padding: 20px 0 16px;
+  }
+  .cam {
+    position: relative;
+    inset: auto;
+    transition: none;
+  }
+  .town-wrap {
+    position: relative;
+    inset: auto;
+    margin: 8px 0 0;
+    aspect-ratio: 940 / 600;
+  }
+  .veil {
+    display: none;
+  }
+  .hero-panel {
+    width: auto;
+    margin: 0 14px;
+    padding: 22px 20px 14px;
+  }
+  .hero-panel h1 {
+    font-size: 36px;
+  }
+  .hero-panel .lede {
+    font-size: 16px;
+  }
+  .hero-tools {
+    position: static;
+    margin: 4px 14px 0;
+  }
+  .minimap {
+    display: none;
+  }
+  .bottombar {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    border-radius: var(--radius);
+    background: var(--dark);
+    color: var(--on-dark);
+    box-shadow: var(--edge-sm) var(--ink-pink), 0 12px 24px -14px rgba(31, 47, 82, 0.8);
+  }
+  .bb-here {
+    display: grid;
+    flex: none;
+    max-width: 38%;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--on-dark-2);
+  }
+  .bb-here strong {
+    color: var(--on-dark);
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bb-list {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+  .bb-list a {
+    display: grid;
+    place-items: center;
+    min-width: 52px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: var(--radius);
+    background: var(--dark-raised);
+    color: var(--on-dark);
+    font: 600 13px/1 var(--font-text);
+    text-decoration: none;
+    white-space: nowrap;
+    scroll-snap-align: center;
+  }
+  .bb-list a[aria-current] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .bb-list a:focus-visible {
+    outline-color: var(--accent-on-dark);
+    outline-offset: -2px;
+  }
+}

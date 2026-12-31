@@ -1,0 +1,23 @@
+---
+// The top of /services: eyebrow, h1 and lede (content.js), with the five
+// service buildings drawn as a small street (decorative; named below).
+import Tag from "../Tag.astro";
+import { iconSVG } from "../../../lib/town/town.ts";
+import { GROUPS, HUB } from "../../../data/town/services.ts";
+---
+<section class="gh hub-intro" aria-labelledby="hub-title">
+  <div class="wrap">
+    <div class="sheet gh-sheet" data-sheet="terracotta">
+      <div class="gh-grid">
+        <div class="gh-text">
+          <Tag torn tone="pink" as="p">{HUB.eyebrow}</Tag>
+          <h1 id="hub-title">{HUB.title}</h1>
+          <p class="lede">{HUB.lede}</p>
+        </div>
+        <div class="hub-street" aria-hidden="true">
+          {GROUPS.map((g) => <div class="hub-street-bld" set:html={iconSVG(g.id, "bicon")} />)}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

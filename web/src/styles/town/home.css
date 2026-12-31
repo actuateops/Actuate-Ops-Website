@@ -1,0 +1,299 @@
+/* Home page sections (components/town/home/). Shared pieces (Section, Card,
+   Button, NextCue) are styled in components.css; this file only lays out the
+   home sections. How we work has its own file (how.css). */
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: clamp(22px, 3vw, 32px);
+}
+
+/* ---------- Services: five buildings, 3 + 2 (never one alone) ---------- */
+.svc-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 24px);
+  list-style: none;
+}
+.svc-cell {
+  display: grid;
+  grid-column: span 2;
+  list-style: none;
+}
+.svc-cell:nth-child(n + 4) {
+  grid-column: span 3;
+}
+.svc-cell > div {
+  display: grid;
+}
+.svc-card {
+  grid-template-rows: auto auto auto auto 1fr auto;
+}
+.svc-card .card-icon {
+  display: block;
+  width: 112px;
+  height: 92px;
+}
+.svc-card .card-icon .bicon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.svc-stop {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.card .svc-line {
+  color: var(--ink);
+  font-weight: 560;
+}
+.svc-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: start;
+  align-items: flex-start;
+  margin: 4px 0 6px;
+  list-style: none;
+}
+.svc-items li {
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.card .svc-ai {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--line);
+  font-size: 14.5px;
+}
+.svc-ai-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--dark);
+  color: var(--on-dark);
+  font: 700 11px/1.3 var(--font-text);
+  letter-spacing: 0.06em;
+}
+
+/* ---------- Your AI OS: modules glimpse + three modes ---------- */
+.os-grid {
+  display: grid;
+  gap: clamp(24px, 3vw, 36px);
+}
+/* 9 modules: 3 per row (3 x 3), 1 per row on phones; never one alone. */
+.os-chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  list-style: none;
+}
+.os-chips li {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.os-chip-name {
+  font-weight: 620;
+  font-size: 14.5px;
+}
+.os-chip-agent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.os-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-bg);
+}
+.os-modes {
+  display: grid;
+  gap: 12px;
+}
+.os-modes-label {
+  color: var(--ink-2);
+}
+.os-mode-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.os-mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--dark);
+  color: var(--on-dark-2);
+  box-shadow: var(--edge-sm) var(--ink-terracotta), var(--shadow-card);
+}
+.os-mode h3 {
+  color: var(--on-dark);
+  font-size: 19px;
+}
+.os-mode p {
+  font-size: 15px;
+}
+.os-mode-n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.os-note {
+  color: var(--ink);
+  font-weight: 560;
+  font-size: 15px;
+}
+
+/* ---------- Work: one case study, a wide card ---------- */
+.work-card {
+  grid-template-columns: minmax(160px, 260px) 1fr;
+  align-items: center;
+  gap: clamp(18px, 3vw, 36px);
+}
+.work-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+  background: var(--sheet-mustard);
+}
+.work-vault {
+  width: 86%;
+  height: auto;
+}
+.work-text {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.work-card h3 {
+  font: var(--weight-display) clamp(26px, 3vw, 34px) / 1.1 var(--font-display);
+}
+.card .work-line {
+  max-width: 48ch;
+  font-size: 17px;
+}
+
+/* ---------- About: three people ---------- */
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 24px);
+  list-style: none;
+}
+.person {
+  justify-items: center;
+  text-align: center;
+}
+.person-photo {
+  width: 132px;
+  height: 132px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 4px var(--card), 0 0 0 6px var(--ink-sage), var(--shadow-card);
+}
+.person-role {
+  font: 650 12.5px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.card .person-role {
+  color: var(--accent-ink);
+}
+
+/* ---------- Talk to us: the closing band ---------- */
+.talk-band .shead {
+  margin-bottom: clamp(18px, 3vw, 28px);
+}
+.talk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.talk-note {
+  max-width: 60ch;
+  margin-top: 12px;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1000px) {
+  .svc-cell,
+  .svc-cell:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  /* 2 + 3: the first two share a row, the last three the next one. */
+  .svc-cell:nth-child(n + 3) {
+    grid-column: span 2;
+  }
+  .os-mode-list {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .svc-grid {
+    grid-template-columns: 1fr;
+  }
+  .svc-cell,
+  .svc-cell:nth-child(n + 3),
+  .svc-cell:nth-child(n + 4) {
+    grid-column: auto;
+  }
+  .people,
+  .os-chips {
+    grid-template-columns: 1fr;
+  }
+  .person {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    text-align: left;
+    column-gap: 16px;
+  }
+  .person-photo {
+    grid-row: span 3;
+    width: 88px;
+    height: 88px;
+    margin: 0;
+  }
+  .work-card {
+    grid-template-columns: 1fr;
+  }
+  .work-art {
+    aspect-ratio: 16 / 9;
+  }
+  .work-vault {
+    width: auto;
+    height: 86%;
+  }
+}

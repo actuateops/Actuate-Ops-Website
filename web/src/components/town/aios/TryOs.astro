@@ -1,0 +1,154 @@
+---
+// Try your AI OS: pick a business type, modules and a mode; a sample OS
+// screen shows a sample day. HTML first: every module's sidebar item, KPI
+// card and queue item is in the HTML; the default state (Clinic, Customer
+// support + Bookings, Assisted) is what shows without JavaScript.
+// scripts/town/try-os.ts adds the behaviour (it reads only data attributes).
+import Screen from "../Screen.astro";
+import SampleBadge from "../SampleBadge.astro";
+import Button from "../Button.astro";
+import { AIOS, TRY_DEFAULT, TRY_UI, SEND, type BusinessType } from "../../../data/town/ai-os.ts";
+import { spans } from "../../../scripts/town/try-os-grid.ts";
+
+const type = AIOS.businessTypes.find((t) => t.id === TRY_DEFAULT.type)!;
+const on = new Set(TRY_DEFAULT.modules);
+const mode = TRY_DEFAULT.mode;
+// KPI cards: one per chosen module plus "Waiting for a person" (so there are always two or more).
+const shown = AIOS.modules.filter((m) => on.has(m.id));
+const wide = spans(shown.length + 1, 3);
+const narrow = spans(shown.length + 1, 2);
+const spanOf = (i: number) => `--sw: ${wide[i]}; --sn: ${narrow[i]}`;
+const items = AIOS.modules.flatMap((m) => m.queue.map((q, i) => ({ key: `${m.id}-${i}`, m, text: q.text, big: q.value === "Needs you" })));
+// Default list of each item (Assisted: everything waits for a person).
+const startsIn = (big: boolean) => (mode === "auto" && !big ? "done" : "waiting");
+const waitingCount = items.filter((it) => on.has(it.m.id) && startsIn(it.big) === "waiting").length;
+const parts = (text: string) => text.split(/(\{customers?\})/).filter(Boolean);
+const wordOf = (p: string, t: BusinessType) => (p === "{customers}" ? t.customers : t.customer);
+const typeData = (t: BusinessType) => ({ "data-company": t.company, "data-customer": t.customer, "data-customers": t.customers });
+---
+<div class="try" data-try data-mode={mode} data-keep-one={TRY_UI.keepOne} data-approved={TRY_UI.approvedNote} data-sent-back={TRY_UI.sentBackNote}
+  data-how-approved={TRY_UI.howApproved} data-how-auto={TRY_UI.howAuto} data-how-back={TRY_UI.howBack} data-suffix={` · ${AIOS.eyebrow}`}>
+  <div class="try-grid">
+    <form class="try-controls" aria-label="Choose your sample" data-try-form>
+      <fieldset class="try-set">
+        <legend class="label">{TRY_UI.businessLegend}</legend>
+        <div class="chips">
+          {AIOS.businessTypes.map((t) => (
+            <label class="chip">
+              <input type="radio" name="try-type" value={t.id} checked={t.id === type.id} disabled data-label={t.label} {...typeData(t)} />
+              <span>{t.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset class="try-set">
+        <legend class="label">{TRY_UI.modulesLegend}</legend>
+        <p class="try-help" id="try-mod-help">{TRY_UI.modulesHelp}</p>
+        <div class="chips">
+          {AIOS.modules.map((m) => (
+            <label class="chip chip-check">
+              <input type="checkbox" name="try-mod" value={m.id} checked={on.has(m.id)} disabled data-label={m.name} aria-describedby="try-mod-help" />
+              <span class="tick" aria-hidden="true"></span>
+              <span>{m.name}</span>
+            </label>
+          ))}
+        </div>
+        <p class="try-keep" data-try-keep aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="try-set">
+        <legend class="label">{TRY_UI.modeLegend}</legend>
+        <div class="seg">
+          {AIOS.modes.map((m) => (
+            <label class="seg-item">
+              <input type="radio" name="try-mode" value={m.id} checked={m.id === mode} disabled data-label={m.name} />
+              <span>{m.name}</span>
+            </label>
+          ))}
+        </div>
+        {AIOS.modes.map((m) => <p class="try-mode-line" data-mode-line={m.id} hidden={m.id !== mode}>{m.line}</p>)}
+        <p class="try-modes-note">{AIOS.modesNote}</p>
+      </fieldset>
+      <noscript><p class="try-noscript">{TRY_UI.noScript}</p></noscript>
+    </form>
+
+    <div class="try-screen">
+      <Screen title={`${type.company} · ${AIOS.eyebrow}`} label={TRY_UI.screenLabel}>
+        <Fragment slot="bar">
+          <span class="os-mode" data-mode-name>{AIOS.modes.find((m) => m.id === mode)!.name}</span>
+          <SampleBadge text={TRY_UI.sampleData} />
+        </Fragment>
+        <div class="os">
+          <div class="os-side">
+            <p class="os-co" data-company>{type.company}</p>
+            <ul class="os-mods" aria-label={TRY_UI.modulesNav}>
+              {AIOS.modules.map((m) => <li data-mod={m.id} hidden={!on.has(m.id)}><span class="os-dot" aria-hidden="true"></span>{m.name}</li>)}
+            </ul>
+          </div>
+          <div class="os-main">
+            <ul class="os-kpis" data-kpis>
+              {AIOS.modules.map((m) => {
+                const i = shown.indexOf(m);
+                return (
+                  <li class="os-kpi" data-mod={m.id} hidden={i < 0} style={i >= 0 ? spanOf(i) : undefined}>
+                    <span class="os-kpi-label">{m.kpi.label}</span>
+                    <span class="os-kpi-v">{m.kpi.value}</span>
+                    <SampleBadge />
+                  </li>
+                );
+              })}
+              <li class="os-kpi os-kpi-wait" data-kpi-wait style={spanOf(shown.length)}>
+                <span class="os-kpi-label">{TRY_UI.waitingKpi}</span>
+                <span class="os-kpi-v" data-count="waiting">{waitingCount}</span>
+                <SampleBadge />
+              </li>
+            </ul>
+
+            <section class="os-queue" aria-labelledby="try-q-title">
+              <h3 id="try-q-title" tabindex="-1">{AIOS.queueTitle} <span class="os-count" data-count="waiting">{waitingCount}</span></h3>
+              <ul class="os-list" data-list="waiting">
+                {items.map((it) => (
+                  <li class="q" data-q={it.key} data-mod={it.m.id} data-big={String(it.big)} hidden={!on.has(it.m.id)}>
+                    <span class="q-agent">{it.m.agent}</span>
+                    <p class="q-text">
+                      {parts(it.text).map((p) => (p.startsWith("{") ? <span data-w={p.slice(1, -1)}>{wordOf(p, type)}</span> : p))}
+                    </p>
+                    <span class="q-how" data-how></span>
+                    <div class="q-act">
+                      <span class="q-btns">
+                        <button type="button" class="ui-btn ui-btn-primary" data-act="done" disabled>{TRY_UI.approve}</button>
+                        <button type="button" class="ui-btn" data-act="back" disabled>{TRY_UI.sendBack}</button>
+                      </span>
+                      <span class="q-draft">{TRY_UI.draftOnly}</span>
+                      <span class="q-confirm" data-confirm></span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p class="os-empty" data-empty="waiting" hidden={waitingCount > 0}>{TRY_UI.nothingWaiting}</p>
+            </section>
+
+            <div class="os-lists">
+              <section aria-labelledby="try-done-title">
+                <h3 id="try-done-title">{TRY_UI.doneTitle} <span class="os-count" data-count="done">0</span></h3>
+                <ul class="os-list os-list-mini" data-list="done"></ul>
+                <p class="os-empty" data-empty="done">{TRY_UI.noneYet}</p>
+              </section>
+              <section aria-labelledby="try-back-title">
+                <h3 id="try-back-title">{TRY_UI.backTitle} <span class="os-count" data-count="back">0</span></h3>
+                <ul class="os-list os-list-mini" data-list="back"></ul>
+                <p class="os-empty" data-empty="back">{TRY_UI.noneYet}</p>
+              </section>
+            </div>
+          </div>
+        </div>
+        <p class="os-note">{AIOS.sampleNote}</p>
+        <p class="visually-hidden" role="status" data-live></p>
+      </Screen>
+    </div>
+  </div>
+
+  <div class="try-send">
+    <Button href="/talk" size="lg" arrow data-send-version data-task={SEND.task} aria-describedby="try-send-help">{SEND.label}</Button>
+    <p class="try-help" id="try-send-help">{SEND.help}</p>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+---
+// The base layout of the new town site (redesign). Every new page uses it:
+// head meta, canonical, Open Graph, JSON-LD, skip link, header with the
+// breadcrumb, main, footer, the mini-map (bottom bar on phones) and the town
+// scripts. Old pages keep using layouts/Base.astro.
+// Docs: docs/redesign/COMPONENTS.md.
+import "../styles/town/fonts.css";
+import "../styles/town/tokens.css";
+import "../styles/town/base.css";
+import "../styles/town/components.css";
+import "../styles/town/town.css";
+import Header, { type Crumb } from "../components/town/Header.astro";
+import Footer from "../components/town/Footer.astro";
+import MiniMap from "../components/town/MiniMap.astro";
+import { BRAND, FRAME, STOP_FOR_NAV, type Current, type StopId } from "../data/town/site.ts";
+
+interface Props {
+  /** The full page title, unique per page (e.g. "SEO and AEO · Actuate Ops"). */
+  title: string;
+  /** One or two sentences for search results and link previews. */
+  description: string;
+  /** The menu item this page belongs to (marked in the header). */
+  current?: Current;
+  /** Places after "Town" in the breadcrumb; the last is this page. Empty on the home page. */
+  breadcrumb?: Crumb[];
+  /** The building that is "here" on the mini-map. Defaults from `current`. */
+  stop?: StopId;
+  /** Extra JSON-LD (an object or a list), e.g. a Service on group pages. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Keep the page out of search results. */
+  noindex?: boolean;
+}
+const { title, description, current = "none", breadcrumb = [], jsonLd, noindex = false } = Astro.props;
+const here = Astro.props.stop ?? STOP_FOR_NAV[current];
+const site = Astro.site!;
+const canonical = new URL(Astro.url.pathname, site).href;
+const shareImage = new URL("/share.png", site).href;
+const isHome = Astro.url.pathname === "/";
+
+const ld: Record<string, unknown>[] = [];
+if (isHome) {
+  ld.push({
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "@id": `${site.href}#org`,
+    name: BRAND.name,
+    url: site.href,
+    description,
+    email: BRAND.email,
+    telephone: BRAND.whatsapp.display,
+    founder: [
+      { "@type": "Person", name: "Lokesh Jain", jobTitle: "CEO" },
+      { "@type": "Person", name: "Neelesh Jain", jobTitle: "CTO" },
+    ],
+    employee: [{ "@type": "Person", name: "Twinkle Jain", jobTitle: "Chief Marketing Officer" }],
+    areaServed: [{ "@type": "City", name: "Bengaluru" }, "Worldwide (remote)"],
+    address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
+  });
+}
+if (breadcrumb.length) {
+  const items = [{ label: FRAME.townCrumb, href: "/" }, ...breadcrumb];
+  ld.push({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.label,
+      item: new URL(c.href ?? Astro.url.pathname, site).href,
+    })),
+  });
+}
+if (jsonLd) ld.push(...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]));
+---
+<!doctype html>
+<html lang="en-GB" data-town>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f3ead8" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={BRAND.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:locale" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    {!noindex && ld.map((item) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">{FRAME.skip}</a>
+    <Header current={current} breadcrumb={breadcrumb} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <MiniMap here={here} />
+    <script>
+      import "../scripts/town/index.ts";
+    </script>
+  </body>
+</html>

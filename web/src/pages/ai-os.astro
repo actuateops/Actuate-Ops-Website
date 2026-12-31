@@ -1,0 +1,128 @@
+---
+// Your AI OS (/ai-os): "inside" the AI OS works building. Intro, what an AI
+// OS is, the modules, how an agent works, the modes and safety, the Try your
+// AI OS demo (#try, linked from the home hero), then Talk to us.
+// Words: src/data/town/ai-os.ts. Demo behaviour: src/scripts/town/try-os.ts.
+import Town from "../layouts/Town.astro";
+import Section from "../components/town/Section.astro";
+import Card from "../components/town/Card.astro";
+import Button from "../components/town/Button.astro";
+import Tag from "../components/town/Tag.astro";
+import NextCue from "../components/town/NextCue.astro";
+import BuildingIcon from "../components/town/BuildingIcon.astro";
+import AgentFlow from "../components/town/aios/AgentFlow.astro";
+import TryOs from "../components/town/aios/TryOs.astro";
+import { AIOS, META, INTRO, WHAT, MODULES, FLOW, MODES, TRY_UI, TALK, NEXT } from "../data/town/ai-os.ts";
+import { WHATSAPP, whatsappHref } from "../data/town/site.ts";
+import "../styles/town/aios.css";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: AIOS.eyebrow,
+  serviceType: META.serviceType,
+  description: AIOS.lede,
+  url: "https://actuateops.com/ai-os",
+  provider: { "@id": "https://actuateops.com/#org" },
+  areaServed: ["Bengaluru", "Worldwide (remote)"],
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: MODULES.eyebrow,
+    itemListElement: AIOS.modules.map((m) => ({
+      "@type": "Offer",
+      itemOffered: { "@type": "Service", name: m.name, description: m.line },
+    })),
+  },
+};
+---
+<Town title={META.title} description={META.description} current="ai-os" stop="aios" breadcrumb={[{ label: META.crumb }]} jsonLd={jsonLd}>
+  <section class="section aios-intro" id="intro" aria-labelledby="aios-title">
+    <div class="wrap">
+      <div class="sheet" data-sheet="terracotta">
+        <div class="aios-intro-grid">
+          <div class="aios-intro-text">
+            <Tag torn as="p">{AIOS.eyebrow}</Tag>
+            <h1 id="aios-title">{AIOS.title}</h1>
+            <p class="lede">{AIOS.lede}</p>
+            <div class="aios-actions">
+              <Button href={INTRO.primary.href} size="lg">{INTRO.primary.label}</Button>
+              <Button href={INTRO.secondary.href} variant="ghost" size="lg">{INTRO.secondary.label}</Button>
+            </div>
+          </div>
+          <figure class="aios-art">
+            <BuildingIcon id="aios" class="aios-art-svg" />
+            <figcaption class="visually-hidden">{INTRO.artLabel}</figcaption>
+          </figure>
+        </div>
+        <nav class="aios-onpage" aria-labelledby="aios-onpage-title">
+          <p class="label" id="aios-onpage-title">{INTRO.onPageLabel}</p>
+          <ol>
+            {INTRO.onPage.map((l, i) => (
+              <li><a href={l.href}><span class="aios-onpage-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{l.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+        <div class="section-end"><NextCue {...NEXT.intro} /></div>
+      </div>
+    </div>
+  </section>
+
+  <Section id="what" sheet="ink" eyebrow={WHAT.eyebrow} title={WHAT.title} lede={WHAT.lede} next={NEXT.what}>
+    <ol class="aios-grid aios-grid-4">
+      {WHAT.points.map((p, i) => (
+        <Card as="li" edge="ink" class="aios-point" title={p.title} text={p.text}>
+          <span class="aios-point-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        </Card>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="modules" sheet="mustard" eyebrow={MODULES.eyebrow} title={MODULES.title} lede={MODULES.lede} next={NEXT.modules}>
+    <ul class="aios-grid aios-grid-3">
+      {AIOS.modules.map((m) => (
+        <Card as="li" edge="mustard" class="aios-module" title={m.name} text={m.line}>
+          <p class="aios-agent"><span class="aios-agent-dot" aria-hidden="true"></span><span class="visually-hidden">{MODULES.agentLabel}: </span>{m.agent}</p>
+        </Card>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="agent" sheet="pink" eyebrow={FLOW.eyebrow} title={FLOW.title} lede={FLOW.lede} next={NEXT.agent}>
+    <AgentFlow />
+  </Section>
+
+  <Section id="modes" sheet="sage" eyebrow={MODES.eyebrow} title={MODES.title} lede={MODES.lede} next={NEXT.modes}>
+    <ol class="aios-grid aios-grid-3 aios-modes">
+      {AIOS.modes.map((m, i) => (
+        <li class="aios-mode">
+          <span class="aios-mode-n" aria-hidden="true">{i + 1}</span>
+          <h3>{m.name}</h3>
+          <p>{m.line}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="aios-modes-note">{AIOS.modesNote}</p>
+    <Card edge="sage" class="aios-safe" title={MODES.safeTitle}>
+      <ul class="aios-safe-list">
+        {MODES.safe.map((s) => (
+          <li><span class="aios-tick" aria-hidden="true">✓</span><span><strong>{s.title}.</strong> {s.text}</span></li>
+        ))}
+      </ul>
+    </Card>
+  </Section>
+
+  <Section id="try" sheet="terracotta" eyebrow={TRY_UI.eyebrow} title={AIOS.tryTitle} lede={AIOS.tryLede} icon="aios" next={NEXT.try}>
+    <TryOs />
+  </Section>
+
+  <Section id="talk" sheet="ink" eyebrow={TALK.eyebrow} title={TALK.title} lede={TALK.lede} icon="talk" next={NEXT.talk}>
+    <div class="aios-actions">
+      <Button href="/talk" size="lg" arrow>{TALK.primary}</Button>
+      <Button href={whatsappHref()} variant="ghost" size="lg" external aria-describedby="aios-wa-note">{WHATSAPP.label}</Button>
+    </div>
+    <p class="aios-wa-note" id="aios-wa-note">{WHATSAPP.note}</p>
+  </Section>
+</Town>
+<script>
+  import "../scripts/town/try-os.ts";
+</script>

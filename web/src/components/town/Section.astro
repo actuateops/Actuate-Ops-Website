@@ -1,0 +1,47 @@
+---
+// One section of a page: a framed colour sheet with a visible start (the
+// "Stop" line), a header (eyebrow, h2, optional lede and building icon), your
+// content, and a visible end (the next cue). Give every section an `id`.
+import Tag from "./Tag.astro";
+import NextCue from "./NextCue.astro";
+import { iconSVG } from "../../lib/town/town.ts";
+import type { Sheet, StopId } from "../../data/town/site.ts";
+interface Props {
+  id: string;
+  title: string;
+  eyebrow: string;
+  lede?: string;
+  /** The section's colour sheet. Alternate them down a page. */
+  sheet?: Sheet;
+  /** Building drawn beside the heading. */
+  icon?: StopId;
+  /** Text on the dashed start line, e.g. "Stop 01 · Build studio". Leave out to skip the line. */
+  enter?: string;
+  /** The next cue at the end. Or fill the "next" slot yourself. */
+  next?: { href: string; name: string; label?: string; icon?: StopId };
+  class?: string;
+}
+const { id, title, eyebrow, lede, sheet = "terracotta", icon, enter, next, class: className } = Astro.props;
+const titleId = `${id}-title`;
+---
+<section class:list={["section", className]} id={id} aria-labelledby={titleId}>
+  <div class="wrap">
+    <div class="sheet" data-sheet={sheet}>
+      {enter && <p class="enter"><Tag tone="label">{enter}</Tag></p>}
+      <header class:list={["shead", { "has-icon": icon }]}>
+        {icon && <div class="shead-art" set:html={iconSVG(icon, "bicon")} />}
+        <div class="shead-text">
+          <Tag torn tone="pink" as="p">{eyebrow}</Tag>
+          <h2 id={titleId}>{title}</h2>
+          {lede && <p class="lede">{lede}</p>}
+        </div>
+      </header>
+      <slot />
+      {(next || Astro.slots.has("next")) && (
+        <div class="section-end">
+          <slot name="next">{next && <NextCue {...next} />}</slot>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

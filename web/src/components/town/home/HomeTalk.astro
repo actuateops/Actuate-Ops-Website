@@ -1,0 +1,22 @@
+---
+// Home: the closing band. No form here: the button opens /talk.
+import Section from "../Section.astro";
+import Button from "../Button.astro";
+import NextCue from "../NextCue.astro";
+import Place from "./Place.astro";
+import { stop, stopNumber, WHATSAPP, whatsappHref } from "../../../data/town/site.ts";
+import { TALK } from "../../../data/town/home.ts";
+---
+<Place id="talk">
+  <Section id="talk" sheet="mustard" eyebrow={TALK.eyebrow} title={TALK.title} lede={TALK.lede} icon="talk"
+    enter={`Stop ${stopNumber("talk")} · ${stop("talk").name}`} class="talk-band">
+    <div class="talk-actions">
+      <Button href={TALK.primary.href} size="lg" arrow>{TALK.primary.label}</Button>
+      <Button href={whatsappHref()} variant="ghost" size="lg" external aria-describedby="talk-wa-note">{WHATSAPP.label}</Button>
+    </div>
+    <p class="talk-note" id="talk-wa-note">{WHATSAPP.note}</p>
+    <Fragment slot="next">
+      <NextCue href="#town" name={stop("home").name} label={TALK.backLabel} icon="home" dir="up" />
+    </Fragment>
+  </Section>
+</Place>

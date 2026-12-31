@@ -1,0 +1,171 @@
+/* Base styles for town pages: reset, type, links, focus, skip link, layout
+   helpers and the cross-document view transition. Tokens in tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: calc(var(--header-h) + 16px);
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  /* grain only on large areas: the page itself */
+  background: var(--grain) 0 0 / 96px 96px, var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+p,
+figure,
+blockquote {
+  margin: 0;
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-heading);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  font-optical-sizing: auto;
+}
+/* Fraunces' display cut for the big headings (optical size axis) */
+h1,
+h2 {
+  font-variation-settings: "opsz" 144;
+}
+h1 {
+  font-weight: var(--weight-display);
+  line-height: 1.04;
+  font-size: clamp(36px, 4.2vw, 58px);
+}
+h2 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.06;
+}
+h3 {
+  font-size: clamp(20px, 1.8vw, 24px);
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--dark);
+  color: var(--on-dark);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.skip:focus {
+  left: 8px;
+}
+main:focus {
+  outline: none;
+}
+/* Page column */
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+/* Small uppercase label text */
+.label {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.lede {
+  font-size: clamp(17px, 1.4vw, 19px);
+  color: var(--ink-2);
+  max-width: 62ch;
+}
+
+/* Cross-document view transitions: the frame stays, the page fades. */
+@view-transition {
+  navigation: auto;
+}
+.top {
+  view-transition-name: town-header;
+}
+.minimap {
+  view-transition-name: town-minimap;
+}
+::view-transition-old(root) {
+  animation: tw-vt-out 0.22s ease both;
+}
+::view-transition-new(root) {
+  animation: tw-vt-in 0.4s var(--ease) both;
+}
+@keyframes tw-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes tw-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Reduced motion, and "Pause motion" (html[data-motion="paused"], or the
+   hero's checkbox before scripts run): nothing moves on its own. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-motion="paused"] *,
+html:has([data-motion-toggle]:checked) * {
+  animation-play-state: paused !important;
+}

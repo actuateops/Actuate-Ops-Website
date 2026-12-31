@@ -1,0 +1,51 @@
+---
+// The services hub (redesign, checkpoint 1): intro, the five service
+// buildings, a next cue to Your AI OS and the Talk to us band.
+// Words: src/data/town/services.ts. Styles: src/styles/town/services.css.
+import Town from "../../layouts/Town.astro";
+import Section from "../../components/town/Section.astro";
+import HubIntro from "../../components/town/services/HubIntro.astro";
+import BuildingCard from "../../components/town/services/BuildingCard.astro";
+import TalkBand from "../../components/town/services/TalkBand.astro";
+import { stop } from "../../data/town/site.ts";
+import { AREA_SERVED, GROUPS, HUB } from "../../data/town/services.ts";
+import "../../styles/town/services.css";
+
+const site = Astro.site!;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Actuate Ops services",
+  itemListElement: GROUPS.map((g, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: stop(g.id).name,
+    url: new URL(stop(g.id).href, site).href,
+    item: {
+      "@type": "Service",
+      name: `${g.name}: ${g.items.map((s) => s.name).join(", ")}`,
+      description: g.line,
+      url: new URL(stop(g.id).href, site).href,
+      provider: { "@type": "ProfessionalService", "@id": `${site.href}#org`, name: "Actuate Ops", url: site.href },
+      areaServed: AREA_SERVED,
+    },
+  })),
+};
+---
+<Town title={HUB.meta.title} description={HUB.meta.description} current="services" breadcrumb={[{ label: HUB.eyebrow }]} jsonLd={jsonLd}>
+  <HubIntro />
+  <Section
+    id="buildings"
+    sheet="mustard"
+    eyebrow={HUB.buildings.eyebrow}
+    title={HUB.buildings.title}
+    lede={HUB.buildings.lede}
+    enter={HUB.buildings.enter}
+    next={HUB.next}
+  >
+    <div class="bcards">
+      {GROUPS.map((g) => <BuildingCard group={g} />)}
+    </div>
+  </Section>
+  <TalkBand sheet="ink" />
+</Town>

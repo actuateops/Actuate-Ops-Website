@@ -1,0 +1,40 @@
+---
+// A clean near-white card on the paper, with a colour sheet peeking out
+// behind it. With `href` the whole card is one link and shows "Open ↗" on
+// hover and focus. Put the card's words in the slot (or use title + text).
+import { iconSVG } from "../../lib/town/town.ts";
+import type { Sheet, StopId } from "../../data/town/site.ts";
+interface Props {
+  title?: string;
+  /** Heading level of the title (default 3, inside a Section's h2). */
+  level?: 2 | 3 | 4;
+  text?: string;
+  href?: string;
+  /** Building drawn at the top of the card. */
+  icon?: StopId;
+  /** Colour of the sheet peeking out ("none" for a plain card). */
+  edge?: Sheet | "none";
+  as?: "div" | "article" | "li";
+  class?: string;
+}
+const { title, level = 3, text, href, icon, edge = "pink", as: Wrap = "div", class: className } = Astro.props;
+const H = `h${level}` as "h2" | "h3" | "h4";
+---
+{href ? (
+  <Wrap class:list={[Wrap === "li" && "card-item"]}>
+    <a class:list={["card", "card-link", className]} href={href} data-edge={edge}>
+      {icon && <span class="card-icon" set:html={iconSVG(icon, "bicon")} />}
+      {title && <H>{title}</H>}
+      {text && <p>{text}</p>}
+      <slot />
+      <span class="pill" aria-hidden="true">Open ↗</span>
+    </a>
+  </Wrap>
+) : (
+  <Wrap class:list={["card", className]} data-edge={edge}>
+    {icon && <span class="card-icon" set:html={iconSVG(icon, "bicon")} />}
+    {title && <H>{title}</H>}
+    {text && <p>{text}</p>}
+    <slot />
+  </Wrap>
+)}

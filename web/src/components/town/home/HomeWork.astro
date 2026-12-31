@@ -1,0 +1,29 @@
+---
+// Home: the Ledger Locker case study card. Its tag, name and line come from
+// data/ledger-locker.json as written (rules: .kiro/steering/case-study-rules.md).
+import Section from "../Section.astro";
+import Button from "../Button.astro";
+import Tag from "../Tag.astro";
+import Place from "./Place.astro";
+import { vaultSVG } from "../../../lib/town/town.ts";
+import { stop, stopNumber } from "../../../data/town/site.ts";
+import { WORK } from "../../../data/town/home.ts";
+import { CASE } from "../../../data/ledger-locker.ts";
+---
+<Place id="work">
+  <Section id="work" sheet="ink" eyebrow={WORK.eyebrow} title={WORK.title} lede={WORK.lede} icon="work"
+    enter={`Stop ${stopNumber("work")} · ${stop("work").name}`} next={{ href: "#about", name: stop("about").name, icon: "about" }}>
+    <article class="work-item">
+      <a class="card card-link work-card" href={WORK.href} data-edge="mustard">
+        <div class="work-art" set:html={vaultSVG("work-vault")} />
+        <div class="work-text">
+          <Tag>{CASE.labels.caseStudy}</Tag>
+          <h3>{CASE.meta.name}</h3>
+          <p class="work-line">{CASE.meta.subtitle}</p>
+        </div>
+        <span class="pill" aria-hidden="true">Open ↗</span>
+      </a>
+    </article>
+    <p class="home-actions"><Button href={WORK.all.href} variant="ghost" arrow>{WORK.all.label}</Button></p>
+  </Section>
+</Place>

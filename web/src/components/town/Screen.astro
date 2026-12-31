@@ -1,0 +1,23 @@
+---
+// A software screen: clean, flat, modern UI (no paper grain) inside a paper
+// frame. Use it for product demos and dashboards (Try your AI OS, How we
+// work). Style the inside with the --ui-* tokens and .ui-* classes.
+interface Props {
+  /** Title in the window bar (e.g. "Sample Family Clinic · Your AI OS"). */
+  title: string;
+  /** Short label of what the screen is, for screen readers (role="group"). */
+  label?: string;
+  class?: string;
+}
+const { title, label = title, class: className } = Astro.props;
+---
+<div class:list={["screen-frame", className]}>
+  <div class="ui" role="group" aria-label={label}>
+    <div class="ui-bar">
+      <span class="ui-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span class="ui-title">{title}</span>
+      <slot name="bar" />
+    </div>
+    <div class="ui-body"><slot /></div>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+---
+// How an agent works: a sharp three-step diagram in plain HTML (an ordered
+// list with drawn connectors). Step 3 splits into two outcomes.
+import { FLOW } from "../../../data/town/ai-os.ts";
+---
+<figure class="flow" aria-label={FLOW.diagramLabel}>
+  <ol class="flow-steps">
+    {FLOW.steps.map((s, i) => (
+      <li class="flow-step" data-step={s.n}>
+        <span class="flow-n" aria-hidden="true">{s.n}</span>
+        <h3><span class="visually-hidden">{s.n}. </span>{s.title}</h3>
+        {i === 0 && s.examples ? (
+          <ul class="flow-events">{s.examples.map((x) => <li>{x}</li>)}</ul>
+        ) : (
+          <p>{s.text}</p>
+        )}
+        {s.note && <p class="flow-note"><span class="flow-ai" aria-hidden="true">AI</span>{s.note}</p>}
+      </li>
+    ))}
+    <li class="flow-step flow-end">
+      <span class="flow-n" aria-hidden="true">3</span>
+      <h3><span class="visually-hidden">3. </span>{FLOW.outcomeTitle}</h3>
+      <ul class="flow-outcomes">
+        {FLOW.outcomes.map((o, i) => (
+          <>
+            {i > 0 && <li class="flow-or" aria-hidden="true">{FLOW.orLabel}</li>}
+            <li class="flow-out" data-out={o.id}>
+              <span class="flow-mark" aria-hidden="true">{o.id === "done" ? "✓" : "!"}</span>
+              <span><strong>{o.title}</strong> {o.text}</span>
+            </li>
+          </>
+        ))}
+      </ul>
+    </li>
+  </ol>
+</figure>

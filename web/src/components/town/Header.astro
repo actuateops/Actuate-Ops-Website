@@ -1,0 +1,64 @@
+---
+// The header on every town page: logo, the breadcrumb (always starts with
+// "Town"), the menu with the current item marked, and the main action.
+// On narrower screens the menu moves into a popover (works without JS).
+import BrandMark from "./BrandMark.astro";
+import { BRAND, CTA, FRAME, NAV, WHATSAPP, whatsappHref, type Current } from "../../data/town/site.ts";
+export interface Crumb {
+  label: string;
+  href?: string;
+}
+interface Props {
+  current: Current;
+  /** Places after "Town", e.g. [{ label: "Growth tower", href: "/services/grow" }, { label: "SEO" }]. The last one is the page you are on. */
+  breadcrumb?: Crumb[];
+}
+const { current, breadcrumb = [] } = Astro.props;
+const crumbs: Crumb[] = [{ label: FRAME.townCrumb, href: "/" }, ...breadcrumb];
+const isCta = current === CTA.id;
+---
+<header class="top">
+  <a class="brand" href="/" aria-label={`${BRAND.name}, home`}>
+    <BrandMark />
+    <span class="brand-name">{BRAND.name}</span>
+  </a>
+  <nav class="crumb" aria-label={FRAME.crumbLabel}>
+    <ol>
+      {crumbs.map((c, i) => {
+        const last = i === crumbs.length - 1;
+        const cls = i === 0 ? "crumb-town" : undefined;
+        return (
+          <li>
+            {last ? (
+              c.href ? <a class={cls} href={c.href} aria-current="page">{c.label}</a> : <span class={cls} aria-current="page">{c.label}</span>
+            ) : (
+              <a class={cls} href={c.href}>{c.label}</a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </nav>
+  <nav class="menu" aria-label="Main">
+    <ul>
+      {NAV.map((n) => (
+        <li><a href={n.href} aria-current={current === n.id ? "page" : undefined}>{n.label}</a></li>
+      ))}
+    </ul>
+  </nav>
+  <a class="btn btn-primary top-cta" href={CTA.href} aria-current={isCta ? "page" : undefined}>{CTA.label}</a>
+  <button class="menu-btn" type="button" popovertarget="town-menu" aria-label={FRAME.menu}>
+    <span class="menu-btn-bars" aria-hidden="true"><span></span><span></span><span></span></span>{FRAME.menu}
+  </button>
+  <div id="town-menu" class="menu-pop" popover>
+    <nav aria-label="Main, menu">
+      <ul>
+        {NAV.map((n) => (
+          <li><a href={n.href} aria-current={current === n.id ? "page" : undefined} data-menu-link>{n.label}</a></li>
+        ))}
+        <li><a href={whatsappHref()} target="_blank" rel="noopener" data-menu-link>{WHATSAPP.label}<span class="visually-hidden"> (opens WhatsApp)</span></a></li>
+      </ul>
+      <a class="btn btn-primary" href={CTA.href} aria-current={isCta ? "page" : undefined} data-menu-link>{CTA.label}</a>
+    </nav>
+  </div>
+</header>
