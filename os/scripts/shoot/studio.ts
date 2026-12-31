@@ -12,5 +12,8 @@ export const studio: ShootProduct = {
     ["inbox", "/messages"],
     ["billing", "/billing"],
     ["settings", "/settings"],
+    ["kit", "/kit"],
+    ["kit-panel", "/kit?open=i5"],
+    ["kit-bulk", "/kit?select=i2,i6"],
   ],
 };

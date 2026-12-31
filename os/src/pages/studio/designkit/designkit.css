@@ -1,0 +1,241 @@
+/* The design kit page (/kit): its sections and sample layouts. Scoped like
+   the kit; classes start with kit-. */
+:is(.shell[data-product="studio"], .portal) .kit {
+  display: grid;
+  gap: 40px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-section {
+  display: grid;
+  gap: 18px;
+  min-inline-size: 0;
+}
+:is(.shell[data-product="studio"], .portal) .kit-section__head {
+  display: grid;
+  gap: 4px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--line-strong);
+}
+:is(.shell[data-product="studio"], .portal) .kit-section__head p {
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .kit-sub {
+  margin-block-start: 6px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-swatch {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+:is(.shell[data-product="studio"], .portal) .kit-swatch .st-fill {
+  min-block-size: 40px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-swatch p {
+  color: var(--muted);
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.shell[data-product="studio"], .portal) .kit-groups li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  padding-inline-end: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--g-title);
+  font-weight: 650;
+}
+:is(.shell[data-product="studio"], .portal) .kit-groups__strip {
+  align-self: stretch;
+  inline-size: 6px;
+  background: var(--g-strip);
+}
+:is(.shell[data-product="studio"], .portal) .kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-priority {
+  inline-size: 120px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-hint {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-specs--wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec__label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec__demo {
+  display: flex;
+  align-items: center;
+  min-block-size: 40px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec__demo .st-date, :is(.shell[data-product="studio"], .portal) .kit-spec__demo .st-people {
+  inline-size: auto;
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec__demo .st-timeline {
+  margin-inline: 0;
+}
+:is(.shell[data-product="studio"], .portal) .kit-spec__note {
+  color: var(--muted);
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-board {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+}
+:is(.shell[data-product="studio"], .portal) .kit-board__titles {
+  display: grid;
+  gap: 2px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-board__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+:is(.shell[data-product="studio"], .portal) .kit-board__sub {
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .kit-board__view {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+}
+:is(.shell[data-product="studio"], .portal) .kit-board__soon {
+  padding: 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+:is(.shell[data-product="studio"], .portal) .kit-move select {
+  inline-size: auto;
+  min-block-size: 32px;
+  padding-block: 4px;
+  font-size: 13.5px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-widgets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-number {
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+:is(.shell[data-product="studio"], .portal) .kit-number span {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+:is(.shell[data-product="studio"], .portal) .kit-number[data-bad] {
+  color: #c21e3a;
+}
+:is(.shell[data-product="studio"], .portal) .kit-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is(.shell[data-product="studio"], .portal) .kit-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:is(.shell[data-product="studio"], .portal) .kit-list li > span:first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.shell[data-product="studio"], .portal) .kit-list .st-date {
+  inline-size: auto;
+}
+:is(.shell[data-product="studio"], .portal) .kit-states {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+:is(.shell[data-product="studio"], .portal) .kit-updates {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 4px 0 0;
+  list-style: none;
+}
+:is(.shell[data-product="studio"], .portal) .kit-updates li {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+:is(.shell[data-product="studio"], .portal) .kit-updates__who {
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.shell[data-product="studio"], .portal) .kit-updates__who span {
+  color: var(--muted);
+  font-weight: 400;
+}
+@media (max-width: 1100px) {
+  :is(.shell[data-product="studio"], .portal) .kit-widgets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 699.98px) {
+  :is(.shell[data-product="studio"], .portal) .kit-states {
+    grid-template-columns: 1fr;
+  }
+  :is(.shell[data-product="studio"], .portal) .kit-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.shell[data-product="studio"], .portal) .kit-specs--wide {
+    grid-template-columns: 1fr;
+  }
+  :is(.shell[data-product="studio"], .portal) .kit-widgets {
+    grid-template-columns: 1fr;
+  }
+}
