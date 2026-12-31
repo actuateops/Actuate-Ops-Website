@@ -192,11 +192,11 @@ describe("onboarding a client", () => {
 
   it("checks without saving when asked (dryRun), with the same counts", async () => {
     const before = census(db);
-    const check = must(await t.owner.post<{ ok: boolean; counts: Created["counts"]; projects: { service: string; stages: string[]; due: string; source: string }[] }>("/api/studio/onboard", { ...sample(today), dryRun: true }));
+    const check = must(await t.owner.post<{ ok: boolean; counts: Created["counts"]; projects: { service: string; stages: { name: string }[]; due: string; source: string }[] }>("/api/studio/onboard", { ...sample(today), dryRun: true }));
     expect(census(db)).toEqual(before);
     expect(check.ok).toBe(true);
     expect(check.projects.map((p) => [p.service, p.source])).toEqual([["website", "built_in"], ["seo", "built_in"]]);
-    expect(check.projects[0]!.stages).toEqual(PLAYBOOKS[0]!.stages.map((s) => s.name));
+    expect(check.projects[0]!.stages.map((s) => s.name)).toEqual(PLAYBOOKS[0]!.stages.map((s) => s.name));
     expect(check.projects[1]!.due).toBe("");
     const made = must(await t.owner.post<Created>("/api/studio/onboard", sample(today)), 201);
     expect(made.counts).toEqual(check.counts);

@@ -15,5 +15,13 @@ export const studio: ShootProduct = {
     ["kit", "/kit"],
     ["kit-panel", "/kit?open=i5"],
     ["kit-bulk", "/kit?select=i2,i6"],
+    // The new-client wizard: step 1 empty, then steps 2 to 4 with a made-up client (?sample=1 works on demo installs only).
+    ["onboard-1", "/clients/new"],
+    ["onboard-2", "/clients/new?sample=1&step=2"],
+    ["onboard-3", "/clients/new?sample=1&step=3"],
+    ["onboard-4", "/clients/new?sample=1&step=4"],
+    ["playbooks", "/settings/playbooks"],
+    ["playbooks-seo", "/settings/playbooks?service=seo"],
+    ["playbooks-edit", "/settings/playbooks?service=seo&edit=1"],
   ],
 };

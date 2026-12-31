@@ -1,0 +1,315 @@
+/* Settings → Playbooks, and the playbook summaries the new-client wizard
+   shows (stage chips, what the client is asked for). Scoped to Studio OS;
+   classes start with pb-. */
+.shell[data-product="studio"] .pb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell[data-product="studio"] .pb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.shell[data-product="studio"] .pb-chip::before {
+  content: "";
+  inline-size: 4px;
+  block-size: 14px;
+  border-radius: 2px;
+  background: var(--g-strip);
+}
+.shell[data-product="studio"] .pb-asks {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 2px;
+}
+.shell[data-product="studio"] .pb-muted {
+  color: var(--muted);
+}
+/* ---------- The tab ---------- */
+.shell[data-product="studio"] .pb {
+  display: grid;
+  gap: 16px;
+}
+.shell[data-product="studio"] .pb-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.shell[data-product="studio"] .pb-rail {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  position: sticky;
+  inset-block-start: 12px;
+}
+.shell[data-product="studio"] .pb-rail__btn {
+  display: grid;
+  gap: 2px;
+  inline-size: 100%;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.shell[data-product="studio"] .pb-rail__btn:hover {
+  background: var(--st-hover);
+}
+.shell[data-product="studio"] .pb-rail__btn[aria-current="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.shell[data-product="studio"] .pb-rail__name {
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shell[data-product="studio"] .pb-rail__meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .pb-detail {
+  display: grid;
+  gap: 18px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .pb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.shell[data-product="studio"] .pb-head h3 {
+  margin: 0;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .pb-head p {
+  margin: 4px 0 0;
+  max-inline-size: 70ch;
+}
+.shell[data-product="studio"] .pb-actions {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-inline-size: 340px;
+}
+.shell[data-product="studio"] .pb-part {
+  display: grid;
+  gap: 10px;
+}
+.shell[data-product="studio"] .pb-part > h4,
+.shell[data-product="studio"] .pb-part__head h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.shell[data-product="studio"] .pb-part__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .pb-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.shell[data-product="studio"] .pb-rows > li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+}
+.shell[data-product="studio"] .pb-rows > li + li {
+  border-block-start: 1px solid var(--line);
+}
+.shell[data-product="studio"] .pb-rows__title {
+  font-weight: 620;
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.shell[data-product="studio"] .pb-rows__meta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .pb-steps {
+  margin: 6px 0 0;
+  white-space: pre-line;
+  font-size: 13.5px;
+  color: var(--body);
+}
+.shell[data-product="studio"] .pb-rows details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--brand-700, var(--brand));
+  min-block-size: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+.shell[data-product="studio"] .pb-board .st-board {
+  margin: 0;
+}
+/* ---------- The editor ---------- */
+.shell[data-product="studio"] .pb-edit {
+  display: grid;
+  gap: 18px;
+}
+.shell[data-product="studio"] .pb-stage {
+  border: 1px solid var(--line-strong);
+  border-inline-start: 6px solid var(--g-strip, var(--line-strong));
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 12px;
+}
+.shell[data-product="studio"] .pb-stage__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 170px auto;
+  gap: 10px 12px;
+  align-items: end;
+}
+.shell[data-product="studio"] .pb-stage__tools {
+  display: flex;
+  gap: 4px;
+  padding-block-end: 4px;
+}
+.shell[data-product="studio"] .pb-up .icon {
+  transform: rotate(180deg);
+}
+.shell[data-product="studio"] .pb-grid {
+  display: grid;
+  gap: 8px;
+}
+.shell[data-product="studio"] .pb-grid__row {
+  display: grid;
+  gap: 8px 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--st-hover);
+}
+.shell[data-product="studio"] .pb-grid__row[data-kind="item"] {
+  grid-template-columns: minmax(0, 1fr) 96px 96px 140px 150px auto;
+}
+.shell[data-product="studio"] .pb-grid__row[data-kind="deliverable"] {
+  grid-template-columns: minmax(0, 1.3fr) 130px minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.shell[data-product="studio"] .pb-grid__row[data-kind="request"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 110px auto;
+}
+.shell[data-product="studio"] .pb-grid__row[data-kind="access"] {
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+}
+.shell[data-product="studio"] .pb-grid__row[data-kind="access"] .pb-grid__wide {
+  grid-column: 1 / -2;
+}
+.shell[data-product="studio"] .pb-grid__row .field__label {
+  font-size: 12.5px;
+}
+.shell[data-product="studio"] .pb-grid__row .check {
+  min-block-size: 40px;
+}
+.shell[data-product="studio"] .pb-grid__remove {
+  align-self: end;
+  margin-block-end: 4px;
+}
+.shell[data-product="studio"] .pb-swatch {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 3px;
+  background: var(--g-strip);
+  vertical-align: -2px;
+}
+.shell[data-product="studio"] .pb-savebar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.shell[data-product="studio"] .pb-savebar__why {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  max-inline-size: 60ch;
+}
+.shell[data-product="studio"] .pb-savebar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .shell[data-product="studio"] .pb-grid__row[data-kind="item"] {
+    grid-template-columns: minmax(0, 1fr) 96px 96px;
+  }
+  .shell[data-product="studio"] .pb-grid__row[data-kind="deliverable"],
+  .shell[data-product="studio"] .pb-grid__row[data-kind="request"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .shell[data-product="studio"] .pb-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell[data-product="studio"] .pb-rail {
+    position: static;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .shell[data-product="studio"] .pb-stage__head,
+  .shell[data-product="studio"] .pb-grid__row[data-kind] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell[data-product="studio"] .pb-grid__row[data-kind="access"] .pb-grid__wide {
+    grid-column: auto;
+  }
+  .shell[data-product="studio"] .pb-rail {
+    grid-template-columns: 1fr 1fr;
+  }
+}

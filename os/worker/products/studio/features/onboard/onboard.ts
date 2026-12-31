@@ -272,7 +272,7 @@ export function preview(ch: Checked) {
       billing: s.billing,
       start: s.start,
       due: s.billing === "monthly" ? "" : s.plan.end,
-      stages: s.plan.stages.map((st) => st.name),
+      stages: s.plan.stages.map((st) => ({ name: st.name, colour: st.colour })),
       items: s.plan.items.length,
       deliverables: s.plan.deliverables.length,
       requests: s.plan.requests.length,
