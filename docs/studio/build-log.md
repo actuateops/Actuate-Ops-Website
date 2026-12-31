@@ -91,3 +91,8 @@ Started 22:03, finished 22:24. Status: done.
   - Studio OS has no website entry: adding one means changing `src/site/products.ts`, which isn't one of the shared files this run may change. So a Studio install's `/site` shows the shared screens only, and that includes a "Your page" tile, although Studio's clients use the portal, not customer pages. Should Studio OS get its own website entry, or should the shared website hide "Your page" for products without customer pages?
 - Not done: nothing from task 2.
 
+
+## Run notes (orchestrator)
+- 23:03 to 00:03: wave 1 (tasks 5, 9, 8b) ran in parallel. Agents are stopped at 60 minutes, and all three were stopped before committing. Their work passed check and tests, so it was committed as checkpoints and merged at 02:35. From then on, agents follow `docs/studio/agent-guide.md` and commit early.
+- 1 January, 02:33: one test, `jewellery-marketing.test.ts` › "honours STOP at once…", fails between 00:00 and 05:30 IST on untouched code too. Jewellery OS stores the STOP date as the UTC date, not the date in the install's time zone. This is a question for the morning; Jewellery OS isn't changed tonight.
+- 02:45: the owner added the full service list, onboarding Apex Sport Surfaces and any other useful product (brief, section 15).

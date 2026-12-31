@@ -47,6 +47,7 @@ Anything else shared: find a way inside Studio OS. If there's none, write it und
   | a | `/Users/nejain/Documents/GitHub/aos-wt/a` | 5191 |
   | b | `/Users/nejain/Documents/GitHub/aos-wt/b` | 5192 |
   | c | `/Users/nejain/Documents/GitHub/aos-wt/c` | 5193 |
+| d | `/Users/nejain/Documents/GitHub/aos-wt/d` | 5194 |
 
   Work only in your own folder and commit only on your own branch. Never check out another branch, merge, or touch another slot. `os/node_modules` and `os/clients/demo-studio/.dev.vars` (a local `LINK_SECRET`) are already there.
 - **Other agents work at the same time** on other parts of Studio OS. Stay inside the files your task owns (section 7). Never edit a file another feature owns. Shared Studio files (`core.ts`, `studio.css`, the `ui/` kit, entity files) change only for a real bug, minimally, noted in the build log.
@@ -599,3 +600,11 @@ Read the task logs in `docs/studio/log/` for detail. What every later task must 
   - **Portal test helpers:** `test/studio/portal-helpers.ts` (`portalAs`, `linkFor`, `enter`, `PORTAL_GETS`, `PORTAL_FOREIGN`, `addInternal`, `leaks`). Add your portal routes to `PORTAL_GETS` and `PORTAL_FOREIGN`, and your internal data to `addInternal`.
   - **Onboarding:** `POST /api/studio/onboard`, and playbooks at `GET /api/studio/onboard/playbooks`, `PUT` and `DELETE /api/studio/onboard/playbooks/:service`. Pages: the wizard at `/clients/new` (`src/pages/studio/onboard/`) and Settings → Playbooks (`src/pages/studio/playbooks/`).
 - **How agents work from now on:** `docs/studio/agent-guide.md`. Agents are stopped at 60 minutes, so commit early.
+
+## 15. Added by the owner at 02:45 on 1 January 2027
+
+The owner added three things before going to sleep, and asked for everything that seems fit, to be checked in the morning:
+
+1. **The full set of services** Actuate Ops will provide (task 27). Studio OS's service list must match the services on actuateops.com, plus the AI OS, each with a playbook.
+2. **Onboarding the first real client, Apex Sport Surfaces, with every service we'll deliver to them** (task 28). The engagement is planned from the CEO meeting: how we start, what we deliver, in what order. Their data never goes into this repo's demo, seed, tests or screenshots. It lives in the client's own workspace (`/Users/nejain/Desktop/TJL/apex sport surfaces`) and is loaded into a local, real Actuate Ops install of Studio OS. Nothing is deployed.
+3. **Any other product that would be useful:** Contractor OS (brief in `docs/contractor/plan.md`), for businesses that make and install, from enquiry to quotation, work order, factory, site and handover.
