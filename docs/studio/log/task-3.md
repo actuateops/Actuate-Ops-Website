@@ -1,0 +1,80 @@
+## Task 3: records and demo data (slot a, studio/task-3)
+Started 22:29, finished 22:55. Status: done.
+- Built:
+  - **Every record kind in section 8**, in the entity files under `os/shared/products/studio/entities/`: client, contact, notification (`clients.ts`); project, stage, item (`projects.ts`); deliverable, request (`approvals.ts`); access (`access.ts`); thread, post (`threads.ts`); asset (`files.ts`); report (`reports.ts`); ticket (`support.ts`, numbered `SR-0001`); meeting (`meetings.ts`); proposal (`proposals.ts`, numbered `PR-0001`); timelog (`time.ts`); playbook (`settings.ts`). Each has its fields, options (services, access systems and priorities from `vocab.ts`), statuses, `promote`, title and protected fields. The project's `fee` has `module: "billing"`.
+  - `entities/kit.ts`: helpers the area files share. `statuses()` takes `[value, label, colour name]` and gives each status the nearest platform tone as well, so the shared screens still colour it.
+  - `entities/index.ts`: `STATUS_COLOURS[entity][value]`, the colour name of every status (for a deliverable, of its approval `state`), and `statusColour(entity, value)`, which gives grey for anything unknown. The design kit reads these.
+  - `worker/products/studio/core.ts`: the records' data types (`Client`, `Contact`, `Project`, `Stage`, `Item`, `Notification`); `studioDef()`; loaders that 404 on a missing record (`clientOf`, `contactOf`, `projectOf`, `stageOf`, `itemOf`); lists in board order (`contactsOf`, `projectsOf`, `stagesOf`, `itemsOf`); `byTitle()` for features' demo data; `progressOf`, `progressFrom` and `refreshProgress`; `newPortalKey`. It also holds the write rules: `createContact`, `updateContact`, `updateClient`, `removeClient`, `removeProject`, `createStage`, `removeStage`, `createItem`, `updateItem` and `removeItem`.
+  - `features/records/`: the hooks for generic writes. Each one calls a rule in `core.ts`. The feature is the first line in `features.ts`.
+    - A new contact gets a `portal_key`.
+    - An item's `done_at` is set when its status becomes done, and cleared when it stops being done.
+    - A project's `progress` is worked out again whenever one of its items is added, changed (status or project) or deleted. It's the share of items done, rounded, and 0 with no items.
+    - Deleting a client is refused (409) while it has projects.
+  - `notify.ts`: `notify(env, { client_id, to, kind, subject, text, link?, entity?, entity_id? })`, as section 10 describes. It writes one notification record per contact and returns them. A record is `queued`, or `skipped` with the reason when the contact chose no messages or has no address for their channel. It sends nothing. `cannotReach()` is exported for task 14.
+  - `seed.ts`, the base demo, wired into `index.ts` in place of the platform's default seed:
+    - the team through `seedUsers`: Neelesh Jain (owner), Riya Sharma (manager), Kabir Rao (member);
+    - made-up business details for bills;
+    - the four clients from section 6, each with two or three contacts;
+    - nine projects, with 33 stages in eight group colours and 61 items. The items are in every status, with six overdue, 16 due this week, and a mix of items shown to the client and internal ones. Every date is relative to today.
+  - `test/studio/helpers.ts`, for later tasks:
+    - `studioEnv()`;
+    - `signedIn(env, role)` and `team(env)` (one browser per role);
+    - `must()` and `all()`;
+    - `findClient`, `findContact`, `findProject`, `findStage` and `findItem`, by name with an optional parent.
+- Tests:
+  - New: `test/studio/records.test.ts` (19 tests).
+    - The definitions: every kind exists as Studio's own; every status has a colour name and a valid tone; money is behind Billing and never in the `amount` column; the progress maths.
+    - The demo seed: the users for every role, the business details, the four clients and their contacts, and projects, stages and items as described above.
+    - Create, read, change and delete per role. Owners and managers see fees. Team members never see a fee (in records, the `amount` column or the CSV export), can't create, change or delete clients or contacts, and have a fee in their own write ignored. Playbooks are admin-only to change; the notification log refuses writes.
+    - Protected fields are ignored by `/api/r` on contacts, projects, items, deliverables, tickets, proposals, threads and posts.
+    - Progress and `done_at`; the stage check; deleting a client is refused while it has projects, and deleting a stage while it has items; portal keys change when access is lost.
+    - `notify()`: skips contacts who chose none or have no address, reaches only approvers or the chosen contacts, leaves out removed contacts and other clients' contacts, and never calls `MAIL`.
+  - Full run 26 files / 407 tests passed (25 / 388 before); `npm run check` passed.
+- Screens: none. This task adds no pages, and Today's counts are unchanged (the seed adds no queue items, chats or invoices, so the Today test's "starts empty" still holds).
+- Shared changes: none.
+- Decisions to review:
+  - **Status colours.**
+    - Projects: Active is blue, because Done is green.
+    - Clients: Paused is orange.
+    - Requests: an open request reads "Waiting on client" (purple).
+    - Tickets: New is blue.
+    - Notifications: Sent is green and Simulated is blue.
+    - Threads: Open is green.
+    - Tones: purple maps to the platform's `brand` tone; grey and dark map to `neutral`.
+  - **The name `STATUS_COLOURS`**, as asked, is the same name as `vocab.ts`'s list of colour names. Where a file needs both, import one under another name, as the test does.
+  - **Extra fields.**
+    - Records with a `client_id` keep `client_name`.
+    - Items, deliverables, requests, reports and time logs keep `project_name`.
+    - The platform fills these on every generic write, as CA OS does, so lists need no joins. Like CA OS, they aren't refreshed when a client or project is renamed.
+    - Notifications also keep `contact_name`.
+  - **Formats.**
+    - Times Studio OS sets (`done_at`, `last_seen`, every `*_at`) are ISO text, like Jewellery OS's `approved_at`. A meeting's `at` is a local datetime.
+    - Lists Studio OS keeps itself are hidden `json` defaulting to `[]`: versions, decisions, files, mentions, acks, confirmations, proposal phases and the parts of a playbook.
+    - Report numbers and meeting actions are `items`, so generic forms check them.
+  - **Rules beyond the brief's list.** Hooks are joined per record kind with `Object.assign`, so a second feature's hooks for one of these kinds would replace these. These rules live here so no later feature needs hooks for them:
+    - an item's stage must be on its project;
+    - a stage with items can't be deleted;
+    - deleting a project soft-deletes everything under it;
+    - deleting a client is also refused while it has invoices, and its contacts and other records go with it;
+    - turning a contact's portal off, removing them, or setting their client to Left gives new portal keys (section 9's rule);
+    - the notification log refuses generic writes (403).
+  - **Features must call the rules.** Features' own routes must call `core.ts`'s rules (for example `updateItem` for the board's in-place and bulk edits); writing through `updateRec` directly would skip progress and `done_at`.
+  - **Who `notify()` reaches.**
+    - `"all"` is every active contact.
+    - `"approvers"` is the active contacts who can approve. Portal access isn't checked, so a feature whose message only works in the portal should pass contact ids.
+    - Ids that aren't active contacts of that client get no record.
+    - A contact who chose none gets channel `""`.
+    - Nothing goes to the audit trail.
+  - **Demo data.**
+    - Record ids stay the same across resets (`cli_demo_saffron`, `pro_demo_saffron_web`...); portal keys are new on each reset.
+    - Business details: legal name "Actuate Ops (demo)", hello@actuateops.example, "Demo office, 12 Example Road", a GSTIN with an all-zero PAN and a valid check digit, and UPI `actuate.demo@examplebank`.
+    - People: team emails are @actuateops.example, with phones +91 90000 30081 to 30083. Contacts are +91 90000 30001 to 30010; 30099 is left free for the Today test's simulated message.
+    - Fees are made-up demo figures.
+    - One stage is hidden from the client (Greenleaf's Set-up).
+    - Projects' `playbook` is empty, because the demo boards weren't made from playbooks.
+    - A new client's default status is Onboarding.
+  - **Billing.** The shared Billing page falls back to the product's customer entity, so now that `client` records exist, a Studio invoice is billed to a client record: the picker fills the name, phone, GSTIN and address. Task 15 still sets `billing.party` explicitly.
+  - **Search.** No search kinds were added: global search is task 20's.
+- Questions for the morning:
+  - Should `worker/products/studio/index.ts` combine hooks, so two features can add rules to the same record kind? Today one replaces the other. I left task 2's join as it is, and the comments in `core.ts` and `features/records/` tell other features not to add hooks for client, contact, project, stage, item or notification.
+- Not done: nothing from task 3.

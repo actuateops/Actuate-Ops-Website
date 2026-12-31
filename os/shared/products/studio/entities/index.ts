@@ -8,6 +8,8 @@
 // Studio code always goes through entityOf("studio", ...) or the database's
 // bound product (docs/studio/build-log.md, task 2's name check).
 import type { EntityDef } from "../../../schema.ts";
+import type { StatusColour } from "../vocab.ts";
+import type { StudioStatus } from "./kit.ts";
 import { CLIENTS_ENTITIES, CLIENTS_PROTECTED } from "./clients.ts";
 import { PROJECTS_ENTITIES, PROJECTS_PROTECTED } from "./projects.ts";
 import { THREADS_ENTITIES, THREADS_PROTECTED } from "./threads.ts";
@@ -48,3 +50,18 @@ export const STUDIO_PROTECTED: Record<string, string[]> = {
   ...TIME_PROTECTED,
   ...SETTINGS_PROTECTED,
 };
+/**
+ * The colour name (vocab.ts) of every status, by record kind and value:
+ * STATUS_COLOURS.item.stuck is "red". A deliverable's is its approval
+ * `state`. Statuses also keep a platform tone, so the shared screens still
+ * work; Studio's own screens fill cells from this map. (vocab.ts's
+ * STATUS_COLOURS is the list of names; import one of them under another
+ * name where both are needed.)
+ */
+export const STATUS_COLOURS: Record<string, Record<string, StatusColour>> = {};
+for (const e of STUDIO_ENTITIES) {
+  const list = (e.statuses ?? e.fields.find((f) => f.key === "state")?.options) as Partial<StudioStatus>[] | undefined;
+  if (list?.length) STATUS_COLOURS[e.name] = Object.fromEntries(list.map((s) => [s.value!, s.colour ?? "grey"]));
+}
+/** One status's colour name: grey for anything unknown. */
+export const statusColour = (entity: string, value: string | null | undefined): StatusColour => STATUS_COLOURS[entity]?.[value ?? ""] ?? "grey";

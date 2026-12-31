@@ -2,14 +2,16 @@
 // feature in features.ts joined on, as Jewellery OS joins its ERP modules:
 // its team API at /api/studio/<id>/, its portal API at
 // /api/public/studio/portal/<id>/, its settings, jobs, record hooks,
-// search, reply actions and demo data. Until the base seed (task 3) is in,
-// the demo has one person for each role (the platform's default seed).
+// search, reply actions and demo data. The demo starts from the base seed
+// (seed.ts: the team, business details, clients, contacts and projects),
+// then each feature's own.
 
 import { Hono } from "hono";
 import type { AppEnv } from "../../context.ts";
 import type { Env } from "../../env.ts";
-import { defaultSeed, type ServerProduct } from "../../products.ts";
+import type { ServerProduct } from "../../products.ts";
 import { STUDIO_FEATURES } from "./features.ts";
+import { seedStudio } from "./seed.ts";
 import { todayApi } from "./today.ts";
 
 /** The base routes, then each feature's under its own path. */
@@ -24,7 +26,7 @@ function joined(base: Hono<AppEnv> | null, part: "api" | "portal", prefix: (id: 
 }
 
 async function seed(env: Env): Promise<void> {
-  await defaultSeed(env);
+  await seedStudio(env);
   for (const f of STUDIO_FEATURES) if (f.seed) await f.seed(env);
 }
 
