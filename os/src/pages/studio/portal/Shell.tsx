@@ -72,6 +72,12 @@ export function PortalShell({ pages, children }: { pages: PortalPage[]; children
             </div>
           </div>
           <div className="pt-head__actions">
+            {pages.some((p) => p.path === "messages/new") && (
+              <NavLink className="btn" data-variant="primary" data-size="small" to={`${base}/messages/new`}>
+                <Icon name="chat" />
+                <span className="btn__label">Message us</span>
+              </NavLink>
+            )}
             <Button variant="quiet" icon="help" onClick={() => setHelp(true)} aria-haspopup="dialog">
               <span className="pt-hide-phone">How this portal works</span>
               <span className="pt-show-phone">Help</span>

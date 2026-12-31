@@ -7,6 +7,7 @@ import { projectsUi } from "./projects/index.tsx";
 import { portalTeamUi } from "./portalteam/index.tsx";
 import { onboardUi } from "./onboard/index.tsx";
 import { playbooksUi } from "./playbooks/index.tsx";
+import { threadsUi } from "./threads/index.tsx";
 export const STUDIO_UI: StudioUi[] = [
   designKitUi,
   clientsUi,
@@ -14,4 +15,5 @@ export const STUDIO_UI: StudioUi[] = [
   portalTeamUi,
   onboardUi,
   playbooksUi,
+  threadsUi,
 ];
