@@ -2,4 +2,10 @@
 // StudioUi from src/pages/studio/<feature>/.
 import type { StudioUi } from "./kit.ts";
 import { designKitUi } from "./designkit/index.tsx";
-export const STUDIO_UI: StudioUi[] = [designKitUi];
+import { clientsUi } from "./clients/index.tsx";
+import { projectsUi } from "./projects/index.tsx";
+export const STUDIO_UI: StudioUi[] = [
+  designKitUi,
+  clientsUi,
+  projectsUi,
+];
