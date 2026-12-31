@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildVCard, escapeText, fold } from "../src/lib/town/vcard.ts";
-import { CARD_PERSON } from "../src/data/town/card.ts";
+import { readFileSync } from "node:fs";
+import { CARDS, ORG, card, cardUrl } from "../src/data/town/card.ts";
+const CARD_PERSON = card("neelesh");
 const person = {
   first: CARD_PERSON.first,
   last: CARD_PERSON.last,
   title: CARD_PERSON.title,
-  org: CARD_PERSON.org,
+  org: ORG.name,
   phoneDigits: CARD_PERSON.phone.digits,
   email: CARD_PERSON.email,
-  website: CARD_PERSON.website,
+  website: ORG.website,
   city: CARD_PERSON.city,
   country: CARD_PERSON.country,
 };
@@ -40,5 +42,21 @@ describe("contact file (vCard)", () => {
     const joined = lines.slice(start, end).map((l, i) => (i === 0 ? l : l.slice(1))).join("");
     expect(joined).toBe(`PHOTO;ENCODING=b;TYPE=JPEG:${"A".repeat(500)}`);
     expect(fold("short")).toBe("short");
+  });
+});
+describe("contact cards", () => {
+  const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+  it.each(CARDS.map((c) => c.id))("%s has a contact file entry in _headers and a QR code", (id) => {
+    expect(headers).toContain(`/card/${id}.vcf\n  Content-Type: text/vcard`);
+    const qr = new URL(`../public/card/${id}-qr.svg`, import.meta.url);
+    expect(readFileSync(qr, "utf8")).toContain("<svg");
+    expect(readFileSync(new URL(`../public/card/${id}-card.png`, import.meta.url)).length).toBeGreaterThan(1000);
+  });
+  it("keeps the printed QR address of every card", () => {
+    expect(cardUrl("neelesh")).toBe("https://actuateops.com/card/neelesh?src=qr");
+    for (const c of CARDS) expect(cardUrl(c.id)).toBe(`https://actuateops.com/card/${c.id}?src=qr`);
+  });
+  it("has phone digits that match the shown number", () => {
+    for (const c of CARDS) expect(c.phone.display.replace(/\D/g, "")).toBe(c.phone.digits);
   });
 });

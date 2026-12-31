@@ -13,10 +13,19 @@
 
 # Contact files behind the card pages' Save contact button (/card/<name>.vcf).
 # Phones open text/vcard as "add this contact"; the file name is what Android
-# shows in its downloads.
+# shows in its downloads. One entry per person in src/data/town/card.ts
+# (test/vcard.test.ts checks every card has one).
+/card/lokesh.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: inline; filename="Lokesh Jain.vcf"
+  Cache-Control: public, max-age=3600
 /card/neelesh.vcf
   Content-Type: text/vcard; charset=utf-8
   Content-Disposition: inline; filename="Neelesh Jain.vcf"
+  Cache-Control: public, max-age=3600
+/card/twinkle.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: inline; filename="Twinkle Jain.vcf"
   Cache-Control: public, max-age=3600
 # Astro's hashed build files never change, so they can be cached for a year.
 /_astro/*

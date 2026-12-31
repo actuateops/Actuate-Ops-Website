@@ -1,29 +1,33 @@
 ---
-// Neelesh's contact card (/card/neelesh): what the QR code opens when someone
-// meets him. Save contact first (the .vcf beside this page), then call,
-// WhatsApp and email, then the QR itself so he can show it from this page.
+// A team member's contact card (/card/<id>): what their QR code opens when
+// someone meets them. Save contact first (the .vcf beside this page), then
+// call, WhatsApp and email, then the QR itself so they can show it from here.
 // Kept out of search (noindex, not in the sitemap).
-// Words and details: src/data/town/card.ts. Styles: src/styles/town/card.css.
+// People, details and words: src/data/town/card.ts. Styles: src/styles/town/card.css.
+import type { GetStaticPaths } from "astro";
 import Town from "../../layouts/Town.astro";
 import Section from "../../components/town/Section.astro";
 import Tag from "../../components/town/Tag.astro";
 import Button from "../../components/town/Button.astro";
 import BrandMark from "../../components/town/BrandMark.astro";
-import { CARD_FILE, CARD_IMAGE, CARD_META, CARD_PERSON as P, CARD_SHARE_URL, CARD_WORDS as W } from "../../data/town/card.ts";
+import { CARDS, card, cardFile, cardImage, cardQr, cardShareUrl, cardWords, type CardPerson } from "../../data/town/card.ts";
 import "../../styles/town/card.css";
-const name = `${P.first} ${P.last}`;
+export const getStaticPaths = (() => CARDS.map((p) => ({ params: { id: p.id } }))) satisfies GetStaticPaths;
+const P: CardPerson = card(Astro.params.id!);
+const W = cardWords(P);
+const name = W.name;
 const tel = `tel:+${P.phone.digits}`;
 const wa = `https://wa.me/${P.phone.digits}?text=${encodeURIComponent(W.whatsappText)}`;
 const mail = `mailto:${P.email}?subject=${encodeURIComponent(W.emailSubject)}`;
 ---
-<Town title={CARD_META.title} description={CARD_META.description} breadcrumb={[{ label: CARD_META.crumb }]} noindex>
+<Town title={W.meta.title} description={W.meta.description} breadcrumb={[{ label: W.meta.crumb }]} noindex>
   <section class="section cd" aria-labelledby="cd-name">
     <div class="wrap cd-wrap">
       <div class="sheet" data-sheet="terracotta">
         <Tag torn as="p">{W.eyebrow}</Tag>
         <div class="card cd-card" data-edge="ink">
           <div class="cd-head">
-            <img class="cd-photo" src={P.photo} width="272" height="272" alt={W.photoAlt} decoding="async" />
+            <img class="cd-photo" src={P.photo.src} width={P.photo.size} height={P.photo.size} alt={W.photoAlt} decoding="async" />
             <div class="cd-who">
               <h1 id="cd-name">{name}</h1>
               <p class="cd-role">{W.role}</p>
@@ -35,7 +39,7 @@ const mail = `mailto:${P.email}?subject=${encodeURIComponent(W.emailSubject)}`;
             <div><dt>{W.emailLabel}</dt><dd><a href={mail}>{P.email}</a></dd></div>
           </dl>
           <div class="cd-save">
-            <Button href={CARD_FILE.href} size="lg" aria-describedby="cd-save-note">{W.save}</Button>
+            <Button href={cardFile(P.id)} size="lg" aria-describedby="cd-save-note">{W.save}</Button>
             <p class="cd-note" id="cd-save-note">{W.saveNote}</p>
           </div>
           <div class="cd-reach">
@@ -53,16 +57,16 @@ const mail = `mailto:${P.email}?subject=${encodeURIComponent(W.emailSubject)}`;
   </section>
   <Section id={W.share.id} sheet="ink" eyebrow={W.share.eyebrow} title={W.share.title}>
     <div class="cd-share">
-      <img class="cd-qr" src="/card/neelesh-qr.svg" width="240" height="240" alt={W.share.qrAlt} loading="lazy" decoding="async" />
+      <img class="cd-qr" src={cardQr(P.id)} width="240" height="240" alt={W.share.qrAlt} loading="lazy" decoding="async" />
       <div class="cd-share-text">
         <p class="lede">{W.share.text}</p>
-        <div class="cd-share-do" data-card-share data-url={CARD_SHARE_URL} data-title={W.share.shareTitle} data-text={W.share.shareText} data-copied={W.share.copied} data-failed={W.share.copyFailed} hidden>
+        <div class="cd-share-do" data-card-share data-url={cardShareUrl(P.id)} data-title={W.share.shareTitle} data-text={W.share.shareText} data-copied={W.share.copied} data-failed={W.share.copyFailed} hidden>
           <Button variant="dark" aria-describedby="cd-share-note" data-card-share-button>{W.share.button}</Button>
           <p class="cd-note" id="cd-share-note">{W.share.buttonNote}</p>
           <p class="cd-status" role="status" data-card-share-status></p>
         </div>
         <div class="cd-share-do">
-          <Button href={CARD_IMAGE} variant="ghost" aria-describedby="cd-image-note">{W.share.image}</Button>
+          <Button href={cardImage(P.id)} variant="ghost" aria-describedby="cd-image-note">{W.share.image}</Button>
           <p class="cd-note" id="cd-image-note">{W.share.imageNote}</p>
         </div>
       </div>
