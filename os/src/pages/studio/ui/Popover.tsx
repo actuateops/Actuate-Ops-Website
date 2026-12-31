@@ -37,7 +37,15 @@ export function Popover({ anchor, onClose, label, children, width = 240 }: { anc
     document.addEventListener("pointerdown", down, true);
     return () => document.removeEventListener("pointerdown", down, true);
   }, [anchor]);
+  // A small form inside (a dates form) instead of a picker's options.
+  const hasFields = () => !!ref.current?.querySelector("input, select, textarea");
   const onKey = (e: KeyboardEvent) => {
+    // In a form, Tab moves between the fields (and a date's parts) and arrows stay with the field;
+    // focus leaving the form closes it (onBlur below).
+    if ((e.key === "Tab" && hasFields()) || ((e.key === "ArrowDown" || e.key === "ArrowUp") && (e.target as HTMLElement).matches("input, select, textarea"))) {
+      e.stopPropagation();
+      return;
+    }
     if (e.key === "Escape" || e.key === "Tab") {
       e.preventDefault();
       e.stopPropagation();
@@ -56,7 +64,18 @@ export function Popover({ anchor, onClose, label, children, width = 240 }: { anc
     e.stopPropagation();
   };
   return (
-    <div ref={ref} className="st-pop" role="dialog" aria-label={label} style={{ inlineSize: Math.min(width, innerWidth - 16), top: pos?.top ?? -9999, left: pos?.left ?? -9999 }} onKeyDown={onKey}>
+    <div
+      ref={ref}
+      className="st-pop"
+      role="dialog"
+      aria-label={label}
+      style={{ inlineSize: Math.min(width, innerWidth - 16), top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+      onKeyDown={onKey}
+      onBlur={(e) => {
+        const to = e.relatedTarget as Node | null;
+        if (to && hasFields() && !ref.current?.contains(to) && !anchor.current?.contains(to)) close.current(true);
+      }}
+    >
       {children}
     </div>
   );

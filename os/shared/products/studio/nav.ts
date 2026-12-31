@@ -6,6 +6,8 @@
 import { COMMON_NAV, type NavItem } from "../kit.ts";
 export const STUDIO_NAV: NavItem[] = [
   COMMON_NAV.today,
+  { to: "/clients", label: "Clients", icon: "users", module: "clients" },
+  { to: "/projects", label: "Projects", icon: "briefcase", module: "projects" },
   COMMON_NAV.billing,
   COMMON_NAV.messages,
   COMMON_NAV.queue,

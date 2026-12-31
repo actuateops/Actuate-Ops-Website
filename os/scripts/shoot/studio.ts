@@ -15,5 +15,12 @@ export const studio: ShootProduct = {
     ["kit", "/kit"],
     ["kit-panel", "/kit?open=i5"],
     ["kit-bulk", "/kit?select=i2,i6"],
+    // Clients and projects (task 5): the demo's ids stay the same across resets.
+    ["clients", "/clients"],
+    ["client", "/clients/cli_demo_saffron"],
+    ["client-contacts", "/clients/cli_demo_saffron/contacts"],
+    ["client-details", "/clients/cli_demo_saffron/details"],
+    ["projects", "/projects"],
+    ["project", "/projects/pro_demo_saffron_web"],
   ],
 };

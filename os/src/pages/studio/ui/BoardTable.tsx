@@ -39,6 +39,8 @@ export interface BoardGroup<T> {
   title: string;
   colour: GroupColour;
   rows: readonly T[];
+  /** Extra controls in the group's head, after its count (a stage's menu). */
+  actions?: ReactNode;
 }
 
 export interface BoardTableProps<T> {
@@ -47,6 +49,8 @@ export interface BoardTableProps<T> {
   groups: readonly BoardGroup<T>[];
   columns: readonly BoardColumn<T>[];
   titleOf: (row: T) => string;
+  /** Shown before the title (a client's avatar). Decorative: the title says the name. */
+  titleIcon?: (row: T) => ReactNode;
   /** The first column's heading. */
   titleLabel?: string;
   titleWidth?: number;
@@ -97,7 +101,9 @@ export function BoardTable<T extends { id: string }>(props: BoardTableProps<T>) 
           const { style, bodyId, isCollapsed } = groupOf(g);
           return (
             <section key={g.id} className="st-mgroup" style={style} aria-label={g.title}>
-              <GroupHeader title={g.title} colour={g.colour} count={g.rows.length} collapsed={isCollapsed} onToggle={() => toggle(g.id)} controls={bodyId} noun={props.noun} level={props.groupLevel} />
+              <GroupHeader title={g.title} colour={g.colour} count={g.rows.length} collapsed={isCollapsed} onToggle={() => toggle(g.id)} controls={bodyId} noun={props.noun} level={props.groupLevel}>
+                {g.actions}
+              </GroupHeader>
               {!isCollapsed && (
                 <div id={bodyId}>
                   <ul className="st-cards">
@@ -107,10 +113,14 @@ export function BoardTable<T extends { id: string }>(props: BoardTableProps<T>) 
                           {onSelect && <input type="checkbox" aria-label={`Select ${props.titleOf(row)}`} checked={!!props.selected?.has(row.id)} onChange={(e) => onSelect([row.id], e.target.checked)} />}
                           {props.onOpen ? (
                             <button type="button" className="st-card__title" onClick={() => props.onOpen!(row)}>
+                              {props.titleIcon?.(row)}
                               {props.titleOf(row)}
                             </button>
                           ) : (
-                            <p className="st-card__title">{props.titleOf(row)}</p>
+                            <p className="st-card__title">
+                              {props.titleIcon?.(row)}
+                              {props.titleOf(row)}
+                            </p>
                           )}
                         </div>
                         <dl className="st-card__fields">
@@ -145,7 +155,7 @@ export function BoardTable<T extends { id: string }>(props: BoardTableProps<T>) 
   return <Grid {...props} collapsed={collapsed} toggle={toggle} groupOf={groupOf} />;
 }
 
-function Grid<T extends { id: string }>({ label, groups, columns, titleOf, titleLabel = "Item", titleWidth = 300, onOpen, onAdd, addLabel, selected, onSelect, noun, groupLevel, maxHeight, collapsed, toggle, groupOf }: BoardTableProps<T> & { collapsed: ReadonlySet<string>; toggle: (id: string) => void; groupOf: (g: BoardGroup<T>) => { ids: string[]; picked: number; style: CSSProperties; bodyId: string; isCollapsed: boolean } }) {
+function Grid<T extends { id: string }>({ label, groups, columns, titleOf, titleIcon, titleLabel = "Item", titleWidth = 300, onOpen, onAdd, addLabel, selected, onSelect, noun, groupLevel, maxHeight, collapsed, toggle, groupOf }: BoardTableProps<T> & { collapsed: ReadonlySet<string>; toggle: (id: string) => void; groupOf: (g: BoardGroup<T>) => { ids: string[]; picked: number; style: CSSProperties; bodyId: string; isCollapsed: boolean } }) {
   const lead = onSelect ? 1 : 0;
   const cols = lead + 1 + columns.length;
   const [active, setActive] = useState<Cell>({ row: 0, col: lead });
@@ -205,7 +215,9 @@ function Grid<T extends { id: string }>({ label, groups, columns, titleOf, title
         const { ids, picked, style, bodyId, isCollapsed } = groupOf(g);
         return (
           <section key={g.id} className="st-group" style={style} aria-label={g.title}>
-            <GroupHeader title={g.title} colour={g.colour} count={g.rows.length} collapsed={isCollapsed} onToggle={() => toggle(g.id)} controls={bodyId} noun={noun} level={groupLevel} />
+            <GroupHeader title={g.title} colour={g.colour} count={g.rows.length} collapsed={isCollapsed} onToggle={() => toggle(g.id)} controls={bodyId} noun={noun} level={groupLevel}>
+              {g.actions}
+            </GroupHeader>
             {!isCollapsed && (
               <table id={bodyId} className="st-table" role="grid" aria-label={`${label}: ${g.title}`} style={{ inlineSize: width }}>
                 <colgroup>
@@ -247,6 +259,7 @@ function Grid<T extends { id: string }>({ label, groups, columns, titleOf, title
                         <td {...cell(r, lead)} className="st-c-title" data-lead={!onSelect || undefined}>
                           {onOpen ? (
                             <button type="button" className="st-title" tabIndex={-1} {...{ [EDIT_ATTR]: "" }} onClick={() => onOpen(row)}>
+                              {titleIcon?.(row)}
                               <span className="st-title__text">{title}</span>
                               <span className="st-title__open" aria-hidden="true">
                                 Open
@@ -254,6 +267,7 @@ function Grid<T extends { id: string }>({ label, groups, columns, titleOf, title
                             </button>
                           ) : (
                             <span className="st-title">
+                              {titleIcon?.(row)}
                               <span className="st-title__text">{title}</span>
                             </span>
                           )}

@@ -482,6 +482,10 @@
 :is(.shell[data-product="studio"], .portal) .st-table th.st-c-title {
   padding-inline: 12px;
 }
+/* Without row checkboxes the title column carries the strip: line its name up with the titles below. */
+:is(.shell[data-product="studio"], .portal) .st-table th.st-c-title[data-lead] {
+  padding-inline-start: 18px;
+}
 :is(.shell[data-product="studio"], .portal) .st-table th.st-c-check, :is(.shell[data-product="studio"], .portal) .st-table th.st-c-title {
   z-index: 3;
 }
@@ -512,6 +516,7 @@
   text-align: start;
 }
 :is(.shell[data-product="studio"], .portal) button.st-title {
+  position: relative;
   cursor: pointer;
 }
 :is(.shell[data-product="studio"], .portal) .st-title__text {
@@ -522,6 +527,11 @@
   white-space: nowrap;
 }
 :is(.shell[data-product="studio"], .portal) .st-title__open {
+  /* Over the end of the title while shown, so it never takes the title's room. */
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
   padding: 1px 7px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);

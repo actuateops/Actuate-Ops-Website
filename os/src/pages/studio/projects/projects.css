@@ -1,0 +1,810 @@
+/* The Clients and Projects pages (src/pages/studio/clients/ and projects/):
+   page heads, facts rows, page tabs, project cards, contacts, the board's
+   own cells (client marks, service chips, the dates form, Show to client)
+   and the stage menu. Built on the kit (studio.css); every rule is scoped
+   to Studio OS's back office, so other products look the same. */
+.shell[data-product="studio"] .sx-page {
+  display: grid;
+  gap: 18px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-page > .st-crumbs {
+  margin-block-end: -8px;
+}
+/* ---------- Page head ---------- */
+.shell[data-product="studio"] .sx-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .sx-head__titles {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+  display: grid;
+  gap: 4px;
+}
+.shell[data-product="studio"] .sx-head__sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  max-inline-size: 72ch;
+}
+.shell[data-product="studio"] .sx-head__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .sx-head--client {
+  align-items: center;
+}
+.shell[data-product="studio"] .sx-title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.25;
+}
+.shell[data-product="studio"] .sx-title__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 100%;
+  margin-inline-start: -6px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: text;
+}
+.shell[data-product="studio"] .sx-title__btn:hover {
+  border-color: var(--line-strong);
+}
+.shell[data-product="studio"] .sx-title__hint {
+  display: inline-flex;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .sx-title__hint .icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.shell[data-product="studio"] input.sx-title__input {
+  inline-size: min(100%, 640px);
+  min-block-size: 40px;
+  margin-inline-start: -7px;
+  padding: 0 6px;
+  font: inherit;
+  color: inherit;
+}
+/* ---------- Facts row (status, lead, dates, progress) ---------- */
+.shell[data-product="studio"] .sx-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.shell[data-product="studio"] .sx-facts > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-facts dt {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.shell[data-product="studio"] .sx-facts dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  min-block-size: 32px;
+}
+.shell[data-product="studio"] .sx-facts__fill .st-fill {
+  min-inline-size: 140px;
+  min-block-size: 32px;
+  border-radius: var(--radius-sm);
+}
+.shell[data-product="studio"] .sx-facts__progress {
+  inline-size: 200px;
+}
+.shell[data-product="studio"] .sx-facts__progress dd {
+  display: block;
+  padding-block-start: 10px;
+}
+/* People and dates sit at the start of a fact or a card, not centred as in a board cell. */
+.shell[data-product="studio"] :is(.sx-facts, .sx-pcard__facts) :is(.st-people, .st-date) {
+  inline-size: auto;
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+.shell[data-product="studio"] .sx-facts .st-people--edit {
+  margin-inline-start: -6px;
+  padding-inline: 6px;
+}
+/* ---------- Page tabs (links) ---------- */
+.shell[data-product="studio"] .sx-pagetabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--line-strong);
+  scrollbar-width: none;
+}
+.shell[data-product="studio"] .sx-pagetabs a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.shell[data-product="studio"] .sx-pagetabs a:hover {
+  color: var(--ink);
+  background: var(--st-hover);
+}
+.shell[data-product="studio"] .sx-pagetabs a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.shell[data-product="studio"] .sx-pagetabs a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px -1px;
+  block-size: 3px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+.shell[data-product="studio"] .sx-pagetabs__n {
+  min-inline-size: 22px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--st-hover-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.shell[data-product="studio"] .sx-view {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-table {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+}
+/* ---------- Cells ---------- */
+.shell[data-product="studio"] .sx-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.shell[data-product="studio"] .sx-head--client .sx-mark {
+  border-radius: 12px;
+}
+.shell[data-product="studio"] .sx-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 0 10px;
+}
+.shell[data-product="studio"] .sx-client > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .st-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.shell[data-product="studio"] .sx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 10px;
+}
+.shell[data-product="studio"] .sx-chip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .sx-chips {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.shell[data-product="studio"] .sx-chip--more {
+  border-color: transparent;
+  background: var(--st-hover-2);
+  font-weight: 600;
+}
+.shell[data-product="studio"] td > .sx-chip {
+  margin-inline: 10px;
+}
+.shell[data-product="studio"] .sx-none {
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shell[data-product="studio"] .sx-facts .sx-none,
+.shell[data-product="studio"] .st-card__field .sx-none,
+.shell[data-product="studio"] .st-card__field .sx-chips,
+.shell[data-product="studio"] .st-card__field .sx-client {
+  padding: 0;
+}
+.shell[data-product="studio"] .sx-tl {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 37px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-tl:hover .st-timeline {
+  box-shadow: 0 0 0 1px var(--st-input);
+}
+.shell[data-product="studio"] .sx-dates {
+  display: grid;
+  gap: 6px;
+}
+.shell[data-product="studio"] .sx-dates label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.shell[data-product="studio"] .sx-dates input {
+  min-block-size: 36px;
+}
+.shell[data-product="studio"] .sx-dates .btn {
+  margin-block-start: 6px;
+}
+.shell[data-product="studio"] .sx-dates__wrong {
+  margin: 0;
+  color: #c21e3a;
+  font-size: 13px;
+}
+.shell[data-product="studio"] .sx-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: 37px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .sx-show .icon {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+.shell[data-product="studio"] .sx-show[data-on] {
+  color: #1d5fc4;
+  font-weight: 600;
+}
+.shell[data-product="studio"] .sx-show--edit {
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-show--edit:hover {
+  background: var(--st-hover-2);
+}
+.shell[data-product="studio"] .st-card__field .sx-show,
+.shell[data-product="studio"] .st-card__field .sx-tl {
+  inline-size: auto;
+  min-block-size: 28px;
+  padding: 0;
+}
+.shell[data-product="studio"] .sx-waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px;
+}
+.shell[data-product="studio"] .st-card__field .sx-waiting {
+  padding: 0;
+}
+.shell[data-product="studio"] .sx-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .sx-wait[data-who="us"] {
+  background: #fff1dc;
+  color: #7a4300;
+}
+.shell[data-product="studio"] .sx-wait[data-who="client"] {
+  background: #efe7fd;
+  color: #5b21b6;
+}
+.shell[data-product="studio"] .sx-portal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .sx-portal .icon {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .st-card__field .sx-portal {
+  padding: 0;
+}
+.shell[data-product="studio"] .st-table td .st-progress {
+  padding: 0 10px;
+}
+/* ---------- Stage head extras ---------- */
+.shell[data-product="studio"] .sx-hidden {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.shell[data-product="studio"] .sx-hidden .icon {
+  inline-size: 15px;
+  block-size: 15px;
+}
+.shell[data-product="studio"] .sx-stage-menu {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  margin-inline-start: 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-stage-menu:hover,
+.shell[data-product="studio"] .sx-stage-menu[aria-expanded="true"] {
+  background: var(--st-hover-2);
+  color: var(--ink);
+}
+.shell[data-product="studio"] .sx-menu {
+  display: grid;
+  gap: 2px;
+}
+.shell[data-product="studio"] .sx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-menu button:hover:not(:disabled),
+.shell[data-product="studio"] .sx-menu button:focus-visible {
+  background: var(--st-hover-2);
+}
+.shell[data-product="studio"] .sx-menu button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.shell[data-product="studio"] .sx-menu .icon {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .sx-menu .sx-up {
+  transform: rotate(180deg);
+}
+/* ---------- Toolbar extras, under the board, bulk bar ---------- */
+.shell[data-product="studio"] .sx-clear {
+  min-block-size: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: #1d5fc4;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-under {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .sx-under .st-legend {
+  margin: 0;
+}
+.shell[data-product="studio"] .sx-bulk-select select {
+  min-block-size: 32px;
+  padding: 0 28px 0 10px;
+  font-size: 13.5px;
+  background-color: var(--surface);
+}
+/* ---------- Dialog forms ---------- */
+.shell[data-product="studio"] .sx-form {
+  display: grid;
+  gap: 16px;
+}
+.shell[data-product="studio"] .sx-form .dialog__actions {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.shell[data-product="studio"] .sx-form__danger {
+  display: grid;
+  gap: 4px;
+  margin-inline-end: auto;
+  max-inline-size: 260px;
+}
+.shell[data-product="studio"] .sx-form__danger .field__hint {
+  margin: 0;
+}
+.shell[data-product="studio"] .sx-colours {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shell[data-product="studio"] .sx-colours__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+  margin-block-start: 6px;
+}
+.shell[data-product="studio"] .sx-colours__opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.shell[data-product="studio"] .sx-colours__opt:has(input:checked) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+.shell[data-product="studio"] .sx-colours__opt:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.shell[data-product="studio"] .sx-colours__opt input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+}
+.shell[data-product="studio"] .sx-colours__sw {
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 4px;
+  background: var(--sw);
+}
+.shell[data-product="studio"] .sx-check .field__hint,
+.shell[data-product="studio"] .sx-form .field .field__hint {
+  margin: 2px 0 0;
+}
+.shell[data-product="studio"] .sx-check .field__hint {
+  padding-inline-start: 28px;
+}
+/* ---------- Client page: project cards ---------- */
+.shell[data-product="studio"] .sx-hint {
+  margin: 0;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .sx-tabpanel {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell[data-product="studio"] .sx-pcard {
+  display: grid;
+  gap: 14px;
+  block-size: 100%;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    box-shadow 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+.shell[data-product="studio"] .sx-pcard:hover {
+  border-color: var(--st-input);
+  box-shadow: var(--shadow-md);
+}
+.shell[data-product="studio"] .sx-pcard__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shell[data-product="studio"] .sx-pcard__top .st-fill {
+  flex: none;
+  inline-size: auto;
+  min-inline-size: 0;
+  min-block-size: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.shell[data-product="studio"] .sx-pcard__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shell[data-product="studio"] .sx-pcard__titles {
+  display: grid;
+  gap: 2px;
+}
+.shell[data-product="studio"] .sx-pcard__name {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.shell[data-product="studio"] .sx-pcard__line {
+  color: var(--muted);
+  font-size: 13px;
+}
+.shell[data-product="studio"] .sx-pcard__facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.shell[data-product="studio"] .sx-pcard__facts > span {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-pcard__k {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.shell[data-product="studio"] .sx-pcard__facts .st-date,
+.shell[data-product="studio"] .sx-pcard__facts .st-people {
+  padding: 0;
+  min-block-size: 26px;
+}
+.shell[data-product="studio"] .sx-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 26px;
+}
+.shell[data-product="studio"] .sx-stage::before {
+  content: "";
+  inline-size: 4px;
+  block-size: 16px;
+  border-radius: 2px;
+  background: var(--g-strip);
+}
+.shell[data-product="studio"] .sx-pcard__open {
+  color: #1d5fc4;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .sx-pcard:hover .sx-pcard__open {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* ---------- Client page: contacts ---------- */
+.shell[data-product="studio"] .sx-tabhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.shell[data-product="studio"] .sx-tabhead .sx-hint {
+  flex: 1 1 360px;
+  max-inline-size: 72ch;
+}
+.shell[data-product="studio"] .sx-contacts {
+  display: grid;
+  gap: 16px;
+}
+.shell[data-product="studio"] .sx-people {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell[data-product="studio"] .sx-person {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2.2fr);
+  grid-template-areas: "who facts" "flags actions";
+  gap: 14px 24px;
+  align-items: center;
+  padding: 16px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.shell[data-product="studio"] .sx-person__who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-person__name {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 15px;
+}
+.shell[data-product="studio"] .sx-person__title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.shell[data-product="studio"] .sx-person__facts {
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 8px 24px;
+  margin: 0;
+}
+.shell[data-product="studio"] .sx-person__facts > div {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .sx-person__facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.shell[data-product="studio"] .sx-person__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.shell[data-product="studio"] .sx-person__flags {
+  grid-area: flags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.shell[data-product="studio"] .sx-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--st-hover-2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.shell[data-product="studio"] .sx-flag .icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+.shell[data-product="studio"] .sx-flag[data-on] {
+  background: #e3f5ec;
+  color: #00653a;
+  font-weight: 600;
+}
+.shell[data-product="studio"] .sx-person__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* ---------- Client page: details ---------- */
+.shell[data-product="studio"] .sx-details {
+  display: grid;
+  gap: 16px;
+}
+.shell[data-product="studio"] .sx-details__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 699.98px) {
+  .shell[data-product="studio"] .sx-title {
+    font-size: 23px;
+  }
+  .shell[data-product="studio"] .sx-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
+    padding: 12px 14px;
+  }
+  .shell[data-product="studio"] .sx-facts__fill .st-fill {
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
+  .shell[data-product="studio"] .sx-facts__progress {
+    grid-column: 1 / -1;
+    inline-size: auto;
+  }
+  .shell[data-product="studio"] .sx-cards {
+    grid-template-columns: 1fr;
+  }
+  .shell[data-product="studio"] .sx-person {
+    grid-template-columns: 1fr;
+    grid-template-areas: "who" "facts" "flags" "actions";
+    padding: 14px 16px;
+  }
+  .shell[data-product="studio"] .sx-person__facts {
+    grid-template-columns: 1fr;
+  }
+  .shell[data-product="studio"] .sx-person__actions {
+    justify-content: flex-start;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--line);
+  }
+  .shell[data-product="studio"] .sx-tabhead .btn {
+    inline-size: 100%;
+  }
+  .shell[data-product="studio"] .sx-under {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell[data-product="studio"] .sx-pcard {
+    transition: none;
+  }
+}
