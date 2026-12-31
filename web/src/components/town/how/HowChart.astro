@@ -3,12 +3,17 @@
 // and a hover card (pointer, or focus + arrow keys) added by scripts/town/how.ts.
 // Drawn in full at build time; the script only replays the drawing.
 import SampleBadge from "../SampleBadge.astro";
+import { nextUid } from "./uid.ts";
 import type { HowLabels } from "../../../data/town/home.ts";
 interface Props {
   series: number[];
   labels: HowLabels;
+  /** Unique per chart on a page (SVG ids for the gradient and clip). */
+  uid?: string;
 }
-const { series, labels } = Astro.props;
+const { series, labels, uid = nextUid("how-chart") } = Astro.props;
+const areaId = `${uid}-area`;
+const clipId = `${uid}-clip`;
 const W = 360, H = 176, L = 34, R = 12, T = 12, B = 28;
 const max = Math.ceil(Math.max(...series) / 20) * 20;
 const ticks = Array.from({ length: max / 20 + 1 }, (_, i) => i * 20);
@@ -36,11 +41,11 @@ const summary = `${labels.chart.title}, ${labels.sampleNote.toLowerCase()}: ${la
   >
     <svg viewBox={`0 0 ${W} ${H}`} class="how-chart-svg" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id="how-area" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={areaId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="how-stop" stop-opacity="0.32" />
           <stop offset="1" class="how-stop" stop-opacity="0.02" />
         </linearGradient>
-        <clipPath id="how-clip"><rect x="0" y="0" width={W} height={H} data-how-clip data-w={W} /></clipPath>
+        <clipPath id={clipId}><rect x="0" y="0" width={W} height={H} data-how-clip data-w={W} /></clipPath>
       </defs>
       {ticks.map((v) => (
         <g>
@@ -53,8 +58,8 @@ const summary = `${labels.chart.title}, ${labels.sampleNote.toLowerCase()}: ${la
       ))}
       <line class="how-ax" x1={L} x2={L} y1={T} y2={H - B} />
       <line class="how-ax" x1={L} x2={W - R} y1={H - B} y2={H - B} />
-      <g clip-path="url(#how-clip)">
-        <path d={area} fill="url(#how-area)" />
+      <g clip-path={`url(#${clipId})`}>
+        <path d={area} fill={`url(#${areaId})`} />
         <path d={line} class="how-line" fill="none" />
       </g>
       <line class="how-guide" data-how-guide x1="0" x2="0" y1={T} y2={H - B} />

@@ -133,14 +133,20 @@ export function stopCenter(id: StopId): Pt {
 }
 
 /** The mini-map: flat blocks, every one a link, the current stop marked. */
-export function miniSVG(here?: StopId): string {
+/**
+ * The mini-map. `here` gets the "You are here" marker; `area` (e.g. the five
+ * service buildings on /services) marks several buildings as the current area,
+ * without the marker or aria-current.
+ */
+export function miniSVG(here?: StopId, area: StopId[] = []): string {
   const M = PAPER.mini;
   let s = `<svg class="mini" viewBox="-460 -20 920 490" role="group" aria-label="Town map">`;
   s += ground(true);
   for (const st of STOPS) {
     if (st.id === "home") continue;
     const cur = here === st.id;
-    const attrs = `class="mbld${cur ? " is-here" : ""}" href="${st.href}" data-stop="${st.id}" ${tipData(st)} aria-label="${esc(st.name)}${cur ? ", you are here" : ""}"${cur ? ' aria-current="page"' : ""}`;
+    const inArea = !cur && area.includes(st.id);
+    const attrs = `class="mbld${cur || inArea ? " is-here" : ""}" href="${st.href}" data-stop="${st.id}" ${tipData(st)} aria-label="${esc(st.name)}${cur ? ", you are here" : ""}"${cur ? ' aria-current="page"' : ""}`;
     if (st.id === "how") {
       s += `<a ${attrs}><polygon points="${pts([P(0, 9), P(N, 9), P(N, 10), P(0, 10)])}" fill="transparent"/>`;
       for (const [gx, gy] of HOW_MS) {

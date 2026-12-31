@@ -568,9 +568,12 @@
   .menu {
     display: none;
   }
+  /* Talk to us sits beside the Menu button on the right. */
+  .top-cta {
+    margin-left: auto;
+  }
   .menu-btn {
     display: inline-flex;
-    margin-left: auto;
   }
 }
 @media (max-width: 760px) {
@@ -584,13 +587,19 @@
     flex: 1;
     min-width: 0;
   }
+  /* The full trail, wrapping onto a second line inside the header
+     when it must (the last crumb ellipsises only if one name is too long). */
   .crumb ol {
+    flex-wrap: wrap;
+    row-gap: 1px;
     overflow: hidden;
+    max-height: calc(var(--header-h) - 8px);
     font-size: 12.5px;
-    padding: 7px 10px;
+    line-height: 1.25;
+    padding: 5px 10px;
   }
-  .crumb li:not(:last-child):not(:first-child) {
-    display: none;
+  .crumb li {
+    gap: 4px;
   }
   .crumb li:last-child {
     overflow: hidden;

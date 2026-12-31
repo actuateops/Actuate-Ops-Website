@@ -1,0 +1,36 @@
+---
+// A FAQ block: a Section whose questions are native <details> in white cards.
+// Works without JavaScript (the browser opens and closes them). Each question
+// is an h3 inside its summary (the Section title is the h2). Pair it with
+// faqJsonLd() from lib/town/faq.ts on the page's Town jsonLd prop. The first
+// question starts open, so visitors see how the cards work.
+import Section from "./Section.astro";
+import type { Faq } from "../../data/town/faq.ts";
+import type { Sheet, StopId } from "../../data/town/site.ts";
+import "../../styles/town/faq.css";
+interface Props {
+  id: string;
+  items: Faq[];
+  title: string;
+  eyebrow: string;
+  lede?: string;
+  sheet?: Sheet;
+  icon?: StopId;
+  enter?: string;
+  next?: { href: string; name: string; label?: string; icon?: StopId };
+}
+const { id, items, title, eyebrow, lede, sheet, icon, enter, next } = Astro.props;
+---
+<Section id={id} title={title} eyebrow={eyebrow} lede={lede} sheet={sheet} icon={icon} enter={enter} next={next} class="faq">
+  <div class="faq-list">
+    {items.map((f, i) => (
+      <details class="faq-item" id={`${id}-q${i + 1}`} open={i === 0}>
+        <summary class="faq-q">
+          <h3 class="faq-h">{f.q}</h3>
+          <span class="faq-mark" aria-hidden="true"></span>
+        </summary>
+        <div class="faq-a"><p>{f.a}</p></div>
+      </details>
+    ))}
+  </div>
+</Section>

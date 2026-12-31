@@ -70,13 +70,11 @@ export function initHomePlaces() {
     if (bbName) bbName.textContent = stage ? `${name} › ${stage}` : name;
     if (marker) marker.setAttribute("transform", place ? `translate(${place.dataset.placeXy})` : home.xy);
     for (const b of mblds) b.classList.toggle("is-here", b.dataset.stop === id);
-    for (const a of bbLinks) {
-      if (a === home.homeLink) {
-        if (place) a.removeAttribute("aria-current");
-        else a.setAttribute("aria-current", "page");
-      } else if (place && a.getAttribute("href") === place.dataset.placeHref) a.setAttribute("aria-current", "location");
-      else a.removeAttribute("aria-current");
-    }
+    // aria-current="page" stays on the home link (it is the page you are on);
+    // the place in view is highlighted with data-active instead.
+    const bar = bbLinks[0]?.closest<HTMLElement>("[data-bottombar]");
+    bar?.toggleAttribute("data-spy", !!place);
+    for (const a of bbLinks) a.toggleAttribute("data-active", !!place && a.getAttribute("href") === place.dataset.placeHref);
     if (crumbs) {
       for (const li of crumbs.querySelectorAll("[data-live-crumb]")) li.remove();
       if (place) {
@@ -84,8 +82,7 @@ export function initHomePlaces() {
         if (stage) crumbs.append(crumb(stage, true));
       }
     }
-    const near = bbLinks.find((a) => a.getAttribute("aria-current"));
-    const bar = near?.parentElement?.parentElement;
+    const near = bbLinks.find((a) => a.hasAttribute("data-active")) ?? home.homeLink;
     if (near && bar && bar.scrollWidth > bar.clientWidth) {
       bar.scrollTo({ left: near.offsetLeft - bar.clientWidth / 2 + near.clientWidth / 2 });
     }

@@ -130,6 +130,20 @@ main:focus {
 .minimap {
   view-transition-name: town-minimap;
 }
+/* The header and mini-map swap at once: a cross-fade of their old and new
+   snapshots showed both breadcrumbs and menus on top of each other. */
+::view-transition-old(town-header),
+::view-transition-old(town-minimap) {
+  display: none;
+}
+::view-transition-new(town-header),
+::view-transition-new(town-minimap) {
+  animation: none;
+}
+::view-transition-group(town-header),
+::view-transition-group(town-minimap) {
+  animation-duration: 0s;
+}
 ::view-transition-old(root) {
   animation: tw-vt-out 0.22s ease both;
 }

@@ -1,0 +1,127 @@
+---
+// The Talk to us form on /talk, in the town look. Four required fields; the
+// rest is optional and tucked into "More about your business". It posts to
+// POST /api/apply with the same field names as the old form (name, email,
+// business, task, phone, city, team, mode, message, consent, the website
+// honeypot and the Turnstile token). Behaviour: src/scripts/town/talk.ts.
+// The data-apply* hooks and the ap-* ids are used by scripts/flow.ts.
+// Beside the form: what you get, WhatsApp and email. Words: data/town/talk.ts.
+import Button from "../Button.astro";
+import Card from "../Card.astro";
+import { TALK_FORM, TALK_UI } from "../../../data/town/talk.ts";
+import { BRAND, WHATSAPP, whatsappHref } from "../../../data/town/site.ts";
+import { TURNSTILE_SITEKEY } from "../../../lib/turnstile.ts";
+import { APPLY_LIMITS, TEAM_SIZES } from "../../../lib/apply.ts";
+const F = TALK_FORM.fields;
+const mail = `mailto:${BRAND.email}`;
+---
+<div class="talk-grid" data-apply data-sitekey={TURNSTILE_SITEKEY}>
+  <div class="talk-side">
+    <Card edge="ink" class="talk-points">
+      <ul>
+        {TALK_FORM.points.map((p) => (
+          <li><span class="talk-tick" aria-hidden="true">✓</span><span>{p}</span></li>
+        ))}
+      </ul>
+    </Card>
+    <Card edge="sage" class="talk-direct">
+      <p class="talk-direct-label">{TALK_FORM.direct.label}</p>
+      <Button href={whatsappHref()} variant="ghost" size="lg" external aria-describedby="talk-wa-note">{WHATSAPP.label}</Button>
+      <p class="talk-note" id="talk-wa-note">{WHATSAPP.note}</p>
+      <p class="talk-email">{TALK_FORM.direct.email} <a href={mail}>{BRAND.email}</a></p>
+    </Card>
+  </div>
+  <div class="talk-main">
+    <form class="card talk-form" data-edge="terracotta" data-apply-form novalidate aria-label={TALK_UI.formLabel}>
+      <p class="talk-form-note">{TALK_FORM.note}</p>
+      <div class="talk-row">
+        <div class="talk-field">
+          <label for="ap-name">{F.name}</label>
+          <input id="ap-name" name="name" autocomplete="name" required maxlength={APPLY_LIMITS.name} />
+        </div>
+        <div class="talk-field">
+          <label for="ap-email">{F.email}</label>
+          <input id="ap-email" name="email" type="email" autocomplete="email" required maxlength={APPLY_LIMITS.email} />
+        </div>
+      </div>
+      <div class="talk-field">
+        <label for="ap-business">{F.business}</label>
+        <input id="ap-business" name="business" autocomplete="organization" required maxlength={APPLY_LIMITS.business} />
+      </div>
+      <div class="talk-field">
+        <label for="ap-task">{F.task}</label>
+        <p class="talk-hint" id="ap-task-hint">{F.taskHint}</p>
+        <textarea id="ap-task" name="task" rows="4" required maxlength={APPLY_LIMITS.task} aria-describedby="ap-task-hint"></textarea>
+      </div>
+      <details class="talk-more">
+        <summary>{F.more} <span class="talk-optional">{F.optional}</span></summary>
+        <div class="talk-more-body">
+          <div class="talk-row">
+            <div class="talk-field">
+              <label for="ap-phone">{F.phone}</label>
+              <input id="ap-phone" name="phone" type="tel" autocomplete="tel" maxlength={APPLY_LIMITS.phone} />
+            </div>
+            <div class="talk-field">
+              <label for="ap-city">{F.city}</label>
+              <input id="ap-city" name="city" autocomplete="address-level2" maxlength={APPLY_LIMITS.city} />
+            </div>
+          </div>
+          <fieldset class="talk-field">
+            <legend>{F.team}</legend>
+            <div class="talk-seg">
+              {TEAM_SIZES.map((t) => (
+                <label><input type="radio" name="team" value={t} /><span>{t}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset class="talk-field">
+            <legend>{F.mode}</legend>
+            <div class="talk-seg">
+              {F.modes.map((m) => (
+                <label><input type="radio" name="mode" value={m.value} /><span>{m.label}</span></label>
+              ))}
+            </div>
+          </fieldset>
+          <div class="talk-field">
+            <label for="ap-message">{F.message}</label>
+            <textarea id="ap-message" name="message" rows="2" maxlength={APPLY_LIMITS.message}></textarea>
+          </div>
+        </div>
+      </details>
+      <!-- Hidden from people; bots that fill every field give themselves away. -->
+      <div class="talk-hp" aria-hidden="true">
+        <label for="ap-website">Website</label>
+        <input id="ap-website" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+      <label class="talk-check">
+        <input type="checkbox" name="consent" required />
+        <span>{F.consent} <a href="/privacy">{F.privacy}</a></span>
+      </label>
+      <div class="talk-turnstile" data-turnstile></div>
+      <p class="talk-error" id="talk-error" role="alert" data-apply-error></p>
+      <div class="talk-actions">
+        <Button type="submit" size="lg" class="talk-submit" data-apply-submit data-idle={TALK_FORM.submit} data-busy={TALK_FORM.sending}>
+          <span class="talk-submit-text">
+            <span data-label>{TALK_FORM.submit}</span>
+            <span class="talk-reserve" aria-hidden="true">{TALK_FORM.submit}</span>
+            <span class="talk-reserve" aria-hidden="true">{TALK_FORM.sending}</span>
+          </span>
+          <span class="arrow" aria-hidden="true">→</span>
+        </Button>
+      </div>
+      <noscript><p class="talk-noscript">{TALK_FORM.noScript} <a href={mail}>{BRAND.email}</a></p></noscript>
+    </form>
+    <div class="card talk-done" data-edge="sage" data-apply-done hidden tabindex="-1" aria-labelledby="talk-done-title">
+      <p class="talk-done-mark"><span aria-hidden="true">✓</span><span class="visually-hidden">{TALK_UI.doneMark}</span></p>
+      <h3 id="talk-done-title">{TALK_FORM.done.title}</h3>
+      <p>{TALK_FORM.done.text}</p>
+      <p class="talk-done-next">
+        {TALK_FORM.done.next} <a href={mail}>{BRAND.email}</a> {TALK_FORM.done.or}
+        <a href={whatsappHref()} target="_blank" rel="noopener">{WHATSAPP.label}<span class="visually-hidden"> (opens in a new tab)</span></a>.
+      </p>
+    </div>
+  </div>
+</div>
+<script>
+  import "../../../scripts/town/talk.ts";
+</script>

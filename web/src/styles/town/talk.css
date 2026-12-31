@@ -1,0 +1,397 @@
+/* Talk to us (/talk): intro, the four next steps, and the form with WhatsApp
+   and email beside it. Uses only the town tokens. */
+.talk-grid [hidden] {
+  display: none !important;
+}
+/* ---------- Intro ---------- */
+.talk-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+}
+.talk-intro-text {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.talk-intro h1 {
+  font-size: clamp(38px, 5vw, 64px);
+}
+.talk-art {
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge) var(--ink-blue), var(--shadow-card);
+}
+.talk-art-svg {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+}
+.talk-onpage {
+  display: grid;
+  gap: 10px;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.talk-onpage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+.talk-onpage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur);
+}
+.talk-onpage a:hover,
+.talk-onpage a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--control-line);
+  box-shadow: var(--glow);
+}
+.talk-onpage-n,
+.talk-step-n {
+  color: var(--accent-ink);
+  font: 700 13px/1 var(--font-text);
+  letter-spacing: 0.06em;
+}
+@media (max-width: 760px) {
+  .talk-intro-grid {
+    grid-template-columns: 1fr;
+  }
+  .talk-art {
+    order: -1;
+    max-width: 180px;
+    padding: 10px;
+  }
+}
+/* ---------- The four steps: 4 in a row, 2 × 2, then 1 column ---------- */
+.talk-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.card.talk-step {
+  height: 100%;
+}
+.talk-step-n {
+  order: -1;
+}
+@media (max-width: 1080px) {
+  .talk-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .talk-steps {
+    grid-template-columns: 1fr;
+  }
+}
+/* ---------- The form and what sits beside it ---------- */
+.talk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: start;
+}
+.talk-side {
+  display: grid;
+  gap: clamp(14px, 2vw, 22px);
+}
+.talk-points ul {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+}
+.talk-points li {
+  display: flex;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.talk-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 700;
+  font-size: 14px;
+}
+.talk-direct {
+  justify-items: start;
+}
+.card .talk-direct-label {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 16px;
+}
+.card .talk-note {
+  font-size: 14px;
+}
+.card .talk-email {
+  color: var(--ink);
+}
+.talk-form {
+  gap: 18px;
+}
+.card .talk-form-note {
+  color: var(--ink-2);
+}
+.talk-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.talk-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.talk-field label,
+.talk-field legend {
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 15px;
+}
+.talk-field legend {
+  margin-bottom: 6px;
+}
+.card .talk-hint {
+  margin-top: -2px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.talk-field input,
+.talk-field textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font-text);
+  transition: border-color var(--dur), box-shadow var(--dur);
+}
+.talk-field textarea {
+  resize: vertical;
+}
+.talk-field input:hover,
+.talk-field textarea:hover {
+  border-color: var(--ink-2);
+}
+.talk-field input:focus-visible,
+.talk-field textarea:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--focus);
+}
+.talk-field [aria-invalid="true"] {
+  border-color: var(--accent-ink);
+  box-shadow: inset 4px 0 0 var(--accent-ink);
+}
+.talk-more {
+  border-top: 1.5px dashed var(--control-line);
+  border-bottom: 1.5px dashed var(--control-line);
+  padding: 4px 0;
+}
+.talk-more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.talk-more summary::-webkit-details-marker {
+  display: none;
+}
+.talk-more summary::before {
+  content: "+";
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  line-height: 1;
+}
+.talk-more[open] summary::before {
+  content: "−";
+}
+.talk-optional {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.talk-more-body {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+.talk-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.talk-seg label {
+  position: relative;
+  font-weight: 550;
+}
+.talk-seg input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.talk-seg span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur), box-shadow var(--dur);
+}
+.talk-seg label:hover span {
+  box-shadow: 2px 3px 0 -1px var(--line);
+}
+.talk-seg input:checked + span {
+  background: var(--dark);
+  border-color: var(--dark);
+  color: var(--on-dark);
+}
+.talk-seg input:focus-visible + span {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.talk-seg input[aria-invalid="true"] + span {
+  border-color: var(--accent-ink);
+}
+.talk-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.talk-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.talk-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--dark);
+}
+.talk-check input[aria-invalid="true"] {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.talk-error:empty {
+  display: none;
+}
+.card .talk-error {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 4px 0 0 var(--accent-ink);
+}
+.talk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+/* The label never changes the button's size: both labels reserve the width. */
+.talk-submit-text {
+  display: inline-grid;
+}
+.talk-submit-text > * {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+.talk-reserve {
+  visibility: hidden;
+}
+.talk-submit:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.card .talk-noscript {
+  color: var(--ink);
+  font-weight: 600;
+}
+.talk-done {
+  gap: 10px;
+}
+.talk-done:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.talk-done-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok) !important;
+  font-size: 24px !important;
+  font-weight: 700;
+}
+.talk-done h3 {
+  font-size: 26px;
+}
+.card .talk-done-next {
+  color: var(--ink);
+}
+@media (max-width: 960px) {
+  .talk-grid {
+    grid-template-columns: 1fr;
+  }
+  .talk-side {
+    order: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .talk-side,
+  .talk-row {
+    grid-template-columns: 1fr;
+  }
+}

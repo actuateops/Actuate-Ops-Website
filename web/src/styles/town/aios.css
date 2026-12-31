@@ -860,3 +860,39 @@
     grid-template-columns: auto 1fr auto;
   }
 }
+/* ---------- Try your AI OS on phones: the screen first, with jump links
+   between the screen and the choices so a change and its result are close.
+   Desktop and tablet keep the side-by-side layout. ---------- */
+.try-jump {
+  display: none;
+}
+@media (max-width: 760px) {
+  .try-screen {
+    order: -1;
+    display: grid;
+    gap: 10px;
+  }
+  .try-controls,
+  .try-screen {
+    scroll-margin-top: calc(var(--header-h) + 12px);
+  }
+  .try-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1.5px solid var(--control-line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .try-jump:hover,
+  .try-jump:focus-visible {
+    box-shadow: var(--glow);
+  }
+}

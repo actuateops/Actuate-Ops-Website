@@ -6,7 +6,7 @@ export function initFrame() {
     link.addEventListener("click", () => menu?.hidePopover?.());
   }
   const bar = document.querySelector<HTMLElement>("[data-bottombar]");
-  const cur = bar?.querySelector<HTMLElement>("[aria-current]");
+  const cur = bar?.querySelector<HTMLElement>("[aria-current], [data-active]");
   if (bar && cur && bar.scrollWidth > bar.clientWidth) {
     bar.scrollLeft = cur.offsetLeft - bar.clientWidth / 2 + cur.clientWidth / 2;
   }

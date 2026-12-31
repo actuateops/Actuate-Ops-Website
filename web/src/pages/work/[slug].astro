@@ -1,7 +1,12 @@
 ---
+// A sample project page (/work/<slug>): one task, followed from start to
+// finish. Sample entries ("example") are illustrative and stay out of search
+// (noindex). Words: src/content/examples/*.md and data/town/work.ts.
 import { getCollection, type CollectionEntry } from "astro:content";
-import Base from "../../layouts/Base.astro";
-import ExampleBody from "../../components/pages/ExampleBody.astro";
+import Town from "../../layouts/Town.astro";
+import SampleBody from "../../components/town/work/SampleBody.astro";
+import { WORK_META } from "../../data/town/work.ts";
+import "../../styles/town/work.css";
 
 export async function getStaticPaths() {
   const entries = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
@@ -10,16 +15,20 @@ export async function getStaticPaths() {
     props: { entry, next: entries[(i + 1) % entries.length]! },
   }));
 }
-
 interface Props {
   entry: CollectionEntry<"examples">;
   next: CollectionEntry<"examples">;
 }
-
 const { entry, next } = Astro.props;
 const d = entry.data;
 ---
-
-<Base current="work" title={d.title} description={d.summary} noindex={d.kind === "example"}>
-  <ExampleBody entry={entry} next={next} />
-</Base>
+<Town
+  title={`${d.title} · Actuate Ops`}
+  description={d.summary}
+  current="work"
+  breadcrumb={[{ label: WORK_META.crumb, href: "/work" }, { label: d.title }]}
+  stop="work"
+  noindex={d.kind === "example"}
+>
+  <SampleBody entry={entry} next={next} />
+</Town>

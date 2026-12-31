@@ -29,7 +29,7 @@ const typeData = (t: BusinessType) => ({ "data-company": t.company, "data-custom
 <div class="try" data-try data-mode={mode} data-keep-one={TRY_UI.keepOne} data-approved={TRY_UI.approvedNote} data-sent-back={TRY_UI.sentBackNote}
   data-how-approved={TRY_UI.howApproved} data-how-auto={TRY_UI.howAuto} data-how-back={TRY_UI.howBack} data-suffix={` · ${AIOS.eyebrow}`}>
   <div class="try-grid">
-    <form class="try-controls" aria-label="Choose your sample" data-try-form>
+    <form class="try-controls" id="try-controls" aria-label="Choose your sample" data-try-form>
       <fieldset class="try-set">
         <legend class="label">{TRY_UI.businessLegend}</legend>
         <div class="chips">
@@ -69,9 +69,11 @@ const typeData = (t: BusinessType) => ({ "data-company": t.company, "data-custom
         <p class="try-modes-note">{AIOS.modesNote}</p>
       </fieldset>
       <noscript><p class="try-noscript">{TRY_UI.noScript}</p></noscript>
+      <a class="try-jump" href="#try-screen"><span aria-hidden="true">↑</span> {TRY_UI.toScreen}</a>
     </form>
 
-    <div class="try-screen">
+    <div class="try-screen" id="try-screen">
+      <a class="try-jump" href="#try-controls"><span aria-hidden="true">↓</span> {TRY_UI.toControls}</a>
       <Screen title={`${type.company} · ${AIOS.eyebrow}`} label={TRY_UI.screenLabel}>
         <Fragment slot="bar">
           <span class="os-mode" data-mode-name>{AIOS.modes.find((m) => m.id === mode)!.name}</span>

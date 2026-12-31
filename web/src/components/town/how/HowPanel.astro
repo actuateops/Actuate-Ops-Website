@@ -1,0 +1,47 @@
+---
+// One stage's dashboard panel (sample figures), in its final state. Used twice
+// by HowWeWork: in the sticky dashboard (wide screens, data-how-panel) and
+// under each stage (narrow screens, data-how-inline). CSS shows one of the two.
+import SampleBadge from "../SampleBadge.astro";
+import HowChart from "./HowChart.astro";
+import type { HowLabels, HowStage } from "../../../data/town/home.ts";
+interface Props {
+  stage: HowStage;
+  labels: HowLabels;
+  i: number;
+  /** "dash": the sticky dashboard; "inline": under the stage. */
+  place: "dash" | "inline";
+  /** Unique id for the chart's SVG defs. */
+  chartId: string;
+}
+const { stage: s, labels, i, place, chartId } = Astro.props;
+const fmt = (n: number) => n.toLocaleString("en-GB");
+const d = s.dash;
+const pct = d.stat.of ? Math.round((d.stat.to / d.stat.of) * 100) : 0;
+const attrs = place === "dash" ? { "data-how-panel": "" } : { "data-how-inline": "" };
+---
+<div class:list={["how-panel", place === "inline" && "how-panel-inline"]} {...attrs} data-i={i}>
+  <p class="how-p-kicker">{s.number} · {s.name} · {s.when}</p>
+  <p class="how-p-title">{d.title}</p>
+  <div class="how-stat">
+    <p class="how-stat-row">
+      <span class="how-stat-n" data-to={d.stat.to} data-from={d.stat.from}>{fmt(d.stat.to)}</span>
+      {d.stat.of && <span class="how-stat-of">{labels.ofWord} {d.stat.of}</span>}
+      <SampleBadge class="how-stat-badge" />
+    </p>
+    <p class="how-stat-label">{d.stat.label}</p>
+    {d.stat.of && (
+      <span class="how-bar" aria-hidden="true"><span class="how-bar-fill" data-how-bar data-p={pct} style={`--p: ${pct}%`}></span></span>
+    )}
+  </div>
+  {d.series && <HowChart series={d.series} labels={labels} uid={chartId} />}
+  <ul class="how-list">
+    {d.list.map((li) => (
+      <li class="how-item is-in" data-state={li.state}>
+        <span class="how-ic" aria-hidden="true"></span>
+        <span class="how-item-label">{li.label}</span>
+        <span class="how-item-state">{labels.states[li.state]}</span>
+      </li>
+    ))}
+  </ul>
+</div>

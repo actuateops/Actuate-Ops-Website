@@ -1,13 +1,35 @@
 ---
-import Base from "../layouts/Base.astro";
+// Page not found (404): still in the town, with big links to the main places.
+// Words: src/data/town/legal.ts (NOT_FOUND).
+import Town from "../layouts/Town.astro";
+import Tag from "../components/town/Tag.astro";
+import Button from "../components/town/Button.astro";
+import BuildingIcon from "../components/town/BuildingIcon.astro";
+import { NOT_FOUND } from "../data/town/legal.ts";
+import "../styles/town/legal.css";
 ---
-
-<Base title="Page not found" noindex>
-  <section class="prose-page">
-    <p class="section-eyebrow">404</p>
-    <h1>This page doesn't exist.</h1>
-    <div class="prose">
-      <p>The link may be old or mistyped. <a href="/">Go to the home page</a>, or <a href="/work">see our work</a>.</p>
+<Town title={NOT_FOUND.title} description={NOT_FOUND.description} current="none" noindex breadcrumb={[{ label: NOT_FOUND.crumb }]}>
+  <section class="section legal lost" id="lost" aria-labelledby="lost-title">
+    <div class="wrap">
+      <div class="sheet" data-sheet="mustard">
+        <div class="lost-grid">
+          <div class="lost-text">
+            <Tag torn as="p">{NOT_FOUND.eyebrow}</Tag>
+            <h1 id="lost-title">{NOT_FOUND.heading}</h1>
+            <p class="lede">{NOT_FOUND.lede}</p>
+          </div>
+          <div class="lost-art" aria-hidden="true">
+            {(["build", "grow", "talk"] as const).map((id) => <BuildingIcon id={id} class="lost-art-svg" />)}
+          </div>
+        </div>
+        <nav class="lost-links" aria-label={NOT_FOUND.linksLabel}>
+          <ul>
+            {NOT_FOUND.links.map((l, i) => (
+              <li><Button href={l.href} variant={i === 0 ? "primary" : "ghost"} size="lg" arrow>{l.label}</Button></li>
+            ))}
+          </ul>
+        </nav>
+      </div>
     </div>
   </section>
-</Base>
+</Town>

@@ -1,0 +1,48 @@
+---
+// The intro at the top of an inner page (same pattern as /ai-os): torn Tag
+// eyebrow, the page's h1, the lede, the place's building, an "On this page"
+// list of anchor links and a next cue to the first section.
+import Tag from "../Tag.astro";
+import NextCue from "../NextCue.astro";
+import BuildingIcon from "../BuildingIcon.astro";
+import type { Sheet, StopId } from "../../../data/town/site.ts";
+import "../../../styles/town/intro.css";
+interface Props {
+  /** Section id (default "intro"); the h1 gets `${id}-title`. */
+  id?: string;
+  eyebrow: string;
+  title: string;
+  lede: string;
+  sheet: Sheet;
+  /** The place's building, drawn beside the text (decorative). */
+  icon: StopId;
+  onPageLabel: string;
+  onPage: { label: string; href: string }[];
+  next: { href: string; name: string; label?: string; icon?: StopId };
+}
+const { id = "intro", eyebrow, title, lede, sheet, icon, onPageLabel, onPage, next } = Astro.props;
+const titleId = `${id}-title`;
+---
+<section class="section page-intro" id={id} aria-labelledby={titleId}>
+  <div class="wrap">
+    <div class="sheet" data-sheet={sheet}>
+      <div class="page-intro-grid">
+        <div class="page-intro-text">
+          <Tag torn as="p">{eyebrow}</Tag>
+          <h1 id={titleId}>{title}</h1>
+          <p class="lede">{lede}</p>
+        </div>
+        <div class="page-intro-art"><BuildingIcon id={icon} class="page-intro-svg" /></div>
+      </div>
+      <nav class="page-onpage" aria-labelledby={`${id}-onpage`}>
+        <p class="label" id={`${id}-onpage`}>{onPageLabel}</p>
+        <ol>
+          {onPage.map((l, i) => (
+            <li><a href={l.href}><span class="page-onpage-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{l.label}</a></li>
+          ))}
+        </ol>
+      </nav>
+      <div class="section-end"><NextCue {...next} /></div>
+    </div>
+  </div>
+</section>

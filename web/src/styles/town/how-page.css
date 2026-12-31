@@ -1,0 +1,109 @@
+/* How we work page (/how): what you get (three stage cards) and how we use AI
+   (six principle cards). The stages and dashboard are styled in how.css. */
+.hw-get,
+.hw-ai {
+  display: grid;
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+
+/* Old anchors kept as empty markers just above their new sections. */
+.hw-alias {
+  display: block;
+  height: 0;
+  scroll-margin-top: var(--header-h);
+}
+
+/* ---------- What you get: three cards side by side ---------- */
+.hw-get {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hw-get-card {
+  height: 100%;
+  gap: 10px;
+}
+.hw-get-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hw-get-n {
+  font: var(--weight-display) 34px/1 var(--font-display);
+  color: var(--accent-ink);
+}
+.card p.hw-get-meta {
+  color: var(--ink-2);
+}
+.hw-get-when {
+  font: 650 12.5px/1.3 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.hw-get-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 4px;
+  list-style: none;
+}
+.hw-get-list li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  color: var(--ink);
+  font-size: 15.5px;
+}
+.hw-get-list li::before {
+  content: "✓";
+  flex: none;
+  color: var(--ok);
+  font-weight: 800;
+}
+@media (max-width: 900px) {
+  .hw-get {
+    grid-template-columns: 1fr;
+  }
+}
+/* One column on tablets: the stage on the left, its list on the right. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .hw-get-card {
+    grid-template-columns: 170px minmax(0, 1fr);
+    column-gap: 28px;
+  }
+  .hw-get-meta {
+    flex-direction: column;
+    align-items: start;
+  }
+  .hw-get-list {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
+
+/* ---------- How we use AI: 3 × 2, 2 × 3, then one column ---------- */
+.hw-ai {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hw-ai-card {
+  height: 100%;
+  padding-top: clamp(44px, 4vw, 52px);
+}
+.hw-ai-n {
+  position: absolute;
+  top: clamp(16px, 2vw, 22px);
+  left: clamp(18px, 2vw, 26px);
+  color: var(--accent-ink);
+  font: 700 13px/1 var(--font-text);
+  letter-spacing: 0.06em;
+}
+@media (max-width: 1000px) {
+  .hw-ai {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .hw-ai {
+    grid-template-columns: 1fr;
+  }
+}

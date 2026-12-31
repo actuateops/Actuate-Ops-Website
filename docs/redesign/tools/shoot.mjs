@@ -1,7 +1,7 @@
 // Screenshots a page screen by screen with headless Chrome over CDP, scrolling
 // with real mouse-wheel events so scroll-driven animations run.
 //
-// Usage:
+// Usage (add --width=820 for a tablet-sized window):
 //   node docs/redesign/tools/shoot.mjs <url> <name> [--screens=6] [--phone] [--wait=2500]
 // Env:
 //   CDP_PORT   Chrome debugging port (default 9400). Use a different one per parallel run.
@@ -22,7 +22,8 @@ const opt = Object.fromEntries(flags.map((f) => {
   return [k, v ?? true];
 }));
 const phone = Boolean(opt.phone);
-const W = phone ? 390 : 1440;
+// --width=820 shoots a tablet-sized window (desktop emulation).
+const W = opt.width ? Number(opt.width) : phone ? 390 : 1440;
 const H = phone ? 844 : 900;
 const SCREENS = Number(opt.screens ?? 6);
 const WAIT = Number(opt.wait ?? 2500);

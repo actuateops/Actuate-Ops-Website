@@ -5,9 +5,18 @@
 // itself (data attributes or existing markup), so nothing is duplicated here.
 
 import { initMachine } from "./case-machine.ts";
+import { MOTION_KEY } from "./town/motion.ts";
 import { costIndex, fixedShare, showIndex } from "../lib/cost-curve.ts";
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Calm when the visitor asks for reduced motion or pressed Pause motion this visit.
+const paused = (() => {
+  try {
+    return sessionStorage.getItem(MOTION_KEY) === "paused";
+  } catch {
+    return false;
+  }
+})();
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches || paused;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll<T>(sel)];
 
 /* ---------- 02 Questions: each one opens to say why it matters ---------- */

@@ -1,12 +1,15 @@
 ---
 // How we work: the three stages (Sprint, Pilot, Partner) on the left, a
 // sticky software dashboard on the right that follows the stage in view.
-// Used on the home page and (later) on /how. HTML first: every stage and
-// every dashboard panel is in the HTML in its final state; scripts/town/how.ts
-// only shows one panel at a time and animates it. Without JS all panels show.
+// Used on the home page and on /how. HTML first: every stage and every
+// dashboard panel is in the HTML in its final state; scripts/town/how.ts only
+// shows one panel at a time and animates it. Without JS all panels show.
+// Under 900 px the sticky dashboard is hidden and each stage carries its own
+// panel right under it (so the screen is visible while reading each stage).
 import Screen from "../Screen.astro";
 import SampleBadge from "../SampleBadge.astro";
-import HowChart from "./HowChart.astro";
+import HowPanel from "./HowPanel.astro";
+import { nextUid } from "./uid.ts";
 import type { HowLabels, HowStage } from "../../../data/town/home.ts";
 import "../../../styles/town/how.css";
 interface Props {
@@ -19,7 +22,7 @@ interface Props {
 }
 const { stages, labels, level = 3, idPrefix = "stage" } = Astro.props;
 const H = `h${level}` as "h3" | "h4";
-const fmt = (n: number) => n.toLocaleString("en-GB");
+const uid = nextUid(`how-${idPrefix}`);
 ---
 <div class="how" data-how>
   <ol class="how-stages">
@@ -32,6 +35,12 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
         <ul class="how-points">
           {s.points.map((p) => <li>{p}</li>)}
         </ul>
+        <div class="how-inline">
+          <Screen title={labels.screenTitle} label={`${labels.screenLabel}: ${s.name}`} class="how-screen how-screen-inline">
+            <SampleBadge slot="bar" text={labels.sampleNote} />
+            <HowPanel stage={s} labels={labels} i={i} place="inline" chartId={`${uid}-in-${s.id}`} />
+          </Screen>
+        </div>
       </li>
     ))}
   </ol>
@@ -46,37 +55,9 @@ const fmt = (n: number) => n.toLocaleString("en-GB");
         ))}
       </nav>
       <div class="how-panels">
-        {stages.map((s, i) => {
-          const d = s.dash;
-          const pct = d.stat.of ? Math.round((d.stat.to / d.stat.of) * 100) : 0;
-          return (
-            <div class="how-panel" data-how-panel data-i={i}>
-              <p class="how-p-kicker">{s.number} · {s.name} · {s.when}</p>
-              <p class="how-p-title">{d.title}</p>
-              <div class="how-stat">
-                <p class="how-stat-row">
-                  <span class="how-stat-n" data-to={d.stat.to} data-from={d.stat.from}>{fmt(d.stat.to)}</span>
-                  {d.stat.of && <span class="how-stat-of">{labels.ofWord} {d.stat.of}</span>}
-                  <SampleBadge class="how-stat-badge" />
-                </p>
-                <p class="how-stat-label">{d.stat.label}</p>
-                {d.stat.of && (
-                  <span class="how-bar" aria-hidden="true"><span class="how-bar-fill" data-how-bar data-p={pct} style={`--p: ${pct}%`}></span></span>
-                )}
-              </div>
-              {d.series && <HowChart series={d.series} labels={labels} />}
-              <ul class="how-list">
-                {d.list.map((li) => (
-                  <li class="how-item is-in" data-state={li.state}>
-                    <span class="how-ic" aria-hidden="true"></span>
-                    <span class="how-item-label">{li.label}</span>
-                    <span class="how-item-state">{labels.states[li.state]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+        {stages.map((s, i) => (
+          <HowPanel stage={s} labels={labels} i={i} place="dash" chartId={`${uid}-dash-${s.id}`} />
+        ))}
       </div>
     </Screen>
   </div>

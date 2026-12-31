@@ -1,26 +1,35 @@
 ---
 // The small town map on every town page: a card in the bottom-right corner
 // on desktop, a compact bottom bar on phones. Marks "You are here" on the
-// current place; every building is a link.
+// current place; every building is a link. A page that covers several places
+// (the Services hub) passes `area` and `areaName` instead: those buildings are
+// marked as the current area ("You are here: Services").
+// aria-current="page" only ever marks the page you are on; highlights that
+// aren't this page (the area, the home page's scroll-spy) use data-active.
 import { miniSVG } from "../../lib/town/town.ts";
 import { FRAME, STOPS, stop, type StopId } from "../../data/town/site.ts";
 interface Props {
   /** The place this page belongs to. Leave out on pages that aren't a place. */
   here?: StopId;
+  /** Several places this page covers, marked as the current area (used when `here` is empty). */
+  area?: StopId[];
+  /** The name shown after "You are here:" for the area. */
+  areaName?: string;
 }
 const { here } = Astro.props;
-const hereName = here ? stop(here).name : undefined;
+const area = here ? [] : (Astro.props.area ?? []);
+const hereName = here ? stop(here).name : area.length ? Astro.props.areaName : undefined;
 ---
 <aside class="minimap" aria-label={FRAME.townMapLabel}>
   <div class="mm-head"><span class="label">{FRAME.townMapLabel}</span><span class="mm-help">{FRAME.townMapHelp}</span></div>
-  <Fragment set:html={miniSVG(here)} />
+  <Fragment set:html={miniSVG(here, area)} />
   {hereName && <p class="mm-here"><span class="here-dot" aria-hidden="true"></span><span>{FRAME.hereLabel}</span> <strong>{hereName}</strong></p>}
 </aside>
 <nav class="bottombar" aria-label={`${FRAME.townMapLabel}, compact`}>
   {hereName && <p class="bb-here"><span>{FRAME.hereLabel}</span><strong>{hereName}</strong></p>}
   <ul class="bb-list" data-bottombar>
     {STOPS.map((s) => (
-      <li><a href={s.href} aria-current={s.id === here ? "page" : undefined} aria-label={s.id === "home" ? `${s.name} (home)` : s.name}>{s.short}</a></li>
+      <li><a href={s.href} aria-current={s.id === here ? "page" : undefined} data-active={area.includes(s.id) ? "" : undefined} aria-label={s.id === "home" ? `${s.name} (home)` : s.name}>{s.short}</a></li>
     ))}
   </ul>
 </nav>

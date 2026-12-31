@@ -1,31 +1,92 @@
 ---
-// Chapter: Work. The real case study first, then the sample projects
-// (illustrative), and the X-ray: a short note while it's on its way, the live
-// tool once XRAY_LIVE_ON_SITE is on. Until December 2026 this was /examples
+// Work gallery (/work): the real case study first (Ledger Locker), then the
+// four sample projects (illustrative, each with a Sample badge), then on to
+// the About house. Until December 2026 this was /examples
 // (public/_redirects sends the old addresses here).
-import Base from "../../layouts/Base.astro";
-import Examples from "../../components/Examples.astro";
-import XRay from "../../components/XRay.astro";
-import PageHead from "../../components/shell/PageHead.astro";
-import Room from "../../components/shell/Room.astro";
-import XRayNote from "../../components/shell/XRayNote.astro";
-import CaseFeature from "../../components/case/CaseFeature.astro";
-import NextChapter from "../../components/shell/NextChapter.astro";
-import { chapter, roomProps } from "../../data/chapters.ts";
-import { XRAY_LIVE_ON_SITE } from "../../data/site.ts";
+// Words: data/town/work.ts; the case study card's words come from
+// data/ledger-locker.json as written (rules: .kiro/steering/case-study-rules.md);
+// the samples' words from src/content/examples/*.md. Styles: styles/town/work.css.
+import { getCollection } from "astro:content";
+import Town from "../../layouts/Town.astro";
+import Section from "../../components/town/Section.astro";
+import Tag from "../../components/town/Tag.astro";
+import NextCue from "../../components/town/NextCue.astro";
+import SampleBadge from "../../components/town/SampleBadge.astro";
+import { vaultSVG } from "../../lib/town/town.ts";
+import { stop } from "../../data/town/site.ts";
+import { WORK_META, WORK_INTRO, WORK_SECTIONS, WORK_CUES } from "../../data/town/work.ts";
+import { CASE } from "../../data/ledger-locker.ts";
+import "../../styles/town/work.css";
 
-const c = chapter("work");
-const sections = [
-  { id: "case-study", label: "Case study" },
-  { id: "samples", label: "Sample projects" },
-  { id: "xray", label: XRAY_LIVE_ON_SITE ? "X-ray a workflow" : "Coming soon" },
-];
+const samples = (await getCollection("examples")).sort((a, b) => a.data.order - b.data.order);
+const { meta, labels } = CASE;
+const caseHref = `/work/${meta.slug}`;
+const S = WORK_SECTIONS.samples;
+const about = stop("about");
 ---
+<Town title={WORK_META.title} description={WORK_META.description} current="work" breadcrumb={[{ label: WORK_META.crumb }]} stop="work">
+  <section class="section work-intro" id="intro" aria-labelledby="work-title">
+    <div class="wrap">
+      <div class="sheet" data-sheet="pink">
+        <div class="work-intro-text">
+          <Tag torn as="p">{WORK_INTRO.eyebrow}</Tag>
+          <h1 id="work-title">{WORK_INTRO.title}</h1>
+          <p class="lede">{WORK_INTRO.lede}</p>
+        </div>
+        <nav class="work-onpage" aria-labelledby="work-onpage-title">
+          <p class="label" id="work-onpage-title">{WORK_INTRO.onPageLabel}</p>
+          <ol>
+            {WORK_INTRO.onPage.map((l, i) => (
+              <li><a href={l.href}><span class="work-onpage-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{l.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+        <div class="section-end"><NextCue href={WORK_INTRO.onPage[0]!.href} name={WORK_INTRO.onPage[0]!.label} label={WORK_CUES.start} /></div>
+      </div>
+    </div>
+  </section>
 
-<Base current="work" title={c.label} description={c.lede}>
-  <PageHead chapterKey="work" sections={sections} />
-  <Room {...roomProps(sections, 0)}><CaseFeature /></Room>
-  <Room {...roomProps(sections, 1)}><Examples /></Room>
-  <Room {...roomProps(sections, 2)}>{XRAY_LIVE_ON_SITE ? <XRay /> : <XRayNote />}</Room>
-  <NextChapter after="work" />
-</Base>
+  <Section id={WORK_SECTIONS.case.id} sheet="mustard" eyebrow={WORK_SECTIONS.case.eyebrow} title={WORK_SECTIONS.case.title} icon="work"
+    next={{ href: `#${S.id}`, name: S.eyebrow, label: WORK_CUES.next }}>
+    <article class="work-feature" aria-labelledby="work-feature-title">
+      <a class="card card-link work-feature-card" href={caseHref} data-edge="terracotta">
+        <div class="work-feature-art" set:html={vaultSVG("work-vault")} />
+        <div class="work-feature-text">
+          <Tag>{`${labels.caseStudy} · ${meta.name}`}</Tag>
+          <h3 id="work-feature-title">{meta.title}</h3>
+          <p class="work-feature-line">{meta.subtitle}</p>
+          <p class="work-feature-note">{labels.workCard}</p>
+          <ul class="work-tags" aria-label="Topics">
+            {meta.tags.map((t) => <li>{t}</li>)}
+          </ul>
+          <p class="work-feature-go">
+            <span class="btn btn-primary">{labels.readCaseStudy}<span class="arrow" aria-hidden="true">→</span></span>
+            <span class="work-mini">{meta.readingTimeMinutes} {labels.readingTime}</span>
+          </p>
+        </div>
+      </a>
+    </article>
+  </Section>
+
+  <Section id={S.id} sheet="ink" eyebrow={S.eyebrow} title={S.title} lede={S.lede}
+    next={{ href: about.href, name: about.name, label: WORK_CUES.nextStop, icon: "about" }}>
+    <ul class="work-samples">
+      {samples.map((e) => (
+        <li class="card-item">
+          <a class="card card-link work-sample" href={`/work/${e.id}`} data-edge="ink">
+            <p class="work-sample-top"><SampleBadge text={S.badge} /><span>{e.data.sector} · {e.data.city}</span></p>
+            <h3>{e.data.title}</h3>
+            <p>{e.data.summary}</p>
+            <div class="work-figure">
+              <p class="work-figure-value">{e.data.headline.value}</p>
+              <p class="work-figure-label">{e.data.headline.label}</p>
+              <SampleBadge text={S.badge} />
+            </div>
+            <span class="work-sample-open">{S.open}<span aria-hidden="true"> →</span></span>
+            <span class="pill" aria-hidden="true">Open ↗</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Section>
+</Town>

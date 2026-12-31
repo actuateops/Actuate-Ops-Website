@@ -1,26 +1,114 @@
 ---
-// Chapter: About us. The three people you'll work with, and the questions
-// about trust: your team, your data, where we work.
-import Base from "../layouts/Base.astro";
-import About from "../components/About.astro";
-import Faq from "../components/Faq.astro";
-import PageHead from "../components/shell/PageHead.astro";
-import Room from "../components/shell/Room.astro";
-import NextChapter from "../components/shell/NextChapter.astro";
-import { FAQ_BY_CHAPTER, chapter, roomProps } from "../data/chapters.ts";
+// About us (/about): the About house. Intro, the three leaders, what we bring,
+// the questions about trust, then on to the Front office.
+// Words: src/data/town/about.ts and faq.ts. Styles: src/styles/town/about.css.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import Town from "../layouts/Town.astro";
+import Section from "../components/town/Section.astro";
+import Card from "../components/town/Card.astro";
+import Faq from "../components/town/Faq.astro";
+import PageIntro from "../components/town/intro/PageIntro.astro";
+import { BRAND, stop } from "../data/town/site.ts";
+import { ABOUT_META, ABOUT_INTRO, ABOUT_NEXT, BRING, TEAM } from "../data/town/about.ts";
+import { ABOUT_FAQ, FAQ_UI } from "../data/town/faq.ts";
+import { faqJsonLd } from "../lib/town/faq.ts";
+import "../styles/town/about.css";
 
-const c = chapter("about");
-const sections = [
-  { id: "about", label: "The team" },
-  { id: "about-faq", label: "Questions" },
+const place = stop("about");
+const talk = stop("talk");
+const site = Astro.site!;
+const pageUrl = new URL(place.href, site).href;
+const orgId = new URL("/#org", site).href;
+const onPage = (href: string) => ABOUT_INTRO.onPage.find((l) => l.href === href)!.label;
+const cue = (id: string) => ({ href: `#${id}`, name: onPage(`#${id}`), label: ABOUT_NEXT.next });
+// A leader whose photo file isn't in public/ yet gets their initials instead of a broken image.
+const leaders = TEAM.leaders.map((l) => ({ ...l, hasPhoto: existsSync(join(process.cwd(), "public", l.photo)) }));
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: ABOUT_META.title,
+    description: ABOUT_META.description,
+    url: pageUrl,
+    mainEntity: { "@type": "ProfessionalService", "@id": orgId, name: BRAND.name, url: site.href },
+  },
+  ...TEAM.leaders.map((l) => ({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: l.name,
+    jobTitle: l.role,
+    image: new URL(l.photo, site).href,
+    worksFor: { "@id": orgId },
+    ...(l.link ? { url: l.link.href } : {}),
+  })),
+  faqJsonLd(ABOUT_FAQ, pageUrl),
 ];
 ---
+<Town
+  title={ABOUT_META.title}
+  description={ABOUT_META.description}
+  current="about"
+  breadcrumb={[{ label: ABOUT_META.crumb }]}
+  stop="about"
+  jsonLd={jsonLd}
+>
+  <PageIntro
+    eyebrow={ABOUT_INTRO.eyebrow}
+    title={ABOUT_INTRO.title}
+    lede={ABOUT_INTRO.lede}
+    sheet={place.sheet}
+    icon="about"
+    onPageLabel={ABOUT_INTRO.onPageLabel}
+    onPage={ABOUT_INTRO.onPage}
+    next={{ ...cue(TEAM.id), label: ABOUT_NEXT.start }}
+  />
 
-<Base current="about" title={c.label} description={c.lede}>
-  <PageHead chapterKey="about" sections={sections} />
-  <Room {...roomProps(sections, 0)}><About /></Room>
-  <Room {...roomProps(sections, 1)}>
-    <Faq id="about-faq" title="What owners ask before they trust us." only={FAQ_BY_CHAPTER.about} />
-  </Room>
-  <NextChapter after="about" />
-</Base>
+  <Section id={TEAM.id} sheet="sage" eyebrow={TEAM.eyebrow} title={TEAM.title} next={cue(BRING.id)}>
+    <ul class="ab-team">
+      {leaders.map((l, i) => (
+        <Card as="li" edge="sage" class="ab-leader">
+          <figure class="ab-portrait">
+            {l.hasPhoto ? (
+              <img src={l.photo} width="338" height="338" alt={l.alt} loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+            ) : (
+              <div class="ab-monogram" role="img" aria-label={l.alt}>{l.initials}</div>
+            )}
+          </figure>
+          <div class="ab-head">
+            <h3>{l.name}</h3>
+            <p class="ab-role">{l.role}</p>
+            <p class="ab-tagline">{l.tagline}</p>
+          </div>
+          <div class="ab-body">
+            {l.body.map((p) => <p>{p}</p>)}
+            {l.link && (
+              <p class="ab-link"><a href={l.link.href} target="_blank" rel="noopener">{l.link.label}<span class="visually-hidden"> {TEAM.linkNote}</span></a></p>
+            )}
+          </div>
+        </Card>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id={BRING.id} sheet="mustard" eyebrow={BRING.eyebrow} title={BRING.title} lede={BRING.lede} next={cue("questions")}>
+    <ul class="ab-bring">
+      {BRING.facts.map((f) => (
+        <Card as="li" edge="mustard" class="ab-fact">
+          <p class="ab-fact-v">{f.value}</p>
+          <p>{f.label}</p>
+        </Card>
+      ))}
+    </ul>
+  </Section>
+
+  <Faq
+    id="questions"
+    items={ABOUT_FAQ}
+    title={FAQ_UI.aboutTitle}
+    eyebrow={FAQ_UI.eyebrow}
+    sheet="ink"
+    next={{ href: talk.href, name: talk.name, label: ABOUT_NEXT.stop, icon: "talk" }}
+  />
+</Town>

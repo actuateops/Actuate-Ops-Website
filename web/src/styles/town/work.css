@@ -1,0 +1,555 @@
+/* Work pages (/work, /work/<slug>, and the intro of /work/ledger-locker):
+   intro and "On this page" list, the case study feature card, the sample
+   project cards, and the sample page body (facts, headline figure, lane
+   diagram, test and worth, story). Town tokens only; the software-like parts
+   (lane diagram, test bar) use only --ui-* tokens inside Screen. */
+
+/* ---------- Intro ---------- */
+.work-intro-text {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.work-intro h1 {
+  font-size: clamp(38px, 5vw, 66px);
+  max-width: 20ch;
+}
+.work-onpage {
+  display: grid;
+  gap: 10px;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.work-onpage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+.work-onpage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur);
+}
+.work-onpage a:hover,
+.work-onpage a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--control-line);
+  box-shadow: var(--glow);
+}
+.work-onpage-n {
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Case study feature card ---------- */
+.work-feature-card {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 40px);
+}
+.work-feature-art {
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: var(--radius);
+  background: var(--sheet-mustard);
+}
+.work-feature-art .work-vault {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+}
+.work-feature-text {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.card .work-feature-text h3 {
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.08;
+}
+.card .work-feature-line {
+  color: var(--ink);
+  font-size: clamp(17px, 1.4vw, 19px);
+}
+.card .work-feature-note {
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.work-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+.work-tags li {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.work-feature-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+.work-mini {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.work-feature-card:hover .btn-primary,
+.work-feature-card:focus-visible .btn-primary {
+  transform: translate(-1px, -2px);
+}
+.work-feature-card:hover .btn .arrow,
+.work-feature-card:focus-visible .btn .arrow {
+  transform: translateX(2px);
+}
+@media (max-width: 760px) {
+  .work-feature-card {
+    grid-template-columns: 1fr;
+  }
+  .work-feature-art .work-vault {
+    max-width: 220px;
+  }
+}
+
+/* ---------- Sample project cards: 2 x 2, 1 column on phones ---------- */
+.work-samples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 26px);
+  list-style: none;
+}
+.work-sample {
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: 12px;
+  height: 100%;
+}
+.work-sample-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-right: 64px; /* room for the Open pill */
+}
+.card .work-sample-top span:last-child {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.work-figure {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "value badge" "label label";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  border: 1px solid var(--line-soft);
+}
+.card .work-figure-value {
+  grid-area: value;
+  color: var(--ink);
+  font: var(--weight-display) clamp(26px, 2.6vw, 32px)/1 var(--font-display);
+  font-variation-settings: "opsz" 144;
+}
+.work-figure .sample-badge {
+  grid-area: badge;
+  justify-self: start;
+}
+.card .work-figure-label {
+  grid-area: label;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.work-sample-open {
+  color: var(--accent-ink);
+  font-weight: 650;
+  font-size: 15px;
+}
+.work-sample:hover .work-sample-open,
+.work-sample:focus-visible .work-sample-open {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .work-samples {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Sample project page ---------- */
+.sample-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: clamp(20px, 4vw, 44px);
+  align-items: start;
+}
+.sample-intro h1 {
+  font-size: clamp(34px, 4.4vw, 58px);
+  max-width: 22ch;
+}
+.sample-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge-sm) var(--ink-mustard), var(--shadow-card);
+  color: var(--ink);
+  font-size: 15.5px;
+  max-width: 62ch;
+}
+.sample-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.sample-facts > div {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.sample-facts dt {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sample-facts dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15.5px;
+}
+.sample-headline {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge-sm) var(--ink-terracotta), var(--shadow-card);
+}
+.sample-headline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sample-facts .sample-headline-value {
+  color: var(--ink);
+  font: var(--weight-display) clamp(34px, 4vw, 46px)/1 var(--font-display);
+  font-variation-settings: "opsz" 144;
+}
+.sample-facts .sample-headline-label {
+  margin: 0;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+@media (max-width: 860px) {
+  .sample-intro-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The lane diagram: columns are Software / AI / You, rows are the steps in
+   order; each step sits in its lane. Sharp software look (--ui-* only). */
+.lanes-lead {
+  margin-bottom: 18px;
+  color: var(--ink);
+  font-weight: 600;
+  max-width: 62ch;
+}
+.lanes {
+  display: grid;
+  grid-template-columns: 44px repeat(3, minmax(0, 1fr));
+  gap: 0;
+  list-style: none;
+}
+.lanes-head,
+.lanes-list,
+.lanes-step {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  list-style: none;
+}
+.lanes-head span {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--ui-line);
+  color: var(--ui-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lanes-n {
+  display: grid;
+  place-items: start center;
+  padding-top: 18px;
+  color: var(--ui-ink-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lanes-cell {
+  padding: 8px;
+  border-left: 1px dashed var(--ui-line);
+}
+.lanes-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-line);
+  border-left: 3px solid var(--lane);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+}
+.lanes-card[data-lane="software"] { --lane: #64748b; }
+.lanes-card[data-lane="ai"] { --lane: var(--ui-accent); }
+.lanes-card[data-lane="you"] { --lane: #2f6b4a; }
+.ui .lanes-card h3 {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ui-ink);
+}
+.lanes-card p {
+  color: var(--ui-ink-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.lanes-chip {
+  display: none;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lanes-key {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.lanes-key[data-lane="software"] { background: #64748b; }
+.lanes-key[data-lane="ai"] { background: var(--ui-accent); }
+.lanes-key[data-lane="you"] { background: #2f6b4a; }
+@media (max-width: 640px) {
+  .lanes {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .lanes-head {
+    display: none;
+  }
+  .lanes-list,
+  .lanes-step {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .lanes-cell {
+    display: none;
+  }
+  .lanes-cell.is-on {
+    display: block;
+    grid-column: 2;
+  }
+  .lanes-chip {
+    display: inline-block;
+  }
+}
+
+/* Test and worth: two cards side by side */
+.sample-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 26px);
+}
+.sample-pair > .card {
+  gap: 12px;
+}
+.sample-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card .sample-big {
+  color: var(--ink);
+  font: var(--weight-display) clamp(40px, 5vw, 56px)/1 var(--font-display);
+  font-variation-settings: "opsz" 144;
+}
+.card .sample-big span {
+  color: var(--ink-2);
+  font-size: 0.5em;
+}
+.card .sample-lead {
+  color: var(--ink);
+}
+.evals-chart .ui-body {
+  padding: 12px 14px 10px;
+}
+.evals-bar {
+  display: flex;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+}
+.evals-bar i {
+  display: block;
+  height: 100%;
+}
+.evals-bar .is-pass {
+  width: var(--w);
+  background: #2f6b4a;
+}
+.evals-bar .is-fail {
+  flex: 1;
+  background: var(--ui-accent);
+}
+.evals-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--ui-ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.evals-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  list-style: none;
+  color: var(--ui-ink);
+  font-size: 13px;
+}
+.evals-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.evals-legend .is-pass { background: #2f6b4a; }
+.evals-legend .is-fail { background: var(--ui-accent); }
+.sample-sub {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sample-causes {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.sample-causes li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  color: var(--ink);
+  font-size: 15.5px;
+}
+.sample-causes b {
+  min-width: 2ch;
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.sample-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--ink);
+}
+.sample-impact {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.sample-impact > div {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  border: 1px solid var(--line-soft);
+}
+.sample-impact dt {
+  font: 650 12px/1.2 var(--font-text);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.sample-impact dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 15.5px;
+}
+@media (max-width: 760px) {
+  .sample-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The story (markdown) */
+.sample-story {
+  max-width: 72ch;
+}
+.sample-story .prose {
+  display: grid;
+  gap: 14px;
+}
+.sample-story .prose p {
+  color: var(--ink);
+  font-size: 17px;
+}
+.sample-story .prose h2 {
+  margin-top: 10px;
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-variation-settings: normal;
+}
+.sample-cues {
+  display: grid;
+  gap: 12px;
+}

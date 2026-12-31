@@ -1,32 +1,85 @@
 ---
-// Chapter: How we work. The steps, the Sprint and the pilot, what you get,
-// and the questions about the work itself.
-import Base from "../layouts/Base.astro";
-import Process from "../components/Process.astro";
-import Ways from "../components/Ways.astro";
-import Deliverables from "../components/Deliverables.astro";
-import Faq from "../components/Faq.astro";
-import PageHead from "../components/shell/PageHead.astro";
-import Room from "../components/shell/Room.astro";
-import NextChapter from "../components/shell/NextChapter.astro";
-import { FAQ_BY_CHAPTER, chapter, roomProps } from "../data/chapters.ts";
+// How we work (/how): the How-we-work road. Intro, the three stages with the
+// sample dashboard (same component as the home page), what you get at the end
+// of each stage, how we use AI, the questions, then on to the Work gallery.
+// Words: src/data/town/how.ts and faq.ts. Styles: src/styles/town/how-page.css.
+import Town from "../layouts/Town.astro";
+import Section from "../components/town/Section.astro";
+import Card from "../components/town/Card.astro";
+import Faq from "../components/town/Faq.astro";
+import PageIntro from "../components/town/intro/PageIntro.astro";
+import HowWeWork from "../components/town/how/HowWeWork.astro";
+import { stop } from "../data/town/site.ts";
+import { HOW, HOW_META, HOW_INTRO, HOW_SECTIONS, HOW_NEXT, DELIVERABLES, PRINCIPLES } from "../data/town/how.ts";
+import { HOW_FAQ, FAQ_UI } from "../data/town/faq.ts";
+import { faqJsonLd } from "../lib/town/faq.ts";
+import "../styles/town/how-page.css";
 
-const c = chapter("how");
-const sections = [
-  { id: "how", label: "The six steps" },
-  { id: "ways", label: "Sprint and pilot" },
-  { id: "deliverables", label: "What you get" },
-  { id: "how-faq", label: "Questions" },
-];
+const place = stop("how");
+const work = stop("work");
+const onPage = (href: string) => HOW_INTRO.onPage.find((l) => l.href === href)!.label;
+const cue = (id: string) => ({ href: `#${id}`, name: onPage(`#${id}`), label: HOW_NEXT.next });
+const S = HOW_SECTIONS;
+const stageNumber = (id: string) => HOW.stages.find((s) => s.id === id)?.number ?? "";
+const pageUrl = new URL(place.href, Astro.site).href;
 ---
+<Town
+  title={HOW_META.title}
+  description={HOW_META.description}
+  current="how"
+  breadcrumb={[{ label: HOW_META.crumb }]}
+  stop="how"
+  jsonLd={faqJsonLd(HOW_FAQ, pageUrl)}
+>
+  <PageIntro
+    eyebrow={HOW_INTRO.eyebrow}
+    title={HOW_INTRO.title}
+    lede={HOW_INTRO.lede}
+    sheet={place.sheet}
+    icon="how"
+    onPageLabel={HOW_INTRO.onPageLabel}
+    onPage={HOW_INTRO.onPage}
+    next={{ ...cue(S.stages.id), label: HOW_NEXT.start }}
+  />
 
-<Base current="how" title={c.label} description={c.lede}>
-  <PageHead chapterKey="how" sections={sections} />
-  <Room {...roomProps(sections, 0)}><Process /></Room>
-  <Room {...roomProps(sections, 1)}><Ways /></Room>
-  <Room {...roomProps(sections, 2)}><Deliverables /></Room>
-  <Room {...roomProps(sections, 3)}>
-    <Faq id="how-faq" title="What owners ask about the work." only={FAQ_BY_CHAPTER.how} />
-  </Room>
-  <NextChapter after="how" />
-</Base>
+  {/* Old anchors (/how#ways, #deliverables, #how-faq; lib/moved.ts and older links) land on the new sections. */}
+  <span id="ways" class="hw-alias"></span>
+  <Section id={S.stages.id} sheet="sage" eyebrow={S.stages.eyebrow} title={S.stages.title} lede={S.stages.lede} next={cue(S.get.id)}>
+    <HowWeWork stages={HOW.stages} labels={HOW.labels} />
+  </Section>
+
+  <span id="deliverables" class="hw-alias"></span>
+  <Section id={S.get.id} sheet="mustard" eyebrow={S.get.eyebrow} title={S.get.title} lede={S.get.lede} next={cue(S.ai.id)}>
+    <ol class="hw-get">
+      {DELIVERABLES.map((d) => (
+        <Card as="li" edge="mustard" class="hw-get-card">
+          <p class="hw-get-meta"><span class="hw-get-n">{stageNumber(d.id)}</span><span class="hw-get-when">{d.when}</span></p>
+          <h3>{d.name}</h3>
+          <ul class="hw-get-list">
+            {d.items.map((it) => <li>{it}</li>)}
+          </ul>
+        </Card>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id={S.ai.id} sheet="ink" eyebrow={S.ai.eyebrow} title={S.ai.title} lede={S.ai.lede} next={cue(S.questions.id)}>
+    <ol class="hw-ai">
+      {PRINCIPLES.map((p, i) => (
+        <Card as="li" edge="ink" class="hw-ai-card" title={p.title} text={p.text}>
+          <span class="hw-ai-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        </Card>
+      ))}
+    </ol>
+  </Section>
+
+  <span id="how-faq" class="hw-alias"></span>
+  <Faq
+    id={S.questions.id}
+    items={HOW_FAQ}
+    title={FAQ_UI.howTitle}
+    eyebrow={FAQ_UI.eyebrow}
+    sheet="pink"
+    next={{ href: work.href, name: work.name, label: HOW_NEXT.stop, icon: "work" }}
+  />
+</Town>

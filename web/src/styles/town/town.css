@@ -504,6 +504,12 @@
     position: static;
     margin: 4px 14px 0;
   }
+}
+
+/* ---------- Tablets and phones (up to 1180 px): the compact bottom bar
+   instead of the mini-map card, so the map never covers content or buttons
+   on narrower screens. ---------- */
+@media (max-width: 1180px) {
   .minimap {
     display: none;
   }
@@ -559,12 +565,32 @@
     white-space: nowrap;
     scroll-snap-align: center;
   }
-  .bb-list a[aria-current] {
+  /* The page you are on (aria-current), or the highlighted area / place in view (data-active). */
+  .bb-list a[aria-current],
+  .bb-list a[data-active] {
     background: var(--accent);
     color: var(--on-accent);
+  }
+  /* Home page scroll-spy: while a place is in view, only it is highlighted. */
+  .bb-list[data-spy] a[aria-current]:not([data-active]) {
+    background: var(--dark-raised);
+    color: var(--on-dark);
   }
   .bb-list a:focus-visible {
     outline-color: var(--accent-on-dark);
     outline-offset: -2px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  .bottombar {
+    left: auto;
+    right: 16px;
+    bottom: 12px;
+    width: min(720px, calc(100% - 32px));
+  }
+  /* Keep the hint and Pause motion above the bottom bar. */
+  .hero-tools {
+    right: 24px;
+    bottom: 84px;
   }
 }

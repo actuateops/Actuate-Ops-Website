@@ -12,7 +12,7 @@ import "../styles/town/town.css";
 import Header, { type Crumb } from "../components/town/Header.astro";
 import Footer from "../components/town/Footer.astro";
 import MiniMap from "../components/town/MiniMap.astro";
-import { BRAND, FRAME, STOP_FOR_NAV, type Current, type StopId } from "../data/town/site.ts";
+import { BRAND, FRAME, NAV, STOPS, STOP_FOR_NAV, type Current, type StopId } from "../data/town/site.ts";
 
 interface Props {
   /** The full page title, unique per page (e.g. "SEO and AEO · Actuate Ops"). */
@@ -32,6 +32,9 @@ interface Props {
 }
 const { title, description, current = "none", breadcrumb = [], jsonLd, noindex = false } = Astro.props;
 const here = Astro.props.stop ?? STOP_FOR_NAV[current];
+// The Services hub has no single stop: its five buildings are the current area.
+const area: StopId[] = !here && current === "services" ? STOPS.filter((s) => s.nav === "services").map((s) => s.id) : [];
+const areaName = NAV.find((n) => n.id === current)?.label;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).href;
 const shareImage = new URL("/share.png", site).href;
@@ -101,7 +104,7 @@ if (jsonLd) ld.push(...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]));
       <slot />
     </main>
     <Footer />
-    <MiniMap here={here} />
+    <MiniMap here={here} area={area} areaName={areaName} />
     <script>
       import "../scripts/town/index.ts";
     </script>

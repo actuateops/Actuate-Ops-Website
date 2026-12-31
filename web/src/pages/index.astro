@@ -48,7 +48,10 @@ import "../styles/town/home.css";
   import { movedAnchor } from "../lib/moved.ts";
   const id = location.hash.slice(1);
   const to = movedAnchor(id);
-  if (to && !document.getElementById(id)) {
+  if (new URLSearchParams(location.search).has("task")) {
+    // A message started elsewhere always belongs in the Talk to us form.
+    location.replace(`/talk${location.search}`);
+  } else if (to && !document.getElementById(id)) {
     const [path, hash] = to.split("#");
     location.replace(`${path}${location.search}${hash ? `#${hash}` : ""}`);
   }

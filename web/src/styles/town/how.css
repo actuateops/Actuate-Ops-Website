@@ -397,10 +397,10 @@
 }
 
 /* ---------- With the script: one panel, sticky, stage highlight ---------- */
-[data-how-live] .how-panel:not(.is-active) {
+[data-how-live] .how-dash .how-panel:not(.is-active) {
   display: none;
 }
-[data-how-live] .how-panel + .how-panel {
+[data-how-live] .how-dash .how-panel + .how-panel {
   padding-top: 0;
   border-top: 0;
 }
@@ -442,6 +442,9 @@
   .how-stage {
     min-height: 68vh;
   }
+  .how-inline {
+    display: none;
+  }
   [data-how-live] .how-dash {
     position: sticky;
     top: calc(var(--header-h) + 20px);
@@ -450,6 +453,33 @@
 @media (max-width: 900px) {
   .how {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Narrow: no sticky dashboard; each stage has its own panel under it. */
+  .how-dash {
+    display: none;
+  }
+  .how-inline {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin-top: 20px;
+  }
+  .how-screen-inline .how-p-kicker {
+    display: none;
+  }
+  .how-screen-inline .how-p-title {
+    margin-top: 0;
+    font-size: 17px;
+  }
+  .how-screen-inline .how-stat {
+    margin: 10px 0;
+    padding: 10px 14px;
+  }
+  .how-screen-inline .how-stat-n {
+    font-size: 36px;
+  }
+  .how-screen-inline .how-item {
+    padding: 7px 10px;
   }
   .how-stages {
     padding-left: 56px;
@@ -468,6 +498,12 @@
   .how-chart { margin-bottom: 8px; padding: 8px 10px 6px; }
   .how-chart-svg { max-height: 150px; }
   .how-chart-help { display: none; }
+}
+/* Phones: the panel spans the road too, so it has room to breathe. */
+@media (max-width: 560px) {
+  .how-inline {
+    margin-left: -56px;
+  }
 }
 @media (max-width: 420px) {
   .how-marker {

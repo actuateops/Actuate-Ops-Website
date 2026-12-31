@@ -1,0 +1,152 @@
+---
+// The body of a sample project page (/work/<slug>), ported from the old
+// components/pages/ExampleBody.astro: intro (sample note, facts, headline
+// figure), where AI belongs (the steps as a lane diagram), the test and what
+// it's worth, and the story (the markdown). Every invented figure carries a
+// SampleBadge. Words: the entry's markdown, data/town/work.ts. Styles:
+// styles/town/work.css.
+import { render, type CollectionEntry } from "astro:content";
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Tag from "../Tag.astro";
+import NextCue from "../NextCue.astro";
+import Screen from "../Screen.astro";
+import SampleBadge from "../SampleBadge.astro";
+import { WORK_META, WORK_INTRO, WORK_CUES, SAMPLE_PAGE, SAMPLE_LABELS as L } from "../../../data/town/work.ts";
+
+interface Props {
+  entry: CollectionEntry<"examples">;
+  next: CollectionEntry<"examples">;
+}
+const { entry, next } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const isSample = d.kind === "example";
+const failed = d.evals.total - d.evals.passed;
+const aiSteps = d.steps.filter((s) => s.owner === "ai").length;
+const lanes = ["software", "ai", "you"] as const;
+const pad = (n: number) => String(n).padStart(2, "0");
+const onPage = [
+  { label: L.lanes.title, href: `#${L.lanes.id}` },
+  { label: L.test.title, href: `#${L.test.id}` },
+  { label: L.story.title, href: `#${L.story.id}` },
+];
+const badge = SAMPLE_PAGE.badge;
+---
+<section class="section sample-intro" id="intro" aria-labelledby="sample-title">
+  <div class="wrap">
+    <div class="sheet" data-sheet="mustard">
+      <div class="sample-intro-grid">
+        <div class="work-intro-text">
+          <Tag torn as="p">{WORK_INTRO.eyebrow} · {d.sector}</Tag>
+          <h1 id="sample-title">{d.title}</h1>
+          <p class="lede">{d.summary}</p>
+          {isSample && (
+            <p class="sample-note" role="note"><SampleBadge text={badge} /><span>{SAMPLE_PAGE.note}</span></p>
+          )}
+        </div>
+        <dl class="sample-facts">
+          <div><dt>{L.facts.sector}</dt><dd>{d.sector}</dd></div>
+          <div><dt>{L.facts.city}</dt><dd>{d.city}</dd></div>
+          <div><dt>{L.facts.team}</dt><dd>{d.team}</dd></div>
+          <div><dt>{L.facts.workflow}</dt><dd>{d.workflow}</dd></div>
+          <div class="sample-headline">
+            <dt class="sample-headline-top"><span class="label">{L.headline}</span>{isSample && <SampleBadge text={badge} />}</dt>
+            <dd class="sample-headline-value">{d.headline.value}</dd>
+            <dd class="sample-headline-label">{d.headline.label}</dd>
+          </div>
+        </dl>
+      </div>
+      <nav class="work-onpage" aria-labelledby="sample-onpage-title">
+        <p class="label" id="sample-onpage-title">{L.onPageLabel}</p>
+        <ol>
+          {onPage.map((l, i) => (
+            <li><a href={l.href}><span class="work-onpage-n" aria-hidden="true">{pad(i + 1)}</span>{l.label}</a></li>
+          ))}
+        </ol>
+      </nav>
+      <div class="section-end"><NextCue href={onPage[0]!.href} name={onPage[0]!.label} label={WORK_CUES.start} /></div>
+    </div>
+  </div>
+</section>
+
+<Section id={L.lanes.id} sheet="ink" eyebrow={L.lanes.eyebrow} title={L.lanes.title}
+  next={{ href: onPage[1]!.href, name: onPage[1]!.label, label: WORK_CUES.next }}>
+  <p class="lanes-lead">{L.lanes.lead.replace("{ai}", String(aiSteps)).replace("{total}", String(d.steps.length))}</p>
+  <Screen title={d.workflow} class="lanes-screen">
+    <SampleBadge text={badge} slot="bar" />
+    <div class="lanes">
+      <div class="lanes-head" aria-hidden="true">
+        <span>{L.lanes.step}</span>
+        {lanes.map((l) => <span><i class="lanes-key" data-lane={l}></i>{L.lanes.names[l]}</span>)}
+      </div>
+      <ol class="lanes-list">
+        {d.steps.map((s, i) => (
+          <li class="lanes-step">
+            <span class="lanes-n" aria-hidden="true">{pad(i + 1)}</span>
+            {lanes.map((l) => (
+              <div class:list={["lanes-cell", { "is-on": l === s.owner }]}>
+                {l === s.owner && (
+                  <div class="lanes-card" data-lane={l}>
+                    <span class="lanes-chip"><i class="lanes-key" data-lane={l} aria-hidden="true"></i>{L.lanes.names[l]}</span>
+                    <h3><span class="visually-hidden">{L.lanes.step} {i + 1}, {L.lanes.names[l]}: </span>{s.name}</h3>
+                    <p>{s.why}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </div>
+  </Screen>
+</Section>
+
+<Section id={L.test.id} sheet="terracotta" eyebrow={L.test.eyebrow} title={L.test.title}
+  next={{ href: onPage[2]!.href, name: onPage[2]!.label, label: WORK_CUES.next }}>
+  <div class="sample-pair">
+    <Card edge="terracotta" class="sample-evals">
+      <div class="sample-card-head"><h3>{L.test.evalsTitle}</h3>{isSample && <SampleBadge text={badge} />}</div>
+      <p class="sample-big">{d.evals.passed}<span>/{d.evals.total}</span></p>
+      <p class="sample-lead">{L.test.passedLine}</p>
+      <Screen title={L.test.evalsTitle} class="evals-chart">
+        <div class="evals-bar" role="img" aria-label={L.test.barLabel.replace("{passed}", String(d.evals.passed)).replace("{failed}", String(failed))}>
+          <i class="is-pass" style={`--w:${(d.evals.passed / d.evals.total) * 100}%`}></i>
+          <i class="is-fail"></i>
+        </div>
+        <p class="evals-axis" aria-hidden="true"><span>0</span><span>{d.evals.total}</span></p>
+        <ul class="evals-legend" aria-hidden="true">
+          <li><i class="is-pass"></i>{L.test.passed} {d.evals.passed}</li>
+          <li><i class="is-fail"></i>{L.test.failed} {failed}</li>
+        </ul>
+      </Screen>
+      <p class="sample-sub">{L.test.causes}</p>
+      <ul class="sample-causes">
+        {d.evals.causes.map((c) => <li><b>{c.count}</b> {c.label}</li>)}
+      </ul>
+      <p class="sample-cost"><span class="sample-sub">{L.test.cost}</span><b>{d.evals.costPerTask}</b>{isSample && <SampleBadge text={badge} />}</p>
+    </Card>
+    <Card edge="mustard" class="sample-worth">
+      <div class="sample-card-head"><h3>{L.test.impactTitle}</h3>{isSample && <SampleBadge text={badge} />}</div>
+      <p class="sample-big">{d.headline.value}</p>
+      <p class="sample-lead">{d.headline.label}</p>
+      <dl class="sample-impact">
+        <div><dt>{L.test.impact.revenue}</dt><dd>{d.impact.revenue}</dd></div>
+        <div><dt>{L.test.impact.cost}</dt><dd>{d.impact.cost}</dd></div>
+        <div><dt>{L.test.impact.risk}</dt><dd>{d.impact.risk}</dd></div>
+      </dl>
+    </Card>
+  </div>
+</Section>
+
+<Section id={L.story.id} sheet="sage" eyebrow={L.story.eyebrow} title={L.story.title}>
+  <Card edge="sage" class="sample-story">
+    <div class="prose"><Content /></div>
+  </Card>
+  <Fragment slot="next">
+    <nav class="sample-cues" aria-label={SAMPLE_PAGE.next}>
+      <NextCue href={`/work/${next.id}`} name={next.data.title} label={SAMPLE_PAGE.next} />
+      <NextCue href={SAMPLE_PAGE.back.href} name={SAMPLE_PAGE.back.label} label={WORK_META.crumb} icon="work" />
+    </nav>
+  </Fragment>
+</Section>

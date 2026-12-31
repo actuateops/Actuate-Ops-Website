@@ -242,7 +242,7 @@ export const ABOUT = {
 export const TALK = {
   eyebrow: "Talk to us",
   title: "Tell us what you want to build.",
-  lede: "A short message is enough. We reply within one working day.",
+  lede: "A short message is enough. We usually reply within two working days.",
   primary: { label: "Talk to us", href: "/talk" },
   // WhatsApp label, note and link come from data/site.ts (WHATSAPP, whatsappHref).
   backLabel: "Back to", // DRAFT

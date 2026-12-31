@@ -1,19 +1,78 @@
 ---
-// Chapter: Talk to us. What happens after you write, then the form, with
-// WhatsApp and email beside it. Messages started elsewhere (the calculator)
-// arrive as /talk?task=…, which scripts/apply.ts puts in the task field.
-import Base from "../layouts/Base.astro";
-import Talk from "../components/Talk.astro";
-import PageHead from "../components/shell/PageHead.astro";
-import Room from "../components/shell/Room.astro";
-import TalkSteps from "../components/shell/TalkSteps.astro";
-import { chapter } from "../data/chapters.ts";
-
-const c = chapter("talk");
+// Talk to us (/talk): "inside" the Front office. Intro, what happens after
+// you write (four steps), then the form with WhatsApp and email beside it.
+// The form posts to POST /api/apply (components/town/talk/TalkForm.astro,
+// scripts/town/talk.ts). Messages started elsewhere (the Try your AI OS demo)
+// arrive as /talk?task=…, which fills the task field.
+// Words: src/data/town/talk.ts.
+import Town from "../layouts/Town.astro";
+import Section from "../components/town/Section.astro";
+import Card from "../components/town/Card.astro";
+import Tag from "../components/town/Tag.astro";
+import NextCue from "../components/town/NextCue.astro";
+import BuildingIcon from "../components/town/BuildingIcon.astro";
+import TalkForm from "../components/town/talk/TalkForm.astro";
+import { TALK_META, TALK_INTRO, TALK_STEPS, TALK_FORM, TALK_UI } from "../data/town/talk.ts";
+import { BRAND, stop } from "../data/town/site.ts";
+import "../styles/town/talk.css";
+const here = stop("talk");
+const onPage = [
+  { href: `#${TALK_STEPS.id}`, label: TALK_STEPS.eyebrow },
+  { href: `#${TALK_FORM.id}`, label: TALK_FORM.eyebrow },
+];
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ContactPage",
+  name: TALK_INTRO.eyebrow,
+  description: TALK_META.description,
+  url: "https://actuateops.com/talk",
+  about: { "@id": "https://actuateops.com/#org" },
+  mainEntity: {
+    "@type": "ContactPoint",
+    contactType: "sales",
+    email: BRAND.email,
+    telephone: BRAND.whatsapp.display,
+    areaServed: ["Bengaluru", "Worldwide (remote)"],
+    availableLanguage: ["en"],
+  },
+};
 ---
-
-<Base current="talk" title={c.label} description={c.lede}>
-  <PageHead chapterKey="talk" />
-  <Room id="next-steps" n={1} tone="grid"><TalkSteps /></Room>
-  <Room id="talk" n={2} tone="paper"><Talk eyebrow="Your message" title="Tell us about one task." body={false} /></Room>
-</Base>
+<Town title={TALK_META.title} description={TALK_META.description} current="talk" stop="talk" breadcrumb={[{ label: TALK_META.crumb }]} jsonLd={jsonLd}>
+  <section class="section talk-intro" id="intro" aria-labelledby="talk-page-title">
+    <div class="wrap">
+      <div class="sheet" data-sheet={here.sheet}>
+        <div class="talk-intro-grid">
+          <div class="talk-intro-text">
+            <Tag torn as="p">{TALK_INTRO.eyebrow}</Tag>
+            <h1 id="talk-page-title">{TALK_INTRO.title}</h1>
+            <p class="lede">{TALK_INTRO.lede}</p>
+          </div>
+          <div class="talk-art" aria-hidden="true">
+            <BuildingIcon id="talk" class="talk-art-svg" />
+          </div>
+        </div>
+        <nav class="talk-onpage" aria-labelledby="talk-onpage-title">
+          <p class="label" id="talk-onpage-title">{TALK_UI.onPageLabel}</p>
+          <ol>
+            {onPage.map((l, i) => (
+              <li><a href={l.href}><span class="talk-onpage-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{l.label}</a></li>
+            ))}
+          </ol>
+        </nav>
+        <div class="section-end"><NextCue href={`#${TALK_STEPS.id}`} name={TALK_STEPS.eyebrow} /></div>
+      </div>
+    </div>
+  </section>
+  <Section id={TALK_STEPS.id} sheet="terracotta" eyebrow={TALK_STEPS.eyebrow} title={TALK_STEPS.title} next={TALK_UI.next.steps}>
+    <ol class="talk-steps">
+      {TALK_STEPS.steps.map((s, i) => (
+        <Card as="li" edge="terracotta" class="talk-step" title={s.title} text={s.body}>
+          <span class="talk-step-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+        </Card>
+      ))}
+    </ol>
+  </Section>
+  <Section id={TALK_FORM.id} sheet={here.sheet} eyebrow={TALK_FORM.eyebrow} title={TALK_FORM.title} icon="talk" next={TALK_UI.next.talk}>
+    <TalkForm />
+  </Section>
+</Town>

@@ -1,0 +1,90 @@
+/* Inner page intro (components/town/intro/PageIntro.astro): eyebrow, h1,
+   lede, the place's building in a white card, and the "On this page" list. */
+.page-intro-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+}
+.page-intro-text {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.page-intro h1 {
+  font-size: clamp(36px, 5vw, 62px);
+}
+.page-intro .lede {
+  max-width: 60ch;
+}
+.page-intro-art {
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 2.4vw, 28px);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--edge) var(--sheet-edge), var(--shadow-card);
+}
+.page-intro-svg {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+}
+.page-onpage {
+  display: grid;
+  gap: 10px;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.page-onpage ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+}
+.page-onpage a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur);
+}
+.page-onpage a:hover,
+.page-onpage a:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--control-line);
+  box-shadow: var(--glow);
+}
+.page-onpage-n {
+  color: var(--accent-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 760px) {
+  .page-intro-grid {
+    grid-template-columns: 1fr;
+  }
+  .page-intro-art {
+    order: -1;
+    justify-self: start;
+    max-width: 200px;
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-onpage a {
+    transition: none;
+  }
+  .page-onpage a:hover,
+  .page-onpage a:focus-visible {
+    transform: none;
+  }
+}

@@ -1,7 +1,7 @@
 // End-to-end check of the visitor's path, in headless Chrome against
 // `npm run preview` (wrangler dev on port 8787, local D1):
-//   sort the inbox → approve a message → payoff panel → pause the hero →
-//   an old /#talk link lands on /talk → the X-ray note on /work →
+//   the town's buildings and Pause motion → an old /#talk link lands on
+//   /talk → Try your AI OS carries its choices into the form →
 //   "Talk to us" from the header with only the required fields →
 //   confirmation, then the row is read back from local D1, with the time
 //   its email alert went to the (simulated) send_email binding.
@@ -78,57 +78,36 @@ try {
   await send("Page.navigate", { url: `${base}/` });
   await sleep(2500);
 
-  // 1. Inbox: put the first message in the right lane, the second in a wrong one.
-  const first = await run<{ placed: string; verdict: string; score: string }>(`(async () => {
-    const card = () => document.querySelector("[data-inbox-queue] .mail");
-    card().querySelector('[data-pick="software"]').click();
-    await new Promise(r => setTimeout(r, 700));
-    card().querySelector('[data-pick="you"]').click();
-    await new Promise(r => setTimeout(r, 700));
-    const inv = document.querySelector('[data-lane="software"] [data-mail="invoice"]');
-    const quote = document.querySelector('[data-lane="you"] [data-mail="quote"]');
-    return { placed: !!inv && !!quote ? "both" : "missing", verdict: quote?.querySelector(".mail-verdict").textContent, score: document.querySelector("[data-inbox-score]").textContent };
+  // 1. The town: every building is a link, and motion can be paused.
+  const town = await run<{ buildings: number; paused: string }>(`(() => {
+    const box = document.querySelector("[data-motion-toggle]");
+    box.click();
+    const paused = document.documentElement.dataset.motion ?? "";
+    box.click();
+    return { buildings: document.querySelectorAll("[data-hero] a.bld").length, paused };
   })()`);
-  check(first.placed === "both", `inbox: messages move to the chosen lanes (${first.placed})`);
-  check(/AI/.test(first.verdict), `inbox: a wrong lane says where we'd put it ("${first.verdict}")`);
-  check(/1 of 2 sorted the way we would/.test(first.score), `inbox: score reads "${first.score}"`);
+  check(town.buildings >= 9, `town: ${town.buildings} buildings are links`);
+  check(town.paused === "paused", `town: Pause motion pauses ("${town.paused}")`);
 
-  const sorted = await run<{ remaining: number; approved: boolean; score: string }>(`(async () => {
-    document.querySelector("[data-inbox-sort]").click();
-    await new Promise(r => setTimeout(r, 700));
-    const btn = document.querySelector('[data-mail="discount"] [data-approve]');
-    btn.click();
-    await new Promise(r => setTimeout(r, 300));
-    return { remaining: document.querySelectorAll("[data-inbox-queue] .mail").length, approved: btn.disabled && btn.textContent === "Approved", score: document.querySelector("[data-inbox-score]").textContent };
-  })()`);
-  check(sorted.remaining === 0, "inbox: “Sort the rest our way” empties the queue");
-  check(sorted.approved && /1 approved by you/.test(sorted.score), `inbox: approving counts ("${sorted.score}")`);
-
-  // 2. Inbox payoff panel appears once everything is sorted.
-  const payoff = await run<string>(`(() => { const p = document.querySelector("[data-inbox-done]"); return p.hidden ? "hidden" : p.textContent.replace(/\\s+/g, " ").trim(); })()`);
-  check(/3 for plain software, 3 for AI, 2 for you/.test(payoff), `inbox: payoff panel ("${payoff.slice(0, 80)}…")`);
-
-  // 3. Hero motion can be paused.
-  const paused = await run<string>(`(() => { const b = document.querySelector("[data-motion-toggle]"); b.click(); const r = b.getAttribute("aria-pressed") + " " + document.querySelector("[data-hero]").classList.contains("motion-paused"); b.click(); return r; })()`);
-  check(paused === "true true", `hero: motion pauses ("${paused}")`);
-
-  // 4. Old links to the one-page site open the page their section moved to.
+  // 2. Old links to the one-page site open the page their section moved to.
   await send("Page.navigate", { url: `${base}/?task=Quotes#talk` });
-  const moved = await waitFor(`location.pathname === "/talk" && document.querySelector('textarea[name="task"]').value === "Quotes"`, 8000);
+  const moved = await waitFor(`location.pathname.replace(/\\/$/, "") === "/talk" && document.querySelector('textarea[name="task"]').value === "Quotes"`, 8000);
   check(moved, "moved: /?task=…#talk opens /talk with the task filled in");
 
-  // 5. X-ray is "coming soon": a note on the Work page, no form.
-  await send("Page.navigate", { url: `${base}/work` });
+  // 3. Try your AI OS: "Send me a version for my business" carries the choices into the form.
+  await send("Page.navigate", { url: `${base}/ai-os#try` });
   await sleep(1500);
-  const soon = await run<{ form: boolean; kicker: string }>(`({
-    form: !!document.querySelector("[data-xray-form]"),
-    kicker: document.querySelector("#xray .section-eyebrow").textContent.trim(),
-  })`);
-  check(!soon.form && /Coming soon/.test(soon.kicker), `x-ray: coming soon on /work ("${soon.kicker}")`);
+  await run(`document.querySelector("[data-send-version]").click()`);
+  const carried = await waitFor(`location.pathname.replace(/\\/$/, "") === "/talk" && /Modules:/.test(document.querySelector('textarea[name="task"]').value)`, 8000);
+  check(carried, "try: the sample's business type and modules arrive in the task field");
 
-  // 6. Talk to us, from the header: only four fields are required.
-  await run(`document.querySelector(".cmast-cta").click()`);
-  await waitFor(`location.pathname === "/talk" && !!document.querySelector("[data-apply-form]")`, 8000);
+  // 4. From another page, the header's Talk to us opens the form.
+  await send("Page.navigate", { url: `${base}/work` });
+  await sleep(1200);
+
+  // 5. Talk to us, from the header: only four fields are required.
+  await run(`document.querySelector(".top-cta").click()`);
+  await waitFor(`location.pathname.replace(/\\/$/, "") === "/talk" && !!document.querySelector("[data-apply-form]")`, 8000);
   await sleep(800);
   await run(`(() => {
     const f = document.querySelector("[data-apply-form]");
@@ -136,7 +115,7 @@ try {
     set("name", "Flow Test");
     set("email", "flow.test@example.com");
     set("business", "Flow Test Traders");
-    set("task", "We answer quote requests by hand from a Google Sheet.");
+    set("task", "We need a new website and want more enquiries from Google.");
     f.querySelector('input[name="consent"]').click();
   })()`);
 
@@ -167,7 +146,7 @@ try {
   rmSync(profile, { recursive: true, force: true });
 }
 
-// 4. The application landed in local D1, with the X-ray, and is then removed.
+// 6. The message landed in local D1, and is then removed.
 try {
   const out = execFileSync(
     "npx",

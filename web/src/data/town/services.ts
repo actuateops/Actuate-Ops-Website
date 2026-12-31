@@ -489,7 +489,7 @@ export const TALK_BAND = {
   id: "talk",
   eyebrow: "Talk to us",
   title: "Tell us what you want to build.",
-  lede: "A short message is enough. We reply within one working day.",
+  lede: "A short message is enough. We usually reply within two working days.",
   primary: { label: "Talk to us", href: "/talk" },
 };
 

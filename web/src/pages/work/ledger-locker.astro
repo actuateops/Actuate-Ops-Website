@@ -2,12 +2,16 @@
 // Case study: from a folder of bills to a product you can build. Real client
 // work told without the client's name, amounts or project status (rules in
 // .kiro/steering/case-study-rules.md). All text is in
-// data/ledger-locker.json. Eight sections, each in a room of its own,
-// with the section bar from the chapter pages.
+// data/ledger-locker.json. The head, then eight parts, each on a town sheet
+// of its own that ends with a next cue.
+// Styles: styles/town/case-bridge.css maps the old tokens and base classes
+// the case components use onto Paper cut (scoped to .cs-page), then
+// styles/case-study.css styles the parts. Behaviour: scripts/case-study.ts.
+import "../../styles/town/work.css";
+import "../../styles/town/case-bridge.css";
 import "../../styles/case-study.css";
-import Base from "../../layouts/Base.astro";
-import Room from "../../components/shell/Room.astro";
-import NextChapter from "../../components/shell/NextChapter.astro";
+import Town from "../../layouts/Town.astro";
+import NextCue from "../../components/town/NextCue.astro";
 import CaseHead from "../../components/case/CaseHead.astro";
 import Idea from "../../components/case/Idea.astro";
 import Questions from "../../components/case/Questions.astro";
@@ -17,21 +21,57 @@ import Plan from "../../components/case/Plan.astro";
 import Costs from "../../components/case/Costs.astro";
 import Build from "../../components/case/Build.astro";
 import WorkWithUs from "../../components/case/WorkWithUs.astro";
-import { roomProps } from "../../data/chapters.ts";
+import { stop, type Sheet } from "../../data/town/site.ts";
+import { WORK_META, WORK_CUES } from "../../data/town/work.ts";
 import { CASE } from "../../data/ledger-locker.ts";
 
 const sections = CASE.sections.map((s) => ({ id: s.id, label: s.eyebrow }));
 const parts = [Idea, Questions, Studied, Decisions, Plan, Costs, Build, WorkWithUs];
+// The head is on the Work gallery's sheet; the parts alternate so neighbours differ.
+const sheets: Sheet[] = ["pink", "ink", "terracotta", "sage", "ink", "pink", "sage", "terracotta"];
+const pad = (n: number) => String(n).padStart(2, "0");
+const about = stop("about");
 ---
-
-<Base current="work" title={`${CASE.meta.name}: ${CASE.meta.title}`} description={CASE.meta.subtitle}>
-  <CaseHead sections={sections} />
-  {parts.map((Part, i) => (
-    <Room {...roomProps(sections, i)}><Part /></Room>
-  ))}
-  <NextChapter after="work" />
-</Base>
-
+<Town
+  title={`${CASE.meta.name}: ${CASE.meta.title}`}
+  description={CASE.meta.subtitle}
+  current="work"
+  breadcrumb={[{ label: WORK_META.crumb, href: "/work" }, { label: CASE.meta.name }]}
+  stop="work"
+>
+  <div class="cs-page">
+    <section class="cs-room cs-intro" id="intro" aria-labelledby="cs-title">
+      <div class="wrap">
+        <div class="sheet" data-sheet="mustard">
+          <CaseHead sections={sections} />
+          <div class="section-end"><NextCue href={`#${sections[0]!.id}`} name={sections[0]!.label} label={WORK_CUES.start} /></div>
+        </div>
+      </div>
+    </section>
+    {parts.map((Part, i) => {
+      const after = sections[i + 1];
+      return (
+        <div class="cs-room" style={`--n: "${pad(i + 1)}"`}>
+          <div class="wrap">
+            <div class="sheet" data-sheet={sheets[i]}>
+              <Part />
+              <div class="section-end">
+                {after ? (
+                  <NextCue href={`#${after.id}`} name={after.label} label={WORK_CUES.next} />
+                ) : (
+                  <div class="cs-cues">
+                    <NextCue href="/work" name={CASE.labels.backToWork} label={WORK_META.crumb} icon="work" />
+                    <NextCue href={about.href} name={about.name} label={WORK_CUES.nextStop} icon="about" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</Town>
 <script>
   import "../../scripts/case-study.ts";
 </script>

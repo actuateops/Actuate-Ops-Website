@@ -1,66 +1,40 @@
 ---
-import Base from "../layouts/Base.astro";
-import { BRAND } from "../data/site.ts";
+// Privacy (/privacy): what the site keeps, for how long, and why. A readable
+// prose card on a sheet. Words: src/data/town/legal.ts (PRIVACY); {email}
+// and {whatsapp} in the text become the email link and the WhatsApp number.
+import Town from "../layouts/Town.astro";
+import Tag from "../components/town/Tag.astro";
+import NextCue from "../components/town/NextCue.astro";
+import { PRIVACY } from "../data/town/legal.ts";
+import { BRAND, stop } from "../data/town/site.ts";
+import "../styles/town/legal.css";
+const parts = (text: string) => text.split(/(\{email\}|\{whatsapp\})/).filter(Boolean);
+const home = stop("home");
 ---
-
-<Base title="Privacy" description="What actuateops.com keeps about visitors, for how long, and why.">
-  <section class="prose-page">
-    <p class="section-eyebrow">Privacy</p>
-    <h1>What we keep, and why.</h1>
-    <div class="prose">
-      <h2>Browsing</h2>
-      <p>
-        This site sets no cookies and uses no analytics or tracking. Fonts and scripts come from this site. The one
-        exception is Cloudflare Turnstile, the spam check described below, which loads only when you start using a form.
-      </p>
-      <p>
-        If you pause the moving pictures at the top of the home page, your browser remembers that until you close the tab
-        (session storage). It never leaves your device.
-      </p>
-
-      <h2>Messages you send us</h2>
-      <p>
-        When you use “Talk to us” we keep what you send: your name, email and business, the task you describe, and anything
-        optional you add (phone, city, team size, how you'd like to work, a note). We use it only to reply and plan the
-        work, keep it for 12 months, then delete it automatically. A copy also comes to our email inbox so we can reply
-        quickly, and we delete those copies within 12 months too. Email{" "}
-        <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a> to have it deleted sooner.
-      </p>
-
-      <h2>WhatsApp</h2>
-      <p>
-        The WhatsApp links on this site open WhatsApp with a first message written for you. Nothing is sent until you
-        press send in WhatsApp, and this site never sees the chat. Messages you send reach our WhatsApp number
-        ({BRAND.whatsapp.display}) and are handled by WhatsApp under its own privacy policy. We use them only to reply and
-        plan the work, and delete the chat when you ask.
-      </p>
-
-      <h2>The “What's it worth?” calculator</h2>
-      <p>
-        The numbers you type into the calculator are worked out on the page, in your browser. They aren't sent or saved.
-        If you choose to send them to us, they're copied into the “Talk to us” form or a WhatsApp message, and nothing
-        goes until you send it yourself.
-      </p>
-
-      <h2>The workflow X-ray (coming soon)</h2>
-      <p>
-        When the X-ray opens, what you type will be sent to an AI model (Workers AI, run by Cloudflare) to make the sketch,
-        and then discarded. We won't store it. We'll keep a short record of each run for 90 days: when it happened, which
-        model answered, how long it took and whether the answer passed our checks, with nothing you typed.
-      </p>
-
-      <h2>Spam protection</h2>
-      <p>
-        The forms use Cloudflare Turnstile to keep bots out. It loads only when you start using a form. To limit how often
-        a form can be sent, we count requests per hour using a scrambled code made from your connection's address. The code
-        changes every day, can't be turned back into the address, and is deleted after two hours.
-      </p>
-
-      <h2>Where it's kept</h2>
-      <p>
-        Everything is stored and processed on Cloudflare's network, apart from the email copy of your message, which is
-        kept in our mailbox. We don't sell or share it.
-      </p>
+<Town title={PRIVACY.meta.title} description={PRIVACY.meta.description} current="none" breadcrumb={[{ label: PRIVACY.crumb }]}>
+  <section class="section legal" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div class="sheet" data-sheet="sage">
+        <div class="legal-head">
+          <Tag torn as="p">{PRIVACY.eyebrow}</Tag>
+          <h1 id="privacy-title">{PRIVACY.title}</h1>
+        </div>
+        <article class="card legal-prose" data-edge="sage">
+          {PRIVACY.sections.map((sec) => (
+            <section aria-label={sec.title}>
+              <h2>{sec.title}</h2>
+              {sec.paras.map((para) => (
+                <p>
+                  {parts(para).map((p) =>
+                    p === "{email}" ? <a href={`mailto:${BRAND.email}`}>{BRAND.email}</a> : p === "{whatsapp}" ? BRAND.whatsapp.display : p,
+                  )}
+                </p>
+              ))}
+            </section>
+          ))}
+        </article>
+        <div class="section-end"><NextCue href={home.href} name={home.name} icon="home" /></div>
+      </div>
     </div>
   </section>
-</Base>
+</Town>

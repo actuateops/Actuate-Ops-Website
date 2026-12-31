@@ -1,10 +1,12 @@
-// How we work (components/town/how/HowWeWork.astro): the sticky dashboard
-// follows the stage in view. The HTML already holds every panel in its final
-// state; this script shows one panel at a time and, when motion is allowed,
-// replays it slowly: the title swaps, the stat counts up, list items tick one
-// by one and the Partner chart draws. Reduced motion, Pause motion and phones
-// get the final states straight away. Markers (01/02/03) jump to a stage.
-import { isCalm } from "./motion.ts";
+// How we work (components/town/how/HowWeWork.astro). The HTML already holds
+// every panel in its final state. Wide screens: the sticky dashboard follows
+// the stage in view; this script shows one panel at a time and replays it
+// slowly (the title swaps, the stat counts up, list items tick one by one and
+// the Partner chart draws). Narrow screens: each stage has its own panel under
+// it, replayed when it scrolls into view. Phones animate too (it's cheap);
+// only reduced motion and Pause motion get the final states straight away.
+// Markers (01/02/03) jump to a stage.
+import { isPaused, isReduced } from "./motion.ts";
 
 const WIDE = matchMedia("(min-width: 901px)");
 const fmt = (n: number) => Math.round(n).toLocaleString("en-GB");
@@ -14,35 +16,36 @@ const CHART_MS = 2600;
 const FIRST_TICK_MS = 700;
 const TICK_GAP_MS = 650;
 
-export function initHow(root: HTMLElement) {
-  const stages = [...root.querySelectorAll<HTMLElement>("[data-how-stage]")];
-  const panels = [...root.querySelectorAll<HTMLElement>("[data-how-panel]")];
-  const markers = [...root.querySelectorAll<HTMLAnchorElement>("[data-how-marker]")];
-  const screen = root.querySelector<HTMLElement>(".how-screen");
-  if (!stages.length || panels.length !== stages.length || !screen) return;
-  root.dataset.howLive = "";
+/** True when the dashboard may animate. */
+const moving = () => !isReduced() && !isPaused();
 
-  let active = -1;
-  let playedFor = -1;
+function finalState(panel: HTMLElement) {
+  for (const el of panel.querySelectorAll<HTMLElement>("[data-to]")) el.textContent = fmt(Number(el.dataset.to));
+  for (const li of panel.querySelectorAll(".how-item")) li.classList.add("is-in");
+  for (const b of panel.querySelectorAll<HTMLElement>("[data-how-bar]")) b.style.setProperty("--p", `${b.dataset.p}%`);
+  const clip = panel.querySelector<SVGRectElement>("[data-how-clip]");
+  clip?.setAttribute("width", clip.dataset.w ?? "0");
+  panel.classList.remove("is-entering");
+}
+
+/** Back to the start: counters at their first value, nothing ticked. */
+function startState(panel: HTMLElement) {
+  for (const el of panel.querySelectorAll<HTMLElement>("[data-to]")) el.textContent = fmt(Number(el.dataset.from ?? 0));
+  for (const b of panel.querySelectorAll<HTMLElement>("[data-how-bar]")) b.style.setProperty("--p", "0%");
+  for (const li of panel.querySelectorAll(".how-item")) li.classList.remove("is-in");
+  panel.querySelector<SVGRectElement>("[data-how-clip]")?.setAttribute("width", "0");
+  panel.classList.remove("is-entering");
+}
+
+/** Plays one panel at a time; play() cancels the previous run. */
+function player() {
   let run = 0;
-  let visible = false;
-  let lockUntil = 0;
   const timers: number[] = [];
   const stop = () => {
     run++;
     for (const t of timers.splice(0)) clearTimeout(t);
   };
-
-  function finalState(panel: HTMLElement) {
-    for (const el of panel.querySelectorAll<HTMLElement>("[data-to]")) el.textContent = fmt(Number(el.dataset.to));
-    for (const li of panel.querySelectorAll(".how-item")) li.classList.add("is-in");
-    for (const b of panel.querySelectorAll<HTMLElement>("[data-how-bar]")) b.style.setProperty("--p", `${b.dataset.p}%`);
-    const clip = panel.querySelector<SVGRectElement>("[data-how-clip]");
-    clip?.setAttribute("width", clip.dataset.w ?? "0");
-    panel.classList.remove("is-entering");
-  }
-
-  function play(panel: HTMLElement) {
+  const play = (panel: HTMLElement) => {
     stop();
     const my = run;
     const nums = [...panel.querySelectorAll<HTMLElement>("[data-to]")];
@@ -50,12 +53,7 @@ export function initHow(root: HTMLElement) {
     const items = [...panel.querySelectorAll<HTMLElement>(".how-item")];
     const clip = panel.querySelector<SVGRectElement>("[data-how-clip]");
     const clipW = Number(clip?.dataset.w ?? 0);
-    // Back to the start, then build up again.
-    for (const el of nums) el.textContent = fmt(Number(el.dataset.from ?? 0));
-    for (const b of bars) b.style.setProperty("--p", "0%");
-    for (const li of items) li.classList.remove("is-in");
-    clip?.setAttribute("width", "0");
-    panel.classList.remove("is-entering");
+    startState(panel);
     void panel.offsetWidth;
     panel.classList.add("is-entering");
 
@@ -77,7 +75,62 @@ export function initHow(root: HTMLElement) {
     items.forEach((li, k) => {
       timers.push(window.setTimeout(() => my === run && li.classList.add("is-in"), FIRST_TICK_MS + k * TICK_GAP_MS));
     });
-  }
+  };
+  return { play, stop };
+}
+
+/** Narrow screens: the panel under each stage replays when it comes into view. */
+function initInline(panels: HTMLElement[]) {
+  const players = new Map(panels.map((p) => [p, player()]));
+  const seen = new Set<HTMLElement>();
+  if (moving()) panels.forEach(startState);
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const panel = e.target as HTMLElement;
+        const pl = players.get(panel)!;
+        if (e.isIntersecting) {
+          seen.add(panel);
+          if (moving()) pl.play(panel);
+          else finalState(panel);
+        } else if (seen.has(panel)) {
+          seen.delete(panel);
+          pl.stop();
+          // Out of view: ready to replay next time (or final when calm).
+          if (moving()) startState(panel);
+          else finalState(panel);
+        }
+      }
+    },
+    { threshold: 0.35 },
+  );
+  for (const p of panels) io.observe(p);
+  document.addEventListener("town:motion", () => {
+    if (moving()) return;
+    for (const [p, pl] of players) {
+      pl.stop();
+      finalState(p);
+    }
+  });
+}
+
+export function initHow(root: HTMLElement) {
+  const stages = [...root.querySelectorAll<HTMLElement>("[data-how-stage]")];
+  const panels = [...root.querySelectorAll<HTMLElement>("[data-how-panel]")];
+  const inline = [...root.querySelectorAll<HTMLElement>("[data-how-inline]")];
+  const markers = [...root.querySelectorAll<HTMLAnchorElement>("[data-how-marker]")];
+  const screen = root.querySelector<HTMLElement>(".how-dash .how-screen");
+  if (!stages.length || panels.length !== stages.length || !screen) return;
+  root.dataset.howLive = "";
+  if (inline.length) initInline(inline);
+
+  let active = -1;
+  let playedFor = -1;
+  let visible = false;
+  let lockUntil = 0;
+  const dash = player();
+  const stop = dash.stop;
+  const play = dash.play;
 
   function show(i: number) {
     if (i === active) return;
@@ -93,7 +146,7 @@ export function initHow(root: HTMLElement) {
     panels.forEach((p, k) => p.classList.toggle("is-active", k === i));
     root.dispatchEvent(new CustomEvent("how:stage", { bubbles: true, detail: { index: i, name: stages[i]!.dataset.stageName } }));
     const panel = panels[i]!;
-    if (visible && !isCalm()) {
+    if (visible && moving()) {
       playedFor = i;
       play(panel);
     } else finalState(panel);
@@ -110,8 +163,10 @@ export function initHow(root: HTMLElement) {
   }
 
   function update() {
-    if (WIDE.matches && performance.now() >= lockUntil) show(inView());
-    if (visible && playedFor !== active && !isCalm()) {
+    // The stage in view lights up on every width; the sticky dashboard only
+    // shows on wide screens (narrow ones have a panel under each stage).
+    if (performance.now() >= lockUntil) show(inView());
+    if (visible && playedFor !== active && moving()) {
       playedFor = active;
       play(panels[active]!);
     }
@@ -137,7 +192,7 @@ export function initHow(root: HTMLElement) {
   addEventListener("scroll", onScroll, { passive: true });
   WIDE.addEventListener("change", update);
   document.addEventListener("town:motion", () => {
-    if (isCalm() && active >= 0) {
+    if (!moving() && active >= 0) {
       stop();
       finalState(panels[active]!);
     }
@@ -155,15 +210,14 @@ export function initHow(root: HTMLElement) {
       lockUntil = performance.now() + 1500;
       show(k);
       const top = stages[k]!.getBoundingClientRect().top + scrollY - innerHeight * 0.3;
-      scrollTo({ top, behavior: isCalm() ? "auto" : "smooth" });
+      scrollTo({ top, behavior: !moving() ? "auto" : "smooth" });
       addEventListener("scrollend", () => (lockUntil = 0), { once: true });
     });
   }
 
   for (const chart of root.querySelectorAll<HTMLElement>("[data-how-chart]")) wireChart(chart);
 
-  // Phones and the stacked layout start on the last stage (the final state).
-  show(WIDE.matches ? inView() : stages.length - 1);
+  show(inView());
 }
 
 /** Hover card on the area chart: pointer, or focus and the arrow keys. */

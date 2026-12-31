@@ -278,6 +278,8 @@ export const TRY_UI = {
   howAuto: "Done on its own",
   howBack: "Back with the agent",
   noScript: "Changing the sample needs JavaScript. Without it you see the default sample day.",
+  toControls: "Change the sample", // DRAFT (phones: link from the screen to the choices)
+  toScreen: "See your sample screen", // DRAFT (phones: link from the choices back to the screen)
 };
 
 export const SEND = {
