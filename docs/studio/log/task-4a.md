@@ -1,5 +1,5 @@
 ## Task 4a: the design kit (slot b, studio/task-4a)
-Started 22:29, finished 23:12. Status: done.
+Started 22:29, finished 23:00. Status: done.
 - Built:
   - **Figtree**: `os/public/fonts/figtree.woff2` (the latin variable font, weights 300 to 900, 20 KB, fetched through Google Fonts' CSS API with a Chrome user agent) and `figtree-OFL.txt` (from google/fonts). `font-display: swap`, Google's latin `unicode-range`, so ₹ and Indian scripts fall back to the system fonts, and the system stack is the fallback.
   - **`shared/products/studio/colours.ts`**: a fill and text colour for each `StatusColour`, a strip and title shade for each `GroupColour`, priority fills, the surface colours from section 11, avatar colours, and pure `rgbOf()`, `luminance()` and `contrast()` (WCAG). Section 11's values all pass, except Low priority's suggested dark text (`#323338` on `#579bfc` is 4.50:1, on the line), so Low uses `#1f2023` (5.8:1). The title shades are new: blue `#1d5fc4`, purple `#7a33b8`, green `#007a47`, orange `#a35c00`, red `#c21e3a`, teal `#00708a`, pink `#b3237f`, navy `#225091` (the strip itself), brown `#7f5236`, grey `#5f6670`.
