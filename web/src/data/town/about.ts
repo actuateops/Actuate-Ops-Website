@@ -65,7 +65,6 @@ export const TEAM = {
         "Neelesh has spent more than twelve years building enterprise software inside Amadeus and SAP, two of the companies the travel and business worlds run on. Today he leads AI workflow adoption for 20+ designers across France and India, and is PMI-certified in applying generative AI to project delivery.",
         "At Actuate Ops he designs and builds every system, from websites and apps to AI agents. He sits with your team, finds the details nobody wrote down, and makes sure a person approves anything that matters.",
       ],
-      link: { href: "https://neeleshjain.com", label: "neeleshjain.com" },
     },
     {
       name: "Twinkle Jain",
