@@ -78,7 +78,7 @@ export function TimelineView({ projectId }: { projectId: string }) {
                 <div className="sv-tl__months">
                   {L.months.map((m) => (
                     <span key={m.key} style={{ left: m.x, width: m.width }}>
-                      {m.width >= 84 ? m.label : m.width >= 36 ? m.label.slice(0, 3) : ""}
+                      <span>{m.width >= 84 ? m.label : m.width >= 36 ? m.label.slice(0, 3) : ""}</span>
                     </span>
                   ))}
                 </div>
@@ -143,7 +143,7 @@ export function TimelineView({ projectId }: { projectId: string }) {
                             </div>
                             <div className="sv-tl__track">
                               <Link to={href(r.item.id)} tabIndex={-1} aria-hidden="true" className="sv-tl__bar" style={{ left: r.x, width: r.width, background: f.fill, color: f.text }} title={`${r.item.title} · ${words} · ${when}`}>
-                                {r.inside ? r.label : ""}
+                                {r.inside && <span>{r.label}</span>}
                               </Link>
                               {!r.inside && (
                                 <span className="sv-tl__after" style={{ left: r.x + r.width + 6 }} aria-hidden="true">
