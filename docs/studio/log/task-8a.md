@@ -1,0 +1,76 @@
+## Task 8a: service playbooks (slot c, studio/task-8a)
+Started 22:29, finished 22:53. Status: done.
+- Built:
+  - **`os/shared/products/studio/playbooks.ts`**, the entry point other tasks import (the path section 7 names). It exports:
+    - `PLAYBOOKS`: the seven built-in playbooks, one per service, in the order of `SERVICES`. They are frozen.
+    - `playbookFor(service, saved?)`: a saved playbook for that service if one is given (one playbook, or the list of every saved one), otherwise the built-in one. It always returns a copy.
+    - `planFromPlaybook(playbook, start)`: pure. It returns the stages (name, colour, order, `client_visible: true`), items (title, start, due, priority, show_client, description, order, status `not_started`), deliverables (state `draft`), requests (due dates, status `open`) and access items (status `needed`), plus `service`, `billing`, the playbook's name and `end` (the last item's due date). Records don't exist yet, so links are indexes: an item's `stage` is the index in `stages`, and a deliverable's `item` is the index in `items`. An invalid playbook or start date throws a `PlaybookError` whose `errors` name each field.
+    - `validatePlaybook(p)`: takes anything, for example an edited playbook from a request. It returns `FieldError[]` (the platform's `{ field, message }`) with paths such as `stages[1].items[0].days`. It checks known services, billing, colours, priorities, systems and kinds; unique stage names, item titles within a stage, deliverable and request titles, and access items; whole-day offsets inside 365 days, with each item at least 1 day long; deliverables pointing at a real stage and an item in that stage; text lengths and list sizes (`PLAYBOOK_LIMITS`); and no wording that asks for a secret (`SECRET_WORDS`) in any text field.
+    - It also re-exports the types, `BILLINGS`, `DELIVERABLE_KINDS`, `isDate` and `steps()`.
+  - **`os/shared/products/studio/playbooks/`**:
+    - `types.ts`: Playbook, its parts, and the plan types;
+    - `access.ts`: the access steps several playbooks share;
+    - one file per service: `website.ts`, `branding.ts`, `seo.ts`, `marketing.ts`, `crm.ts`, `ai_os.ts` and `other.ts`.
+  - **The playbooks:**
+    - Website: Kick-off, Content check, Design, Build and test, Launch (planned for days 32 to 34), Aftercare to day 62. 29 items.
+    - Branding: Discovery, Concepts, Refine, Brand kit. 39 days.
+    - SEO, monthly: three weeks of set-up (audit, Search Console, Analytics, Business Profile, listings, target searches, starting-point report), then the first month of work (new pages, a guide, Business Profile updates, listings, technical checks, the monthly report and a review call).
+    - Digital marketing, monthly: Set-up (accounts, past campaigns, tracking, audiences), Campaign plan, Launch, Optimise, Report.
+    - CRM set-up: Discovery of the current process, Set-up (pipeline, fields, users, sources, reminders), Import, Training, Go-live after a two-week trial run.
+    - AI OS rollout: Audit, Test on past work, Shadow mode, Assisted, Live. Each stage ends in a review with the client before the next starts.
+    - Other: Plan, Do the work, Hand over.
+  - **`docs/studio/playbooks.md`**: the review page, one section per playbook, with stages and items (days, whether the client sees each one, priority, description), deliverables, requests, and access with its steps. It starts with a line saying the content is the agent's draft for Neelesh to correct. It was generated from the code by a throwaway script, which isn't committed.
+- **Access steps checked on 31 December 2026**, read-only, against these pages. Neelesh should confirm them before a client sees them: menus change often.
+  - Google Search Console, users and permissions: support.google.com/webmasters/answer/7687615 (read in full).
+  - Google Analytics 4, adding users: support.google.com/analytics/answer/9305788 (read in full).
+  - Google Business Profile, owners and managers: support.google.com/business/answer/3403100 (read in full).
+  - Google Ads, granting access: support.google.com/google-ads/answer/6372672; access levels: support.google.com/google-ads/answer/9978556 (read in full).
+  - Cloudflare, members: developers.cloudflare.com/fundamentals/manage-members/manage/; roles, including Domain DNS: developers.cloudflare.com/fundamentals/manage-members/roles/ (read in full).
+  - GoDaddy, Delegate Access: godaddy.com/help/invite-a-delegate-to-access-my-godaddy-account-12376 (read in full). The level names were seen only in search snippets, so the steps describe the level ("domains and DNS, no purchases or transfers") instead of naming it.
+  - Namecheap, Share Access under Sharing & Transfer, and Hostinger, Account Sharing: from their own help pages' search snippets; the pages didn't load in full.
+  - Wix, Roles & Permissions, then Invite People: a search snippet from support.wix.com. WordPress (Users, then Add New User) wasn't checked.
+  - **Least certain: Meta Business Suite and WhatsApp.** Meta's help centre needs JavaScript and couldn't be read. The partner steps (Settings, then Partners, then Add, then "Give a partner access to your assets") and the WhatsApp steps (Accounts, then WhatsApp accounts, which may be called Messaging accounts, then Partners, then Assign partner) come from Meta's developer docs and from partner guides (360dialog and agency help pages). Please check them on a real business portfolio.
+- Tests: new `test/studio/playbooks.test.ts`, 61 tests:
+  - every built-in playbook is valid and the brief's stages, deliverables, requests and access are there;
+  - unique stage names, known and distinct colours, known priorities and systems;
+  - every item starts on day 0 or later, takes 1 to 30 days, and ends before day 90, with the stages in order;
+  - every stage shows the client something, and every deliverable is linked to an item;
+  - no "password", "passcode" or "login details" (nor `SECRET_WORDS`) in any string;
+  - access steps are numbered lines that add a user or a partner, or need no user;
+  - dates across a month end, a leap day and a year end; the plan's shape and statuses; purity;
+  - every built-in playbook planned from 31 January;
+  - bad start dates and invalid playbooks refused;
+  - `playbookFor` with nothing saved, one saved, a list, another service's, and an unknown service;
+  - validation names the field for each of 32 kinds of bad input, refuses six ways of asking for a secret, allows "PIN code" and "sign in", lists every problem at once, and caps stages.
+  - Full run 26 files / 449 tests passed (388 before, plus 61); check passed.
+- Screens: none. This task has no UI.
+- Shared changes: none. It reads `addDays` (`shared/dates.ts`) and the `FieldError` type (`shared/schema.ts`) without changing them.
+- Decisions to review:
+  - **Files.** `playbooks.ts` stays the import path from section 7, so tasks 8b and 23 can import it unchanged. The content, about 600 lines, sits in a `playbooks/` folder beside it.
+  - **Days** are calendar days, weekends included. Day 0 is the start date, and an item is due on `start + days - 1`, so a 1-day item is due the day it starts. The review page counts from day 1.
+  - **Monthly playbooks** plan the set-up and the first month only (see the questions).
+  - **Deliverables name their item.** Besides the brief's title, kind and stage, each deliverable may name the item in its stage that produces it (`item`). The deliverable record in section 8 has `item_id` but no stage field, so without this link the stage would be lost when the record is created. Every built-in deliverable names one.
+  - **Monthly reports aren't deliverables:** they belong to Monthly reports (task 16). The SEO starting-point report is a board item only.
+  - **`how` is one text** of numbered lines ("1. …" then "2. …" on the next line), the same text the access record's `how` field gets. Task 13 can show it with its line breaks, or split it into a list.
+  - **Least privilege:**
+    - Search Console: Full, not Owner;
+    - Analytics: Editor (to set up enquiry tracking);
+    - Business Profile: Manager;
+    - Google Ads: Standard (or our manager account's link);
+    - Meta and WhatsApp: partner access for our business, without full control;
+    - registrar: domain and DNS only, no purchases or transfers;
+    - Cloudflare: the Domain DNS role on the one domain;
+    - email: no user at all, just the provider's name and a screen-share if a setting must change;
+    - site hosting: an admin user;
+    - the client's own tools: the same role their staff use, read-only where offered.
+  - **The steps say "our team email"** and "the business portfolio ID we send you", with no placeholders, so nothing can show raw `{braces}`. Task 13 should show the agency's team email (and its Meta business portfolio ID and Google Ads manager account) on the portal's Access page.
+  - **Secret wording is refused in every text field**, not just `how` and `details`: password, passcode, pass phrase, login or sign-in details or credentials, credentials, one-time code or password, and OTP. "PIN code" (an Indian postcode) and "sign in" are allowed.
+  - **`DELIVERABLE_KINDS` and `BILLINGS`** are defined in `playbooks/types.ts`, because `vocab.ts` doesn't have them. If task 3's entity files define the same options, one should import the other when the branches are merged.
+  - **Strict handling of bad input.** `planFromPlaybook` refuses an invalid playbook instead of planning part of it. `playbookFor` doesn't validate saved playbooks: 8b validates on save, and the planner validates again.
+  - **The wording and durations are the agent's drafts.** The few numbers in the `about` lines ("the fifth week", "about six weeks", "a two-week trial run", "three weeks of set-up") come from the playbooks' own offsets. Nothing names or describes a real client.
+  - **No access items** for Branding and Other. CRM asks for website form access and the client's current tools only. If the CRM will send email from the client's domain, add DNS.
+- Questions for the morning:
+  - **Months after the first.** Should later months of SEO and digital marketing be planned automatically, for example by a monthly job or a "Plan next month" button that copies the repeating stages? If so, which stages repeat: SEO's "Monthly work", and marketing's "Optimise" and "Report"? Nothing does this yet.
+  - **Search Console for websites.** Full or Owner? Owner is needed only to add users, to move the site to a new address (Change of Address) and for some links to other tools. I chose Full.
+  - **Meta and WhatsApp menu names:** please confirm them on a real business portfolio (see the sources above).
+- Not done: nothing from task 8a. The review page's generator wasn't kept, so after corrections in the code the page needs updating by hand, or regenerating by an agent.
