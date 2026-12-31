@@ -22,5 +22,23 @@ export const studio: ShootProduct = {
     ["client-details", "/clients/cli_demo_saffron/details"],
     ["projects", "/projects"],
     ["project", "/projects/pro_demo_saffron_web"],
+    // The client portal (task 9): its link first (it signs the browser in as the contact, then shows home), then its pages.
+    ["portal-link", "/p/studio/link/{portalToken}"],
+    ["portal-home", "/p/studio"],
+    ["portal-projects", "/p/studio/projects"],
+    ["portal-project", "/p/studio/projects/{portalProject}"],
+    ["portal-timeline", "/p/studio/projects/{portalProject}?view=timeline"],
+    ["portal-step", "/p/studio/projects/{portalProject}#{portalItem}"],
+    ["portal-preview", "/p/studio/preview/{portalContact}"],
+    ["portal-signed-out", "/p/studio/signed-out"],
   ],
+  // Records to open: the portal's are Saffron Table's founder, her link from the team's "Copy portal link", the website project and a step waiting on her.
+  find: `(async () => {
+    const j = (p, o) => fetch('/api' + p, o).then(r => r.json());
+    const contact = (await j('/r/contact?q=aditi')).items[0];
+    const link = await j('/studio/portal/contacts/' + contact.id + '/link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    const project = (await j('/r/project?q=website&parent=' + contact.data.client_id)).items[0];
+    const item = (await j('/r/item?q=menus&parent=' + project.id)).items[0];
+    return { portalContact: contact.id, portalToken: link.link.split('/p/studio/link/')[1], portalProject: project.id, portalItem: item.id };
+  })()`,
 };

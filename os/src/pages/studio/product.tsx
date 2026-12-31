@@ -1,12 +1,14 @@
 // Studio OS in the app: Today, then each feature in features.ts joined on
 // (its pages, Settings tabs, help, data lists, where its records open and
 // its AI task names), as Jewellery OS joins its ERP modules. Its client
-// portal (/p/studio/*) arrives with task 9, from the features' portal pages.
+// portal is one public route, /p/studio/* (portal/), with the features'
+// portal pages inside it.
 import { lazy } from "react";
 import { page } from "../../app/page.tsx";
 import { ModuleGuard } from "../../app/Guard.tsx";
 import type { UiProduct } from "../../app/registry.ts";
 import { STUDIO_UI } from "./features.ts";
+import { portalRoute } from "./portal/index.tsx";
 const Today = lazy(() => import("./Today.tsx").then((m) => ({ default: m.Today })));
 export const studioUi: UiProduct = {
   id: "studio",
@@ -21,6 +23,7 @@ export const studioUi: UiProduct = {
     },
     ...STUDIO_UI.flatMap((f) => f.routes ?? []),
   ],
+  publicRoutes: [portalRoute],
   settingsTabs: STUDIO_UI.flatMap((f) => f.settingsTabs ?? []),
   exports: [["invoice", "Invoices"], ["payment", "Payments"], ...STUDIO_UI.flatMap((f) => f.exports ?? [])],
   imports: STUDIO_UI.flatMap((f) => f.imports ?? []),
