@@ -2,4 +2,7 @@
 // demo data is made (clients and projects first: the others put records in
 // them). Each feature exports one StudioFeature from features/<id>/.
 import type { StudioFeature } from "./kit.ts";
-export const STUDIO_FEATURES: StudioFeature[] = [];
+import { recordsFeature } from "./features/records/index.ts";
+export const STUDIO_FEATURES: StudioFeature[] = [
+  recordsFeature,
+];
