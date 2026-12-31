@@ -1,0 +1,174 @@
+---
+// One service page (/services/seo, /services/website-design, …): the intro,
+// what it is (a direct answer first), who it's for, what you get, how it runs
+// through Sprint, Pilot and Partner, how AI helps and where a person decides,
+// questions, related services, then Talk to us. Each page file only passes
+// its id. Words: src/data/town/service-pages.ts (plus the service's own words
+// in services.ts). Styles: src/styles/town/service-page.css.
+import Town from "../../../layouts/Town.astro";
+import Section from "../Section.astro";
+import Card from "../Card.astro";
+import Tag from "../Tag.astro";
+import Button from "../Button.astro";
+import Faq from "../Faq.astro";
+import PageIntro from "../intro/PageIntro.astro";
+import TalkBand from "../services/TalkBand.astro";
+import { stop, type Sheet } from "../../../data/town/site.ts";
+import { AREA_SERVED, HOW_STRIP, group as groupOf } from "../../../data/town/services.ts";
+import { SP_UI, servicePage, serviceOf, type ServicePageId } from "../../../data/town/service-pages.ts";
+import { faqJsonLd } from "../../../lib/town/faq.ts";
+import "../../../styles/town/services.css";
+import "../../../styles/town/service-page.css";
+
+interface Props {
+  id: ServicePageId;
+}
+const page = servicePage(Astro.props.id);
+const service = serviceOf(page);
+const g = groupOf(page.group);
+const place = stop(page.group);
+const site = Astro.site!;
+const pageUrl = new URL(`/services/${page.id}`, site).href;
+
+// Sheets: the building's own first, then the group's second sheet, then a
+// third, repeating, so neighbours always differ. Sage comes first because the
+// pink and terracotta tints look alike side by side.
+const own = place.sheet;
+const third = (["sage", "pink", "mustard", "terracotta", "ink"] as Sheet[]).find((s) => s !== own && s !== g.alt)!;
+const cycle: Sheet[] = [own, g.alt, third];
+const sheetAt = (i: number) => cycle[i % cycle.length]!;
+// Card edges: the building's colour, or the second sheet where the section is on the building's own sheet.
+const edgeOn = (sheet: Sheet): Sheet => (sheet === own ? g.alt : own);
+
+const S = {
+  what: "what",
+  who: "who",
+  get: "get",
+  stages: "stages",
+  ai: "ai",
+  questions: "questions",
+  related: "related",
+} as const;
+const order = [S.what, S.who, S.get, S.stages, S.ai, S.questions, S.related];
+const sheet = Object.fromEntries(order.map((id, i) => [id, sheetAt(i + 1)])) as Record<(typeof order)[number], Sheet>;
+const cue = (id: (typeof order)[number]) => ({ href: `#${id}`, name: SP_UI.onPage[id], label: SP_UI.next });
+// "Related" is left out of the list so it fits on one row at desktop width.
+const onPage = order.filter((id) => id !== S.related).map((id) => ({ label: SP_UI.onPage[id], href: `#${id}` }));
+const getItems = [...service.get, ...page.get.extra];
+
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${pageUrl}#service`,
+    name: service.name,
+    serviceType: service.name,
+    description: service.what,
+    url: pageUrl,
+    provider: { "@id": `${site.href}#org` },
+    areaServed: AREA_SERVED,
+  },
+  faqJsonLd(page.faq, pageUrl),
+];
+---
+<Town
+  title={page.meta.title}
+  description={page.meta.description}
+  current="services"
+  breadcrumb={[{ label: place.name, href: place.href }, { label: page.short }]}
+  stop={page.group}
+  jsonLd={jsonLd}
+>
+  <PageIntro
+    eyebrow={place.name}
+    title={page.intro.title}
+    lede={page.intro.lede}
+    sheet={own}
+    icon={page.group}
+    onPageLabel={SP_UI.onPageLabel}
+    onPage={onPage}
+    next={{ ...cue(S.what), label: SP_UI.start }}
+  />
+
+  <Section id={S.what} sheet={sheet.what} eyebrow={SP_UI.eyebrows.what} title={page.what.title} next={cue(S.who)}>
+    <Card class="sp-what" edge={edgeOn(sheet.what)}>
+      <p class="sp-answer">{page.what.answer}</p>
+      <p>{page.what.more}</p>
+    </Card>
+  </Section>
+
+  <Section id={S.who} sheet={sheet.who} eyebrow={SP_UI.eyebrows.who} title={page.who.title} lede={page.who.lede} next={cue(S.get)}>
+    <ul class="sp-who">
+      {page.who.cards.map((c) => <Card as="li" edge={edgeOn(sheet.who)} title={c.title} text={c.text} />)}
+    </ul>
+  </Section>
+
+  <Section id={S.get} sheet={sheet.get} eyebrow={SP_UI.eyebrows.get} title={page.get.title} lede={page.get.lede} next={cue(S.stages)}>
+    <div class="sp-get">
+      <Card class="sp-get-list" edge={edgeOn(sheet.get)}>
+        <h3>{SP_UI.included}</h3>
+        <ul class="svc-list">
+          {getItems.map((it) => <li>{it}</li>)}
+        </ul>
+      </Card>
+      <Card class="sp-note" edge={edgeOn(sheet.get)}>
+        <h3>{page.get.note.title}</h3>
+        <p>{page.get.note.text}</p>
+      </Card>
+    </div>
+  </Section>
+
+  <Section id={S.stages} sheet={sheet.stages} eyebrow={SP_UI.eyebrows.stages} title={page.stages.title} lede={page.stages.lede} icon="how" next={cue(S.ai)}>
+    <ol class="how-stages sp-stages">
+      {HOW_STRIP.stages.map((st) => (
+        <Card as="li" edge={edgeOn(sheet.stages)} class="how-stage">
+          <p class="how-stage-top"><Tag tone="ink">{st.number} · {st.name}</Tag><span class="label">{st.when}</span></p>
+          <h3>{st.title}</h3>
+          <p>{page.stages[st.name.toLowerCase() as "sprint" | "pilot" | "partner"]}</p>
+        </Card>
+      ))}
+    </ol>
+    <p class="how-more"><Button href={HOW_STRIP.href} variant="ghost" arrow>{SP_UI.stagesMore}</Button></p>
+  </Section>
+
+  <Section id={S.ai} sheet={sheet.ai} eyebrow={SP_UI.eyebrows.ai} title={SP_UI.aiTitle} lede={page.ai.lede} next={cue(S.questions)}>
+    <div class="sp-ai">
+      <Card class="sp-ai-card sp-ai-helps" edge={edgeOn(sheet.ai)}>
+        <h3>{SP_UI.aiHelps}</h3>
+        <ul class="sp-points">
+          {page.ai.helps.map((t) => <li>{t}</li>)}
+        </ul>
+      </Card>
+      <Card class="sp-ai-card sp-ai-decides" edge={edgeOn(sheet.ai)}>
+        <h3>{SP_UI.aiDecides}</h3>
+        <ul class="sp-points">
+          {page.ai.decides.map((t) => <li>{t}</li>)}
+        </ul>
+      </Card>
+    </div>
+  </Section>
+
+  <Faq
+    id={S.questions}
+    items={page.faq}
+    title={SP_UI.questionsTitle(page.linkName)}
+    eyebrow={SP_UI.eyebrows.questions}
+    sheet={sheet.questions}
+    next={cue(S.related)}
+  />
+
+  <Section
+    id={S.related}
+    sheet={sheet.related}
+    eyebrow={SP_UI.eyebrows.related}
+    title={SP_UI.relatedTitle}
+    lede={SP_UI.relatedLede}
+    next={{ href: place.href, name: place.name, label: SP_UI.back, icon: page.group }}
+  >
+    <ul class="sp-related">
+      {page.related.map((r) => <Card as="li" href={r.href} icon={r.icon} edge={edgeOn(sheet.related)} title={r.name} text={r.text} />)}
+    </ul>
+  </Section>
+
+  <TalkBand sheet={sheetAt(order.length + 1)} />
+</Town>

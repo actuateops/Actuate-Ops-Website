@@ -10,6 +10,7 @@
     "check": "astro check && tsc -p worker/tsconfig.json",
     "test": "vitest run",
     "budgets": "node scripts/check-budgets.ts",
+    "a11y": "node scripts/check-a11y.ts",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
     "evals": "node evals/run.ts",

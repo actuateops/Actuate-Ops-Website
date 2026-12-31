@@ -467,6 +467,7 @@ export const LABELS = {
   nextInside: "Next in this building",
   nextBuilding: "Next building",
   allServices: "All services",
+  readMore: (name: string) => `Read more about ${name}`, // DRAFT
 };
 
 /** "How a project runs" strip. Lede and stages from content.js (how). */

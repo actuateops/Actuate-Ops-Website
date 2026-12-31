@@ -24,11 +24,11 @@ const routeOf = (file: string) => {
   const r = "/" + relative(dist, file).replace(/index\.html$/, "").replace(/\.html$/, "").replace(/\/$/, "");
   return r === "/" ? "/" : r.replace(/\/$/, "");
 };
-// Redesign checkpoint 1: pages other agents are building next. The town
-// header, mini-map and hero already link to them. While one of these pages
-// doesn't exist yet, links to it are listed as a warning, not a failure;
-// once it's built, its links and anchors are checked like any other.
-const PLANNED = new Set(["/services", "/services/build", "/services/grow", "/services/design", "/services/data", "/services/care", "/ai-os"]);
+// Pages being built next that other pages may already link to. While one of
+// them doesn't exist yet, links to it are listed as a warning, not a failure;
+// once it's built, its links and anchors are checked like any other. Empty
+// since the redesign was completed (Dec 2026).
+const PLANNED = new Set<string>([]);
 const pending = new Set<string>();
 const html = new Map(pages.map((f) => [routeOf(f), readFileSync(f, "utf8")]));
 const ids = new Map([...html].map(([route, h]) => [route, new Set([...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!))]));

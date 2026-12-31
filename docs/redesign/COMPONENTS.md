@@ -84,11 +84,11 @@ and `scripts/town/index.ts`.
 Used by the layout; you don't place it. Props: `current`, `breadcrumb` (as above). Logo, breadcrumb
 (`<nav aria-label="You are here">`, "Town" first), menu (Home, Services, Your AI OS, How we work, Work,
 About us), **Talk to us**. Under 1180 px the menu moves into a popover (`popover` attribute, works without
-JS); under 760 px the breadcrumb shows only "Town › current" and the Talk to us button moves into the menu.
+JS); under 760 px the breadcrumb wraps to two lines and the Talk to us button moves into the menu. A long last crumb ellipsises rather than pushing the buttons out.
 
 ### MiniMap
 Used by the layout. Prop: `here?: StopId`. Desktop: a card fixed bottom-right with the flat town, every
-block a link, "You are here: <name>" and a pulsing marker. Phones (≤760 px): a dark bottom bar with
+block a link, "You are here: <name>" and a pulsing marker. Up to 1180 px (phones and tablets): a dark bottom bar with
 "You are here" and a scrolling list of every place (short names). Also renders the shared tip element.
 Keep 120 px clear at the bottom of the last content on phones (the footer already does).
 

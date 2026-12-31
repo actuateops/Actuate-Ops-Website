@@ -252,3 +252,16 @@
 .cs-page [hidden] {
   display: none !important;
 }
+/* Light text on the dark panels. `.cs-page p { color: inherit }` above outranks
+   the single-class colours in case-study.css, so restate them here. */
+.cs-page .cs-roleline,
+.cs-page .cs-flip-choice,
+.cs-page .cs-flip-why {
+  color: var(--on-dark);
+}
+.cs-page .cs-flip-back {
+  color: var(--on-dark-2);
+}
+.cs-page .cs-phase.is-before-code .cs-phase-label {
+  color: var(--accent-on-dark);
+}

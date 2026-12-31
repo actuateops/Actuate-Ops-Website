@@ -424,7 +424,27 @@
   width: 28px;
   height: 28px;
 }
+/* The breadcrumb gives way first when the header is tight: a long last crumb
+   (a sample project's title) ellipsises instead of pushing the buttons out. */
+.crumb {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.crumb li:not(:last-child) {
+  flex: none;
+}
+.crumb li:last-child {
+  overflow: hidden;
+}
+.menu a {
+  white-space: nowrap;
+}
+.crumb li:last-child > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .crumb ol {
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 6px;

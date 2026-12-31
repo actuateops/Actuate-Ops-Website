@@ -1,0 +1,125 @@
+/* The six service pages (components/town/service/ServicePage.astro). Loaded
+   after services.css, whose service list (.svc-list), stage cards
+   (.how-stages) and Talk to us band these pages reuse. Town tokens only. */
+
+/* What it is: the direct answer first, larger, then one paragraph. */
+.sp-what {
+  max-width: 860px;
+  gap: 14px;
+}
+.card p.sp-answer {
+  color: var(--ink);
+  font-size: clamp(18px, 1.8vw, 21px);
+  line-height: 1.5;
+}
+.sp-what p:not(.sp-answer) {
+  max-width: 68ch;
+  font-size: 16.5px;
+}
+
+/* Who it's for: four cards. 4 across, 2 by 2, or 1 column: never one alone. */
+.sp-who {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.sp-who .card h3 {
+  font-size: 19px;
+}
+
+/* What you get: the list beside the honest note. */
+.sp-get {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(16px, 2vw, 24px);
+  align-items: start;
+}
+.sp-get .card h3,
+.sp-ai .card h3 {
+  font-size: clamp(19px, 1.7vw, 22px);
+}
+.sp-note {
+  border-top: 4px solid var(--card-edge);
+}
+.sp-note p {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+/* How it runs: the stage cards from services.css, with this service's text. */
+.sp-stages .card p:not(.how-stage-top) {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+/* AI and people: two cards side by side. */
+.sp-ai {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 24px);
+}
+.sp-ai h3::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 1px;
+  vertical-align: 2px;
+}
+.sp-ai-helps h3::before {
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+.sp-ai-decides h3::before {
+  border-radius: 50%;
+  background: var(--ink);
+}
+.sp-points {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding-left: 20px;
+}
+.sp-points li {
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+.sp-points li::marker {
+  color: var(--ink-2);
+}
+
+/* Related: three linked cards with their building. 3 across or 1 column. */
+.sp-related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  list-style: none;
+}
+.sp-related .card-link {
+  height: 100%;
+}
+
+@media (max-width: 1100px) {
+  .sp-who {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .sp-get {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .sp-related,
+  .sp-ai {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .sp-who {
+    grid-template-columns: 1fr;
+  }
+}

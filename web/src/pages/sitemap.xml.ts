@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { GROUPS } from "../data/town/services.ts";
+import { SERVICE_PAGES } from "../data/town/service-pages.ts";
 
 // Only pages meant for search. Sample projects stay out (they're also marked
 // noindex); real case studies in the collection are listed.
@@ -10,6 +11,7 @@ export const GET: APIRoute = async ({ site }) => {
     "/",
     "/services",
     ...GROUPS.map((g) => `/services/${g.id}`),
+    ...SERVICE_PAGES.map((p) => `/services/${p.id}`),
     "/ai-os",
     "/how",
     "/work",

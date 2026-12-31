@@ -156,8 +156,8 @@ try {
   const rows = (JSON.parse(out) as { results: { business: string; task: string; notified_at: string | null }[] }[])[0]?.results ?? [];
   const row = rows.at(-1);
   check(rows.length >= 1 && row!.business === "Flow Test Traders", `d1: message stored (${JSON.stringify(row)})`);
-  // Locally the alert isn't sent: wrangler dev prints it and saves the text to a file.
-  check(Boolean(row?.notified_at), `email: alert handed to the send_email binding (notified_at ${row?.notified_at ?? "empty: is NOTIFY_TO in .dev.vars?"})`);
+  // Alerts go through Resend (worker/notify.ts); without RESEND_API_KEY locally they wait.
+  check(Boolean(row?.notified_at), `email: alert sent through Resend (notified_at ${row?.notified_at ?? "empty: locally this needs RESEND_API_KEY and NOTIFY_TO in .dev.vars; without them the alert waits for the hourly retry, which is expected"})`);
   execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--command", "DELETE FROM applications WHERE email = 'flow.test@example.com'"], { stdio: "ignore" });
 } catch (err) {
   problems.push(`d1 check failed: ${err}`);

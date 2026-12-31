@@ -4,8 +4,10 @@
 // get, and how AI helps and where a person decides. Ends with a next cue.
 import Section from "../Section.astro";
 import Card from "../Card.astro";
+import Button from "../Button.astro";
 import type { Sheet, StopId } from "../../../data/town/site.ts";
 import { LABELS, type Service } from "../../../data/town/services.ts";
+import { pageForService } from "../../../data/town/service-pages.ts";
 interface Props {
   service: Service;
   /** e.g. "Growth tower" */
@@ -19,6 +21,8 @@ interface Props {
   next: { href: string; name: string; label?: string; icon?: StopId };
 }
 const { service: s, place, groupName, n, of, sheet, edge, next } = Astro.props;
+// Services with their own page (/services/seo, …) link to it from the "what it is" card.
+const page = pageForService(s.id);
 ---
 <Section
   id={s.id}
@@ -34,6 +38,7 @@ const { service: s, place, groupName, n, of, sheet, edge, next } = Astro.props;
     <Card class="svc-what" edge={edge}>
       <h3>{s.ask}</h3>
       <p>{s.what}</p>
+      {page && <p class="svc-more"><Button href={`/services/${page.id}`} variant="ghost" size="sm" arrow>{LABELS.readMore(page.linkName)}</Button></p>}
     </Card>
     <Card class="svc-get" edge={edge}>
       <h3>{LABELS.getTitle}</h3>
