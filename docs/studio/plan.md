@@ -608,3 +608,19 @@ The owner added three things before going to sleep, and asked for everything tha
 1. **The full set of services** Actuate Ops will provide (task 27). Studio OS's service list must match the services on actuateops.com, plus the AI OS, each with a playbook.
 2. **Onboarding the first real client, Apex Sport Surfaces, with every service we'll deliver to them** (task 28). The engagement is planned from the CEO meeting: how we start, what we deliver, in what order. Their data never goes into this repo's demo, seed, tests or screenshots. It lives in the client's own workspace (`/Users/nejain/Desktop/TJL/apex sport surfaces`) and is loaded into a local, real Actuate Ops install of Studio OS. Nothing is deployed.
 3. **Any other product that would be useful:** Contractor OS (brief in `docs/contractor/plan.md`), for businesses that make and install, from enquiry to quotation, work order, factory, site and handover.
+
+## 16. Built in wave 2 (tasks 6, 7, 10 and 27; see their logs)
+
+- **Item side panel:** `src/pages/studio/projects/ItemPanel.tsx`. Open it with `useOpenItem()` from `projects/open.ts`, or link to `?item=<id>`. Item updates are at `/api/studio/updates/items/:id`, and their files stay team-only.
+- **Client messages:**
+  - Write every message through `worker/products/studio/features/threads/rules.ts`, so counts and notifications stay right.
+  - Team API `/api/studio/threads`:
+    - list with `?client=`;
+    - start a topic with `{ client_id, subject, body, team_only? }`;
+    - `GET /:id`;
+    - `POST /:id/posts` takes a form with `body`, `internal` and `files`.
+  - The portal's routes are at `/api/public/studio/portal/threads`.
+  - The promised reply time is read from the `studio.reply_time` setting; task 20 saves it.
+- **Board views:** `src/pages/studio/views/` holds Kanban, Timeline and Calendar.
+- **Services:** 21 services in `shared/products/studio/vocab.ts`, in seven groups (`SERVICE_GROUPS`), each with its line from the website and a playbook. One onboarding call is limited to about 950 database queries, so large bundles must be split or batched (task 28).
+- **Portal security crawl:** don't edit `test/studio/portal-helpers.ts`. Add your feature's file `test/studio/crawl/<feature>.ts`, exporting `crawl: CrawlPart`: `gets`, `foreign`, `ids`, `addInternal`. The crawler picks it up on its own.

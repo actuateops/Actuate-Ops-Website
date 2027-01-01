@@ -55,15 +55,35 @@ export interface PortalIds {
   files: string[];
   [kind: string]: string[];
 }
+/**
+ * A feature's part of the portal security crawl, in its own file
+ * test/studio/crawl/<feature>.ts exporting `crawl`, so features built side
+ * by side never edit this file. Use helpers only inside the functions
+ * (this file loads the parts while it loads).
+ */
+export interface CrawlPart {
+  feature: string;
+  /** The feature's portal GET paths a contact can open. */
+  gets?: (ids: PortalIds) => string[];
+  /** Paths that open one record by id: with another client's ids, each must be 404. */
+  foreign?: (ids: PortalIds) => string[];
+  /** More ids of a client, as the team sees them, by kind. */
+  ids?: (team: Browser, clientId: string) => Promise<Record<string, string[]>>;
+  /** Internal data on the feature's records, each marked INTERNAL-ONLY. */
+  addInternal?: (team: Browser, clientId: string, tag: string) => Promise<void>;
+}
+const PARTS: CrawlPart[] = Object.values(import.meta.glob<{ crawl: CrawlPart }>("./crawl/*.ts", { eager: true })).map((m) => m.crawl);
 /** Every portal GET route a contact can open, one line per feature. */
 export const PORTAL_GETS: { feature: string; paths: (ids: PortalIds) => string[] }[] = [
   { feature: "portal", paths: (ids) => ["/me", "/home", "/projects", ...ids.projects.map((id) => `/projects/${id}`)] },
   { feature: "threads", paths: (ids) => ["/threads", ...(ids.threads ?? []).map((id) => `/threads/${id}`)] },
+  ...PARTS.filter((p) => p.gets).map((p) => ({ feature: p.feature, paths: p.gets! })),
 ];
 /** Routes that open one record by id: given another client's ids, each must be 404. */
 export const PORTAL_FOREIGN: { feature: string; paths: (ids: PortalIds) => string[] }[] = [
   { feature: "portal", paths: (ids) => [...ids.projects.map((id) => `/projects/${id}`), ...ids.files.map((id) => `/files/${id}`)] },
   { feature: "threads", paths: (ids) => [...[...(ids.threads ?? []), ...(ids.team_threads ?? [])].map((id) => `/threads/${id}`), ...(ids.post_files ?? []).map((id) => `/files/${id}`)] },
+  ...PARTS.filter((p) => p.foreign).map((p) => ({ feature: p.feature, paths: p.foreign! })),
 ];
 /** A client's ids as the team sees them (every project, shared or not). */
 export async function idsOf(team: Browser, clientId: string): Promise<PortalIds> {
@@ -72,13 +92,15 @@ export async function idsOf(team: Browser, clientId: string): Promise<PortalIds>
   // Client messages (task 10): the client's topics, the team-only ones, and every file on a post in them.
   const threads = must(await team.get<{ threads: { id: string; team_only: boolean }[] }>(`/api/studio/threads?client=${clientId}`)).threads;
   const posts = await Promise.all(threads.map(async (t) => must(await team.get<{ posts: { files: { id: string }[] }[] }>(`/api/studio/threads/${t.id}`)).posts));
-  return {
+  const ids: PortalIds = {
     projects: projects.map((p) => p.id),
     files,
     threads: threads.filter((t) => !t.team_only).map((t) => t.id),
     team_threads: threads.filter((t) => t.team_only).map((t) => t.id),
     post_files: posts.flat().flatMap((p) => p.files.map((f) => f.id)),
   };
+  for (const part of PARTS) if (part.ids) Object.assign(ids, await part.ids(team, clientId));
+  return ids;
 }
 /**
  * Internal data on every kind of record a client has today, each marked
@@ -124,6 +146,7 @@ export async function addInternal(team: Browser, clientId: string, tag: string):
   note.append("files", new File([`${MARK} note file ${tag}`], `${MARK}-note-${tag}.txt`, { type: "text/plain" }));
   must(await team.call("POST", `/api/studio/threads/${topic}/posts`, note), 201);
   must(await team.post("/api/studio/threads", { client_id: clientId, subject: `${MARK} team-only topic ${tag}`, body: `${MARK} team-only message ${tag}`, team_only: true }), 201);
+  for (const part of PARTS) await part.addInternal?.(team, clientId, tag);
   return { fees };
 }
 /** Everything a contact must never see in a portal answer from their own client's internal data, or another client's. */
