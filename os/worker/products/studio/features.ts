@@ -8,6 +8,7 @@ import { projectsFeature } from "./features/projects/index.ts";
 import { portalFeature } from "./features/portal/index.ts";
 import { onboardFeature } from "./features/onboard/index.ts";
 import { updatesFeature } from "./features/updates/index.ts";
+import { threadsFeature } from "./features/threads/index.ts";
 export const STUDIO_FEATURES: StudioFeature[] = [
   recordsFeature,
   clientsFeature,
@@ -15,4 +16,5 @@ export const STUDIO_FEATURES: StudioFeature[] = [
   portalFeature,
   onboardFeature,
   updatesFeature,
+  threadsFeature,
 ];

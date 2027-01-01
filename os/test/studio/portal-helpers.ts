@@ -58,23 +58,35 @@ export interface PortalIds {
 /** Every portal GET route a contact can open, one line per feature. */
 export const PORTAL_GETS: { feature: string; paths: (ids: PortalIds) => string[] }[] = [
   { feature: "portal", paths: (ids) => ["/me", "/home", "/projects", ...ids.projects.map((id) => `/projects/${id}`)] },
+  { feature: "threads", paths: (ids) => ["/threads", ...(ids.threads ?? []).map((id) => `/threads/${id}`)] },
 ];
 /** Routes that open one record by id: given another client's ids, each must be 404. */
 export const PORTAL_FOREIGN: { feature: string; paths: (ids: PortalIds) => string[] }[] = [
   { feature: "portal", paths: (ids) => [...ids.projects.map((id) => `/projects/${id}`), ...ids.files.map((id) => `/files/${id}`)] },
+  { feature: "threads", paths: (ids) => [...[...(ids.threads ?? []), ...(ids.team_threads ?? [])].map((id) => `/threads/${id}`), ...(ids.post_files ?? []).map((id) => `/files/${id}`)] },
 ];
 /** A client's ids as the team sees them (every project, shared or not). */
 export async function idsOf(team: Browser, clientId: string): Promise<PortalIds> {
   const projects = await all<Project>(team, "project", clientId);
   const files = must(await team.get<{ items: { id: string }[] }>(`/api/files?entity=client&entity_id=${clientId}`)).items.map((f) => f.id);
-  return { projects: projects.map((p) => p.id), files };
+  // Client messages (task 10): the client's topics, the team-only ones, and every file on a post in them.
+  const threads = must(await team.get<{ threads: { id: string; team_only: boolean }[] }>(`/api/studio/threads?client=${clientId}`)).threads;
+  const posts = await Promise.all(threads.map(async (t) => must(await team.get<{ posts: { files: { id: string }[] }[] }>(`/api/studio/threads/${t.id}`)).posts));
+  return {
+    projects: projects.map((p) => p.id),
+    files,
+    threads: threads.filter((t) => !t.team_only).map((t) => t.id),
+    team_threads: threads.filter((t) => t.team_only).map((t) => t.id),
+    post_files: posts.flat().flatMap((p) => p.files.map((f) => f.id)),
+  };
 }
 /**
  * Internal data on every kind of record a client has today, each marked
  * INTERNAL-ONLY: the client's notes, each project's internal note and fee
  * (a fee that's easy to spot), an internal item and an internal note on a
  * shared item, a hidden stage with an item marked to show, and a stored
- * file. Returns the fees, to look for in answers.
+ * file; and in client messages, a team-only note with a file in a client
+ * topic and a team-only topic. Returns the fees, to look for in answers.
  */
 export async function addInternal(team: Browser, clientId: string, tag: string): Promise<{ fees: number[] }> {
   must(await team.patch(`/api/r/client/${clientId}`, { notes: `${MARK} notes about ${tag}` }));
@@ -104,6 +116,14 @@ export async function addInternal(team: Browser, clientId: string, tag: string):
   form.append("entity", "client");
   form.append("entity_id", clientId);
   must(await team.call("POST", "/api/files", form), 201);
+  // Client messages (task 10): a team-only note with a file in a client topic, and a team-only topic.
+  const topic = must(await team.post<{ thread: { id: string } }>("/api/studio/threads", { client_id: clientId, subject: `Opening hours ${tag}`, body: `A message the client sees, for ${tag}.` }), 201).thread.id;
+  const note = new FormData();
+  note.append("body", `${MARK} team note ${tag}`);
+  note.append("internal", "true");
+  note.append("files", new File([`${MARK} note file ${tag}`], `${MARK}-note-${tag}.txt`, { type: "text/plain" }));
+  must(await team.call("POST", `/api/studio/threads/${topic}/posts`, note), 201);
+  must(await team.post("/api/studio/threads", { client_id: clientId, subject: `${MARK} team-only topic ${tag}`, body: `${MARK} team-only message ${tag}`, team_only: true }), 201);
   return { fees };
 }
 /** Everything a contact must never see in a portal answer from their own client's internal data, or another client's. */

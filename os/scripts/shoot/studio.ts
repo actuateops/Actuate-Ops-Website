@@ -43,6 +43,13 @@ export const studio: ShootProduct = {
     ["playbooks", "/settings/playbooks"],
     ["playbooks-seo", "/settings/playbooks?service=seo"],
     ["playbooks-edit", "/settings/playbooks?service=seo&edit=1"],
+    // Client messages (task 10): the team inbox, a topic with a team-only note and "Seen by", the client page's tab, then the portal's (signed in as Aditi by portal-link above).
+    ["threads", "/client-messages"],
+    ["threads-topic", "/client-messages/thr_demo_saffron_1"],
+    ["threads-client", "/clients/cli_demo_saffron/messages?topic=thr_demo_saffron_1"],
+    ["portal-messages", "/p/studio/messages"],
+    ["portal-topic", "/p/studio/messages/thr_demo_saffron_1"],
+    ["portal-new-topic", "/p/studio/messages/new"],
   ],
   // Records to open: the portal's are Saffron Table's founder, her link from the team's "Copy portal link", the website project and a step waiting on her.
   find: `(async () => {

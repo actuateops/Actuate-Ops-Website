@@ -1,0 +1,63 @@
+## Task 10: client messages (slot b, studio/task-10)
+Started 02:47 (after closing out task 9's log), finished 03:11. Status: done.
+
+- Built (server, `os/worker/products/studio/features/threads/`, one line in `features.ts`):
+  - `rules.ts`, the one place posts are written (`startThread`, `addPost`, `markRead`, `setStatus`, `seenBy`, `unreadFor`, `clientSees`, `visiblePosts`, `checkText`, `checkFiles`, `saveFiles`, `projectFor`). Later features (support requests, weekly updates, WhatsApp, report comments) should call these, never `createRec` on threads or posts.
+    - A client's post raises `team_unread`, records their read and opens one "Needs a person" item (`follow_up`, linked to the thread) per thread. A second post while it's open doesn't add another.
+    - A team post sets `team_unread` to 0 and closes that item. If it isn't internal, it calls `notify()` with kind `reply` and a link to `/p/studio/messages/<id>`. The notification goes to the contacts who've written in the topic, or else to everyone at the client who can use the portal.
+    - An internal note never changes what the client sees: not `last_at`, not `last_text`, not their unread state, and no notification. Every post in a team-only thread is stored as internal.
+    - A closed topic refuses client posts (409).
+  - `api.ts`, the team routes at `/api/studio/threads/`:
+    - `GET /`: the inbox, `?client=` for one client; unread first, then newest; unread counts per thread, per client and in total.
+    - `GET /:id`: the posts, with internal notes marked, plus "Seen by" and the client's portal contacts.
+    - `POST /`: start a topic, optionally about a project; `team_only` makes a team-only thread.
+    - `POST /:id/posts`: a reply, or an internal note with `internal: true`.
+    - `POST /:id/read`, `POST /:id/close` and `POST /:id/reopen`.
+    - Reading needs view on Client messages, writing needs edit. Item threads (task 6+7) are left out.
+  - `portal.ts`, the portal routes at `/api/public/studio/portal/threads/`: `GET /` (client threads only, with an unread dot each, the promised reply time, and the projects a topic can be about), `GET /:id` (no internal posts; "Seen by" from our team's reads only), `POST /`, `POST /:id/posts` and `POST /:id/read`.
+    - Each route starts with `portalSession`. Writes use `{ write: true }`, `portalLimit("post")`, plus `portalLimit("upload")` when files come, and `authorOf`.
+    - Another client's topic, a team-only topic and an unknown id all answer 404.
+  - `input.ts`: JSON, or a form upload with up to 20 files, 30 MB in all and 15 MB each, checked before anything is written. `saveFile` checks the types.
+  - `views.ts`: the allow-list views. The portal never gets a user id, a contact id, an internal post or a team-only thread.
+  - `index.ts`:
+    - `needsYou`: an open topic whose latest visible post is ours and unread by the contact gives "Reply · Read and reply".
+    - `portalFile`: a file is served only if it's on a non-internal post listed in that post's `files`, in this client's client thread.
+    - `search: ["thread"]`.
+  - `seed.ts`: seven topics with fixed ids `thr_demo_<client>_<n>`. Saffron Table has 3 and Indigo Loom 2. Between them they have posts from both sides and team-only notes, and two topics are unread by the team. Brightpath Learning has 2, one of them team-only. Greenleaf is paused, so it has none. Each topic has "Seen by" times, and no time is later than now.
+- Built (app, `os/src/pages/studio/threads/`, one line each in `features.ts`, `nav.ts` and `scripts/shoot/studio.ts`):
+  - **Client messages** at `/client-messages` and `/client-messages/:id`, in the menu after Projects:
+    - an inbox across clients, unread first with a count badge, a client filter and "Show closed";
+    - the conversation on the right on desktop, or on its own page on phones;
+    - "Start a topic", optionally team-only, with its explanation line;
+    - a reply box that switches between "Reply to <client>" and "Team-only note", with a line saying who sees what;
+    - team-only notes on a dashed amber card marked "Team only";
+    - "Seen by Aditi, Yesterday, 2:15 pm; …" under the last post the client can see, the client's people first;
+    - Close and Reopen, each with an explanation line;
+    - opening a topic marks it read.
+  - A **Messages tab** on the client page (`clientTabs`, order 15), with the same inbox for one client (`?topic=`).
+  - **Portal**: a Messages tab (order 20), a topic with an unread dot, the conversation with files, the reply box and "Seen by", and "Start a new topic", optionally about a project.
+    - Each page has a one-line explanation, plus the reply time if `settings.studio.reply_time` is set (it isn't yet, so it's left out).
+    - Previews and closed topics say why nothing can be sent there.
+  - `Composer.tsx` has the shared reply box, file picker, time words (`when`) and `seenText`. The styles are in `threads.css`, scoped to the studio shell and `.portal`.
+- Tests:
+  - New: `test/studio/threads.test.ts` (8): the demo inbox; both sides post, with unread counts, the Needs a person item and the `reply` notification; internal notes and team-only topics never reach the portal and notify nobody; marking read; isolation; files on both sides (including internal-note files refused, more than 20 files and a disallowed type); previews, closed topics and empty or long input; roles.
+  - The security crawler (`portal-helpers.ts`) now crawls `/threads` and each client topic. It checks the other client's topics, team-only topics and post files for 404s. `addInternal` adds a marked team-only note with a file in a client topic, and a marked team-only topic.
+  - Full run: 34 files, 546 of 547 passed. The one failure is the known `jewellery-marketing.test.ts` › "honours STOP at once…", run at 03:10 IST. Check passed.
+- Screens: `threads`, `threads-topic`, `threads-client`, `portal-messages`, `portal-topic` and `portal-new-topic`, desktop and phone. None had sideways scrolling, console errors or failed calls. Fixed after looking:
+  - "Seen by" gave one time for everyone, so now each person has their own;
+  - a demo message was dated later than now;
+  - topic times slid under the unread badge;
+  - "Message us" crowded the portal's phone header.
+- Shared changes: none outside Studio OS. Inside it, `src/pages/studio/portal/Shell.tsx` (task 9's) gained the "Message us" button: in the header on wider screens, shown when a feature adds `messages/new`. Phones use the bottom bar's Messages tab.
+- Decisions to review:
+  - Generic writes (`/api/r/thread`, `/api/r/post`) still work, because `records.test.ts` creates both that way. They skip the rules above: no counts, no notification, and a team member could move a thread to another client by changing its `client_id`. Later, hooks for thread and post should send writes through `rules.ts`, with `records.test.ts` updated.
+  - The demo's unread topics have no "Needs a person" items, because `today.test.ts` expects a new demo's list to be empty. A real client post makes one.
+  - The promised reply time is read from the setting `studio.reply_time` (task 20 should save it there).
+  - Opening a topic marks it read on both sides.
+  - The portal's "Seen by" shows only our team's reads, not the contact's colleagues'.
+  - Item threads stay out of the inbox.
+- Questions for the morning: none.
+- Not done:
+  - Mentions in posts, topics about an item, and the clients board's "unread client messages" column (task 5's file).
+  - Files saved before a later file in the same upload is refused are left unlinked. Nothing serves them.
+  - Marking a topic read isn't rate-limited.

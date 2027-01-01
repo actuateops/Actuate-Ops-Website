@@ -1,0 +1,522 @@
+/* Client messages: the message box and posts both sides share, the
+   portal's topics (pm-) and the team's inbox (tm-). Scoped to Studio OS's
+   back office and its portal only. */
+:is(.shell[data-product="studio"], .portal) .msg-posts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post {
+  max-inline-size: min(640px, 92%);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  justify-self: start;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post[data-side="mine"] {
+  justify-self: end;
+  background: #eef4ff;
+  border-color: #c6d8f7;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post[data-side="note"] {
+  justify-self: stretch;
+  max-inline-size: none;
+  background: #fff8e6;
+  border: 1px dashed #b7791f;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post__head time {
+  color: var(--muted);
+  margin-inline-start: auto;
+}
+:is(.shell[data-product="studio"], .portal) .msg-post__body {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:is(.shell[data-product="studio"], .portal) .msg-seen {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: end;
+}
+.portal .pm .msg-seen {
+  margin: -4px 0 0;
+}
+:is(.shell[data-product="studio"], .portal) .msg-attached {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-attached a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  max-inline-size: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-attached a span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 28ch;
+}
+:is(.shell[data-product="studio"], .portal) .msg-attached__size {
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer[data-note] {
+  background: #fff8e6;
+  border-color: #b7791f;
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer__label {
+  font-weight: 600;
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer__text {
+  inline-size: 100%;
+  resize: vertical;
+  min-block-size: 84px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer__hint,
+:is(.shell[data-product="studio"], .portal) .msg-files__hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer__error,
+:is(.shell[data-product="studio"], .portal) .msg-files__error {
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-composer__send {
+  display: flex;
+  justify-content: flex-end;
+}
+:is(.shell[data-product="studio"], .portal) .msg-blocked {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+:is(.shell[data-product="studio"], .portal) .msg-blocked p {
+  margin: 0;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__input:focus-visible + label {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files label.btn {
+  cursor: pointer;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  display: grid;
+  gap: 4px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  font-size: 13px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__size {
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__remove {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+:is(.shell[data-product="studio"], .portal) .msg-files__remove:hover {
+  background: var(--surface-2);
+}
+:is(.shell[data-product="studio"], .portal) .msg-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:is(.shell[data-product="studio"], .portal) .msg-mode__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+:is(.shell[data-product="studio"], .portal) .msg-mode__opt[aria-checked="true"] {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  font-weight: 600;
+}
+:is(.shell[data-product="studio"], .portal) .msg-mode__why {
+  margin: 0;
+  inline-size: 100%;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+:is(.shell[data-product="studio"], .portal) .pm-field {
+  display: grid;
+  gap: 4px;
+}
+:is(.shell[data-product="studio"], .portal) .pm-field > span {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+:is(.shell[data-product="studio"], .portal) .pm-field .input {
+  inline-size: 100%;
+}
+/* The portal */
+.portal .pm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.portal .pm-actions__why {
+  color: var(--muted);
+  font-size: 13px;
+}
+.portal .pm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  font-size: 13.5px;
+}
+.portal .pm-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.portal .pm-topics li + li {
+  border-block-start: 1px solid var(--line);
+}
+.portal .pm-topic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.portal .pm-topic:hover {
+  background: var(--surface-2);
+}
+.portal .pm-topic__dot {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+.portal .pm-topic[data-unread] .pm-topic__dot {
+  background: var(--brand);
+}
+.portal .pm-topic__main {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.portal .pm-topic__subject {
+  font-weight: 600;
+}
+.portal .pm-topic[data-unread] .pm-topic__subject {
+  font-weight: 800;
+}
+.portal .pm-topic__last {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal .pm-topic__meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.portal .pm-topic > .icon {
+  flex: none;
+  color: var(--muted);
+}
+.portal .pm-new {
+  display: grid;
+  gap: 14px;
+  max-inline-size: 640px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+/* The team's inbox */
+.shell[data-product="studio"] .tm-split {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.shell[data-product="studio"] .tm-inbox {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .tm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.shell[data-product="studio"] .tm-filter .input {
+  min-block-size: 36px;
+}
+.shell[data-product="studio"] .tm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .tm-why {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .tm--tab {
+  display: grid;
+  gap: 12px;
+}
+.shell[data-product="studio"] .tm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.shell[data-product="studio"] .tm-list li + li {
+  border-block-start: 1px solid var(--line);
+}
+.shell[data-product="studio"] .tm-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.shell[data-product="studio"] .tm-row:hover {
+  background: #f5f6f8;
+}
+.shell[data-product="studio"] .tm-row[aria-current="true"] {
+  background: #e5f0ff;
+}
+.shell[data-product="studio"] .tm-row__dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-block-start: 7px;
+  border-radius: 50%;
+}
+.shell[data-product="studio"] .tm-row[data-unread] .tm-row__dot {
+  background: var(--brand);
+}
+.shell[data-product="studio"] .tm-row__main {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.shell[data-product="studio"] .tm-row__top {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.shell[data-product="studio"] .tm-row__subject {
+  flex: 1;
+  min-inline-size: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .tm-row[data-unread] .tm-row__subject {
+  font-weight: 800;
+}
+.shell[data-product="studio"] .tm-row__time {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .tm-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.shell[data-product="studio"] .tm-row__last {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell[data-product="studio"] .tm-row__count {
+  flex: none;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+.shell[data-product="studio"] .tm-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #e6e9ef;
+  color: #323338;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.shell[data-product="studio"] .tm-tag--team {
+  background: #fdeccb;
+  color: #6b3d00;
+}
+.shell[data-product="studio"] .tm-tag--client {
+  background: #e5f0ff;
+  color: #0b3d91;
+}
+.shell[data-product="studio"] .tm-pane {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+.shell[data-product="studio"] .tm-pane__head {
+  display: grid;
+  gap: 6px;
+}
+.shell[data-product="studio"] .tm-pane__title {
+  margin: 0;
+  font-size: 20px;
+}
+.shell[data-product="studio"] .tm-pane__sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .tm-pane__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.shell[data-product="studio"] .tm-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .tm-new {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.shell[data-product="studio"] .tm-new__title {
+  margin: 0;
+  font-size: 16px;
+}
+@media (max-width: 899px) {
+  .shell[data-product="studio"] .tm-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(.shell[data-product="studio"], .portal) .msg-post {
+    max-inline-size: 100%;
+  }
+}

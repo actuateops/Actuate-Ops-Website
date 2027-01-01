@@ -8,6 +8,7 @@ export const STUDIO_NAV: NavItem[] = [
   COMMON_NAV.today,
   { to: "/clients", label: "Clients", icon: "users", module: "clients" },
   { to: "/projects", label: "Projects", icon: "briefcase", module: "projects" },
+  { to: "/client-messages", label: "Client messages", icon: "chat", module: "threads" },
   COMMON_NAV.billing,
   COMMON_NAV.messages,
   COMMON_NAV.queue,

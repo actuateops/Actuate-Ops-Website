@@ -1,0 +1,35 @@
+## Task 9: the client portal foundation (slot b, studio/task-9)
+Start time not recorded; checkpoint commit `5b8da8a` at 02:36 (merged as `622ac61`). The agent ran out of time before writing this log; the task 10 agent (slot b, studio/task-10) wrote it on 1 January 2027 at 02:49 from the code and tests. Status: done, apart from the items under "Not done".
+
+- Built (server, `os/worker/products/studio/`):
+  - `portal/session.ts`: links (`portalLink`: `expiringToken(env, "studio-link", contactId, 14, portal_key)`), the `os_portal` cookie (`studio-session`, 30 days, HttpOnly, SameSite=Lax, `Path=/api/public/studio`, Secure on https, renewed under 15 days), `readPortalToken`, `portalRefusal` (removed contact, portal off, client left, no key), `portalSession(c, { write, query })`, the read-only preview through `X-Studio-Preview` (or `?preview=` on file routes only), `noPreview`, `portalJson`, `portalLimit` (`PORTAL_LIMITS`: post 60, upload 60, decision 20 an hour per contact), `authorOf`, `portalAudit`, `previewHides`.
+  - `portal/base.ts`: `POST /enter`, `POST /link`, `POST /leave`, `GET /me`, `GET /home`, `GET /projects`, `GET /projects/:id`.
+  - `portal/views.ts`: allow-list views (contact, person, client, item, stage, project card and detail, "Needs you", updates); the board's own "Needs you" (shared steps waiting on the client) and updates (shared steps done in the last 30 days).
+  - `portal/files.ts`: `GET /files/:id`, served only when a feature's `portalFile` says yes; 600 an hour per contact.
+  - `portal/index.ts`: joins the portal's routes and each feature's at `/portal/<id>/`, wraps every handler so errors carry the no-store, no-referrer and noindex headers, and refuses a feature id that clashes with the portal's own paths (`PORTAL_OWN`).
+  - `kit.ts`: `needsYou`, `homeUpdates` and `portalFile` on `StudioFeature`, with the `NeedsYouItem` and `HomeUpdate` types.
+  - `features/portal/`: the team side at `/api/studio/portal/contacts/:id` (state), `/link`, `/send` (a `portal_link` notification, 10 an hour per contact) and `/cancel` (a new `portal_key`).
+- Built (app, `os/src/pages/studio/`):
+  - `portal/`: PortalApp (link, signed-out, preview and signed-in routes; referrer and robots meta tags), Shell (brand header, top tabs on desktop, bottom bar with More on phones, help, sign out, preview bar, footer saying only invited people can open it), Home (greeting, Needs you, project cards, recent updates), Projects, Project (read-only Table and Timeline of shared steps, step details in a side panel), SignedOut with "Email me a new link", Help ("How this portal works"), LinkPage, `api.ts` (`usePortal`, `usePortalData`, `usePortalAction`, `portalPath`), `parts.tsx`, `portal.css`.
+  - `portalteam/`: the contact actions Copy portal link, Send portal link, View as client and Cancel access (with a confirm step), each tied to its explanation line with `aria-describedby`.
+- Security decisions:
+  - Nothing is stored per sign-in. Links and cookies are signed with the contact's current `portal_key`, so a new key (Cancel access, removing the contact, turning the portal off, the client leaving) stops every link and device of that person at once. A contact who can't use the portal gets a random key in the check, so their old tokens fail like forged ones.
+  - Link and cookie tokens have different purposes, so neither works as the other.
+  - Every by-id read checks the record's parent and `client_id` against the session's client; anything else, including cancelled projects, is a 404, never a 403.
+  - Answers are built only from allow-list views, never by spreading `rec.data`.
+  - The cookie's path keeps it away from the back office's API.
+  - `/link` gives the same answer whether the email is known or not, has a hidden honeypot field, and is limited to 5 an hour per address, 3 an hour per email and 3 links a day per contact. Real installs answer before sending, so the timing doesn't tell; demo installs hand the link back.
+  - `/enter` is limited to 30 an hour per address.
+  - A preview needs a team session that can view clients. It's read-only (every write is 403 `{ code: "preview" }`), and opening `/me` in a preview is written to the contact's activity.
+  - The team's names reach the portal, never their emails or phones.
+- Tests: `test/studio/portal.test.ts` (11) and `test/studio/portal-security.test.ts` (9), with `test/studio/portal-helpers.ts` (`portalAs`, `linkFor`, `enter`, `getWith`, `raw`, `PORTAL_GETS`, `PORTAL_FOREIGN`, `idsOf`, `addInternal`, `leaks`). Full run at 02:48 on `studio/task-10` (task 9 with tasks 5 and 8b merged): 33 files, 538 of 539 passed. The one failure is the known `jewellery-marketing.test.ts` › "honours STOP at once…" between 00:00 and 05:30 IST. Check passed.
+- Screens: the shoot list has `portal-link`, `portal-home`, `portal-projects`, `portal-project`, `portal-timeline`, `portal-step`, `portal-preview` and `portal-signed-out`, with a finder that gets Aditi's link from the team API. No record says whether they were taken and looked at.
+- Shared changes: none outside Studio OS (`index.ts` joins the portal's routes as `publicRoutes`; `product.tsx` adds the `/p/studio/*` route).
+- Decisions to review:
+  - The preview bar names a contact who can't use the portal, and why, instead of refusing the preview, so the team can see what they would see.
+  - The portal shows the names of the contact's colleagues who can use the portal (names and job titles only).
+- Not done (from section 9 and the task):
+  - The "Message us" action in the shell: it waits for threads (task 10).
+  - Nothing shared enforces "at most 20 files at once" for portal uploads: each feature that takes uploads must check it.
+  - Only `/me` writes a "viewed as client" audit entry; other preview pages don't.
+  - The portal screenshots weren't confirmed as reviewed.
