@@ -87,6 +87,14 @@ export async function addInternal(team: Browser, clientId: string, tag: string):
     const items = await all<Item>(team, "item", p.id);
     const shared = items.find((x) => x.data.show_client);
     if (shared) must(await team.patch(`/api/r/item/${shared.id}`, { internal_note: `${MARK} item note ${tag}` }));
+    // The team's updates on a shown item (task 6): an item thread, a post and its file, all team-only.
+    const discussed = shared ?? items[0];
+    if (discussed) {
+      const update = new FormData();
+      update.append("body", `${MARK} item update ${tag}`);
+      update.append("file", new File([`${MARK} update file ${tag}`], `${MARK}-update-${tag}.txt`, { type: "text/plain" }));
+      must(await team.call("POST", `/api/studio/updates/items/${discussed.id}`, update), 201);
+    }
     must(await team.post("/api/r/item", { project_id: p.id, stage_id: stages[0]!.id, title: `${MARK} internal step ${tag}`, status: "working", show_client: false, description: `${MARK} description ${tag}` }), 201);
     const hidden = must(await team.post<Rec<Stage>>("/api/r/stage", { project_id: p.id, name: `${MARK} hidden stage ${tag}`, colour: "grey", order: 99, client_visible: false }), 201);
     must(await team.post("/api/r/item", { project_id: p.id, stage_id: hidden.id, title: `${MARK} shown step in a hidden stage ${tag}`, status: "working", show_client: true }), 201);
