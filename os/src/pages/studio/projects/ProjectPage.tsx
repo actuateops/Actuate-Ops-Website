@@ -15,6 +15,8 @@ import { projectTabs, projectViews } from "../slots.ts";
 import { InlineTitle, serviceLabel } from "./cells.tsx";
 import { useBoard, useBoardActions, type BoardData } from "./data.ts";
 import { TableView } from "./TableView.tsx";
+import { ItemPanel } from "./ItemPanel.tsx";
+import { ITEM_PARAM } from "./open.ts";
 import "./projects.css";
 interface ViewTab {
   id: string;
@@ -49,6 +51,8 @@ export function ProjectPage() {
   const view = views.find((v) => v.id === params.get("view")) ?? views[0]!;
   const pageTab = extraTabs.find((t) => t.id === tab);
   const stage = d.stages.find((s) => s.id === d.current_stage);
+  // ?item=<id> opens that item's side panel over any view (useOpenItem() in open.ts).
+  const openItem = params.get(ITEM_PARAM);
   return (
     <div className="sx-page sx-project">
       <Breadcrumbs items={[{ label: "Clients", to: "/clients" }, { label: d.client.name, to: `/clients/${d.client.id}` }, { label: p.name }]} />
@@ -138,6 +142,7 @@ export function ProjectPage() {
           </div>
         </>
       )}
+      {openItem && <ItemPanel data={d} actions={actions} itemId={openItem} />}
     </div>
   );
 }

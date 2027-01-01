@@ -7,10 +7,12 @@ import { clientsFeature } from "./features/clients/index.ts";
 import { projectsFeature } from "./features/projects/index.ts";
 import { portalFeature } from "./features/portal/index.ts";
 import { onboardFeature } from "./features/onboard/index.ts";
+import { updatesFeature } from "./features/updates/index.ts";
 export const STUDIO_FEATURES: StudioFeature[] = [
   recordsFeature,
   clientsFeature,
   projectsFeature,
   portalFeature,
   onboardFeature,
+  updatesFeature,
 ];

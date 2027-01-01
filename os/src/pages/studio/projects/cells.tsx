@@ -183,25 +183,22 @@ export function InlineTitle({ value, onSave, canEdit, what }: { value: string; o
       </h1>
     );
   }
+  const start = () => {
+    closing.current = false;
+    setDraft(value);
+    setEditing(true);
+  };
+  // The heading holds only the name; the Rename button sits beside it, so
+  // the heading's text never includes "Rename this project". A click on the
+  // name does the same for the mouse; keyboards use the button.
   return (
-    <h1 className="sx-title">
-      <button
-        ref={back}
-        type="button"
-        className="sx-title__btn"
-        title={`Rename this ${what}`}
-        onClick={() => {
-          closing.current = false;
-          setDraft(value);
-          setEditing(true);
-        }}
-      >
-        <span>{value}</span>
-        <span className="sx-title__hint">
-          <Icon name="edit" />
-          <span className="sr-only">Rename this {what}</span>
-        </span>
+    <div className="sx-title-row">
+      <h1 className="sx-title sx-title--edit" onClick={start}>
+        {value}
+      </h1>
+      <button ref={back} type="button" className="icon-btn sx-title__rename" aria-label={`Rename this ${what}`} title={`Rename this ${what}`} onClick={start}>
+        <Icon name="edit" />
       </button>
-    </h1>
+    </div>
   );
 }
