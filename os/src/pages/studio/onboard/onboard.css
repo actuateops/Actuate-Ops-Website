@@ -322,3 +322,159 @@
     transition: none;
   }
 }
+/* ---------- Services, in the website's groups (task 27) ---------- */
+.shell[data-product="studio"] .ob-chosen {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--st-hover);
+}
+.shell[data-product="studio"] .ob-chosen__count {
+  margin: 0;
+  color: var(--body);
+}
+.shell[data-product="studio"] .ob-chosen__count strong {
+  color: var(--ink);
+}
+.shell[data-product="studio"] .ob-chosen__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shell[data-product="studio"] .ob-chosen__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  max-inline-size: 100%;
+  padding: 2px 10px;
+  border: 1px solid var(--brand);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.shell[data-product="studio"] .ob-chosen__chip svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--brand);
+}
+.shell[data-product="studio"] .ob-chosen__chip:hover {
+  background: var(--st-hover);
+}
+.shell[data-product="studio"] .ob-chosen__chip:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.shell[data-product="studio"] .ob-groups {
+  display: grid;
+  gap: 22px;
+}
+.shell[data-product="studio"] .ob-group {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.shell[data-product="studio"] .ob-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+.shell[data-product="studio"] .ob-group:first-child .ob-group__head {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.shell[data-product="studio"] .ob-group__title {
+  margin: 0;
+  font-size: 17px;
+}
+.shell[data-product="studio"] .ob-group__line {
+  flex: 1 1 260px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .ob-svc__tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.shell[data-product="studio"] .ob-svc__line {
+  margin: -4px 0 0;
+  color: var(--body);
+  font-size: 13.5px;
+}
+.shell[data-product="studio"] .ob-svc__more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shell[data-product="studio"] .ob-svc__more > summary:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.shell[data-product="studio"] .ob-svc__detail {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 8px;
+}
+.shell[data-product="studio"] .ob-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.shell[data-product="studio"] .ob-actions__note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (min-width: 641px) {
+  .shell[data-product="studio"] .ob-actions__note {
+    flex-basis: auto;
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .shell[data-product="studio"] .ob-actions__note ~ .btn[data-variant="primary"] {
+    order: 2;
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 640px) {
+  /* 21 services: shorter cards, so the list is quick to scroll on a phone. */
+  .shell[data-product="studio"] .ob-svcs {
+    gap: 10px;
+  }
+  .shell[data-product="studio"] .ob-svc {
+    gap: 6px;
+    padding: 10px 12px 12px;
+  }
+  .shell[data-product="studio"] .ob-svc__line {
+    margin: 0;
+  }
+  /* Long labels ("Create the client and 2 projects") wrap inside the button instead of being cut off. */
+  .shell[data-product="studio"] .ob-actions .btn {
+    padding-block: 4px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}

@@ -1,0 +1,88 @@
+## Task 27: the full service catalogue (slot d, studio/task-27)
+Started 02:47, finished 03:17. Status: done.
+- Built:
+  - **`os/shared/products/studio/vocab.ts`:**
+    - `SERVICES` has 21 services in the website's group order. Each has a `value`, a `label` and a one-line `line`.
+    - The first seven ids stay. Three were relabelled to the website's names: website is "Website design and development", branding is "Brand identity", and crm is "CRM and sales tools". SEO, Digital marketing, AI OS and Other keep their labels.
+    - The new ids are `store`, `webapp`, `mobile`, `aeo`, `content`, `local`, `uiux`, `graphics`, `dashboards`, `integrations`, `migration`, `hosting`, `security` and `support`.
+    - `SERVICE_GROUPS` lists Build, Grow, Design, Data, Care, AI OS and Other. Each group has an `id`, a `label`, a `line` and its `services`.
+    - New helpers: `serviceLabelOf`, `serviceLineOf` and `groupOf`.
+    - The project entity, saved playbooks, the portal, the Clients board and the project page all read `SERVICES`, so they pick up the new labels without changes. I checked the Clients board and the project page on screen.
+  - **14 new playbooks** in `playbooks/`, one file each, in the shape and style of the first seven:
+    - Online store: 6 stages, 25 items.
+    - Web app or portal: 5 stages, 24 items.
+    - Mobile app: 6 stages, 23 items.
+    - AEO (monthly): set-up, then monthly work, 16 items. It covers questions to track, a starting check of what ChatGPT, Gemini and Google's AI Overviews say and cite, a facts check, structured data, llms.txt, answer-style guides, FAQs, fixing wrong facts where they start, and a monthly AI answers check.
+    - Content and copywriting (monthly), 13 items.
+    - Local listings (monthly), 15 items. It covers one name, address and phone for each place, a Business Profile for each office and factory (checked against Google's rules), verification, photos, matching IndiaMART, JustDial and ExporterIndia, closing duplicates, and review replies the client approves.
+    - UI and UX design: 5 stages, 17 items.
+    - Graphics and video: 5 stages, 14 items.
+    - Dashboards and reports: 5 stages, 16 items.
+    - Integrations: Map, Marketplace lead feeds (IndiaMART and ExporterIndia), WhatsApp and calls, Switch on and Handover. Every source is tested on past leads, chats and calls before anything is switched on, and sources go live one at a time.
+    - Data clean-up and migration: 5 stages, 14 items.
+    - Hosting and care (monthly), 11 items.
+    - Security and backups (monthly), 14 items.
+    - Support (monthly), 8 items.
+  - **`playbooks.ts`:** `PLAYBOOKS` is built from a `Record<Service, Playbook>`, so the type check refuses a service without a playbook. Its order follows `SERVICES`.
+  - **`access.ts`:** 15 new shared access items:
+    - hosting for care, security, support and publishing content;
+    - Analytics Viewer;
+    - Meta for posting only;
+    - a Business Profile for each place;
+    - marketplace listings;
+    - App Store Connect and Google Play Console;
+    - the payment provider;
+    - the CRM, marketplace lead feeds, WhatsApp to the CRM, and call tracking.
+    Each one adds our team email, or our business portfolio, with a named role. Where a tool needs a key, the client creates it on a screen-share and pastes it in themselves. Nothing asks for a password, and nobody sends us a key.
+  - **Wizard step 3** (`src/pages/studio/onboard/`):
+    - The services are grouped under the seven headings, each with its line and a "k chosen" badge.
+    - Each card is compact: a tick box, the label, a One-time or Monthly badge and the service's line. The playbook's details sit under "More details".
+    - The summary at the top reads "N chosen · X board items to plan". Each chosen service has a button that moves focus to its card.
+    - The sticky action bar shows "N services chosen".
+    - The rest of the wizard is as it was.
+  - **`docs/studio/playbooks.md`:** regenerated from the code by a throwaway script (in /tmp, not committed).
+    - The first lines stay, including "for Neelesh to correct". A new line says the 14 new playbooks are drafts too.
+    - The seven earlier sections came out identical to before.
+    - The index table has a Group column, and the playbooks follow the group order.
+- Tests:
+  - New: `test/studio/catalogue.test.ts`, 17 tests. They check:
+    - the ids, the exact labels, and unique labels and lines;
+    - every service in exactly one group, in `SERVICES` order;
+    - every service has a valid playbook that plans;
+    - no password, passcode, login details or one-time code anywhere;
+    - access steps add our team, and never ask for a key to be sent;
+    - the monthly defaults;
+    - the AEO, Local listings and Integrations specifics.
+  - `playbooks.test.ts`: the monthly-billing test now expects the eight ongoing services.
+  - Full run: 34 files, 556 tests, 555 passed. The one failure is the known Jewellery "honours STOP" test before 05:30 IST. Check passed.
+- Screens:
+  - `onboard-3` (desktop, phone, and scrolled phone shots) and `onboard-4` (desktop and phone);
+  - `clients` and `project`, desktop and phone.
+  - No sideways scrolling, console errors or failed calls.
+  - Fixed after looking:
+    - the phone cards were tall, so I tightened them;
+    - on phones, step 4's "Create the client and 2 projects" was cut off (it was before this task too), so long button labels now wrap inside the button.
+- Shared changes: none. Outside my list, I had to touch **`test/studio/onboard.test.ts`** (task 8b's) in three places:
+  - The default project name and `label` are now "Website design and development".
+  - "Every service at once" now checks that all 21 together are refused (400 on `services`, nothing written), and that the first seven services still fit within the query limit.
+- Decisions to review:
+  - **Seven groups, not six.** Other must be in a group, so there's an Other group with our own line.
+  - **Lines:** 18 lines are the website's own words. These are ours:
+    - CRM;
+    - AI OS: the service line is adapted from the /ai-os introduction, and the group line is that page's title;
+    - Other.
+  - **`SERVICES` order** now follows the groups, so service chips and the playbooks list follow it too.
+  - **New projects are named after the longer labels** (for example "Website design and development"). The name can be changed in step 3.
+  - **The IndiaMART, JustDial, ExporterIndia and "office and factory" wording is in the default playbooks for every client.** Change it per client in Settings → Playbooks.
+  - **llms.txt is described as an informal convention**, a small extra rather than a promise. The AEO playbook promises no rankings or mentions.
+- Questions for the morning:
+  - **One onboarding can't take many services.** The API's limit is 950 queries, under D1's 1,000 per request. That fits about 10 of the smallest playbooks. Website, branding, SEO, AEO, marketing, local listings, CRM and integrations together need about 1,012 queries, so the API refuses them with "Choose fewer services now". Task 28 will hit this. The fix is in task 8b's `onboard.ts`: write with `env.DB.batch`.
+  - **The Clients board's Services column cuts long labels** with no ellipsis (for example "Website design and devel"). This is task 5's `projects/cells.tsx`.
+  - **Not checked tonight** (please confirm on the real accounts):
+    - App Store Connect (Users and Access, App Manager role);
+    - Google Play Console (Users and permissions, Invite new users, App permissions);
+    - payment providers' team settings;
+    - the marketplaces' user settings and lead feeds;
+    - Meta's "managing messages" permission;
+    - Apple's D-U-N-S requirement.
+- Not done: nothing from the task.
