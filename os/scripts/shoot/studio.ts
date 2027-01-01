@@ -26,6 +26,10 @@ export const studio: ShootProduct = {
     ["panel-updates", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1"],
     ["panel-files", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1&tab=files"],
     ["panel-activity", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1&tab=activity"],
+    // The board's other views (task 7).
+    ["project-kanban", "/projects/pro_demo_saffron_web?view=kanban"],
+    ["project-timeline", "/projects/pro_demo_saffron_web?view=timeline"],
+    ["project-calendar", "/projects/pro_demo_saffron_web?view=calendar"],
     // The client portal (task 9): its link first (it signs the browser in as the contact, then shows home), then its pages.
     ["portal-link", "/p/studio/link/{portalToken}"],
     ["portal-home", "/p/studio"],
