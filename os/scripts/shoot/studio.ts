@@ -22,6 +22,10 @@ export const studio: ShootProduct = {
     ["client-details", "/clients/cli_demo_saffron/details"],
     ["projects", "/projects"],
     ["project", "/projects/pro_demo_saffron_web"],
+    // The item side panel (task 6), open on each tab.
+    ["panel-updates", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1"],
+    ["panel-files", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1&tab=files"],
+    ["panel-activity", "/projects/pro_demo_saffron_web?item=ite_demo_saffron_web_2_1&tab=activity"],
     // The client portal (task 9): its link first (it signs the browser in as the contact, then shows home), then its pages.
     ["portal-link", "/p/studio/link/{portalToken}"],
     ["portal-home", "/p/studio"],

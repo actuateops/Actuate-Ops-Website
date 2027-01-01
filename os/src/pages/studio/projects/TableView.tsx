@@ -16,6 +16,7 @@ import { GROUP_COLOURS, type GroupColour } from "../../../../shared/products/stu
 import { BoardTable, BulkBar, DateCell, EmptyState, Legend, PeopleCell, Popover, PriorityCell, StatusBar, StatusPill, TimelineCell, Toolbar, type BoardColumn, type BoardGroup } from "../ui/index.ts";
 import { ShowToClient, TimelineEdit } from "./cells.tsx";
 import type { BoardActions, BoardData, ItemView, StageView } from "./data.ts";
+import { useOpenItem } from "./open.ts";
 const COLOUR_WORDS: Record<GroupColour, string> = { blue: "Blue", purple: "Purple", green: "Green", orange: "Orange", red: "Red", teal: "Teal", pink: "Pink", navy: "Navy", brown: "Brown", grey: "Grey" };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export function TableView({ data, actions }: { data: BoardData; actions: BoardActions }) {
@@ -30,6 +31,7 @@ export function TableView({ data, actions }: { data: BoardData; actions: BoardAc
   const [stageForm, setStageForm] = useState<StageView | "new" | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const openItem = useOpenItem();
   const colourOf = (stageId: string) => stages.find((s) => s.id === stageId)?.colour ?? "grey";
   const filtering = !!(q || person || status || hideDone);
   const words = q.trim().toLowerCase();
@@ -127,7 +129,7 @@ export function TableView({ data, actions }: { data: BoardData; actions: BoardAc
         )}
       </Toolbar>
       {groups.length ? (
-        <BoardTable label={`${project.name} board`} groups={groups} columns={columns} titleOf={(it) => it.title} titleLabel="Item" titleWidth={286} onAdd={edit ? (stageId, title) => void actions.addItem(stageId, title) : undefined} selected={edit ? selected : undefined} onSelect={edit ? select : undefined} />
+        <BoardTable label={`${project.name} board`} groups={groups} columns={columns} titleOf={(it) => it.title} titleLabel="Item" titleWidth={286} onOpen={(it) => void (it.id.startsWith("new-") || openItem(it.id))} onAdd={edit ? (stageId, title) => void actions.addItem(stageId, title) : undefined} selected={edit ? selected : undefined} onSelect={edit ? select : undefined} />
       ) : (
         <EmptyState icon="search" title="No items match these filters" action={<Button onClick={clearFilters}>Clear the filters</Button>}>
           <p>Try another word, person or status, or show every item again.</p>
