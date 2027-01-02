@@ -10,6 +10,8 @@ const ORIGIN = "https://actuateops.com";
 /** What Resend was asked to send, in the shape the tests read. */
 interface SentMail {
   to: string;
+  /** Every address the alert was sent to. */
+  recipients: string[];
   from: { name: string; email: string };
   replyTo?: string;
   subject: string;
@@ -89,6 +91,7 @@ beforeEach(() => {
       const [, name = "", email = ""] = /^(.*) <(.*)>$/.exec(String(payload.from)) ?? [];
       outbox.push({
         to: (payload.to as string[])[0]!,
+        recipients: payload.to as string[],
         from: { name, email },
         replyTo: payload.reply_to as string | undefined,
         subject: String(payload.subject),
@@ -233,6 +236,20 @@ describe("POST /api/apply", () => {
 describe("email alerts", () => {
   const notifiedAt = (db: ReturnType<typeof setup>["db"]) => db.prepare("SELECT notified_at FROM applications").get();
 
+  it("sends one alert to every address in NOTIFY_TO", async () => {
+    const { env, sent } = setup({ NOTIFY_TO: " info@actuateops.com, backup@gmail.com ,info@actuateops.com" });
+    await post("/api/apply", application, env);
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.recipients).toEqual(["info@actuateops.com", "backup@gmail.com"]);
+  });
+  it("doesn't send when NOTIFY_TO has no address in it", async () => {
+    const { env, db, sent } = setup({ NOTIFY_TO: " , " });
+    await post("/api/apply", application, env);
+    await settle();
+    expect(sent).toHaveLength(0);
+    expect(notifiedAt(db)).toEqual({ notified_at: null });
+  });
   it("emails each new message to your inbox, with Reply-To set to the visitor", async () => {
     const { env, db, sent } = setup();
     const res = await post("/api/apply", { ...application, phone: "98450 12345", message: "Mornings suit us." }, env);

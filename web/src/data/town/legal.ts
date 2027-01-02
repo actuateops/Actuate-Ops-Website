@@ -31,7 +31,7 @@ export const PRIVACY = {
       title: "Messages you send us",
       // {email} is replaced with a mailto link.
       paras: [
-        "When you use Talk to us we keep what you send: your name, email and business, what you want to build or fix, and anything optional you add (phone, city, team size, how you would like to work, a note). We use it only to reply and plan the work, keep it for 12 months, then delete it automatically. A copy also comes to our email inbox so we can reply quickly, and we delete those copies within 12 months too. Email {email} to have it deleted sooner.",
+        "When you use Talk to us we keep what you send: your name, email and business, what you want to build or fix, and anything optional you add (phone, city, team size, how you would like to work, a note). We use it only to reply and plan the work, keep it for 12 months, then delete it automatically. A copy also comes to our email inboxes so we can reply quickly, and we delete those copies within 12 months too. Email {email} to have it deleted sooner.",
       ],
     },
     {
@@ -50,7 +50,7 @@ export const PRIVACY = {
     {
       title: "Where it's kept",
       paras: [
-        "Everything is stored and processed on Cloudflare's network, apart from the email copy of your message, which is kept in our mailbox. We don't sell or share it.",
+        "Everything is stored and processed on Cloudflare's network, apart from the email copies of your message, which are kept in our mailboxes. We don't sell or share it.",
       ],
     },
   ],

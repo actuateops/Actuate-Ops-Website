@@ -25,7 +25,8 @@ the next push. The site before the redesign is tagged `site-v1` in git.
 - **Hourly cron** (`17 * * * *`) deletes old rows and retries email alerts
   that didn't go out.
 - **Email alerts** (`worker/notify.ts`): Resend emails each form message to
-  `NOTIFY_TO` (info@actuateops.com) from `website@actuateops.com`, in plain
+  `NOTIFY_TO` (info@actuateops.com, plus a backup copy to actuateops@gmail.com;
+  several addresses are separated by commas) from `website@actuateops.com`, in plain
   text, with Reply-To set to the visitor. Resend's free plan covers 100
   emails a day and 3,000 a month. The form never waits on the email or fails
   because of it. Alerts that didn't go out are retried for 14 days.

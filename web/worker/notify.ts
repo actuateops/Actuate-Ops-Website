@@ -2,7 +2,7 @@
 // inbox, so nothing waits unseen in the database.
 //
 // - Sent through Resend's web API (RESEND_API_KEY, a secret) from NOTIFY_FROM,
-//   an address on actuateops.com, to NOTIFY_TO. The domain's mail itself is at
+//   an address on actuateops.com, to NOTIFY_TO (one address or several). The domain's mail itself is at
 //   Hostinger, so Cloudflare Email Routing isn't used. Each message has an
 //   idempotency key, so a retry can't deliver the same alert twice.
 // - Plain text only, so nothing a visitor typed can render as HTML. The
@@ -18,7 +18,11 @@ import type { GuardEnv } from "./lib/guards.ts";
 export interface NotifyEnv extends GuardEnv {
   /** Resend API key with sending access. A secret. */
   RESEND_API_KEY?: string;
-  /** Where alerts go: your own inbox. A secret, so it stays out of the repository. */
+  /**
+   * Where alerts go: one address, or several separated by commas (the company
+   * inbox plus a backup, so an alert one mail server blocks still arrives).
+   * A secret, so it stays out of the repository.
+   */
   NOTIFY_TO?: string;
   /** Who they come from: an address on the domain verified in Resend (wrangler.jsonc). */
   NOTIFY_FROM?: string;
@@ -48,7 +52,11 @@ export const RETRY_BATCH = 20;
 const MODES: Record<string, string> = { "in-person": "In person (Bengaluru)", remote: "Remote", either: "Either" };
 const OWNERS: Record<Owner, string> = { software: "Software", ai: "AI", person: "A person" };
 
-export const alertsReady = (env: NotifyEnv): boolean => Boolean(env.RESEND_API_KEY && env.NOTIFY_TO && env.NOTIFY_FROM);
+/** The addresses in NOTIFY_TO ("a@x.com, b@y.com"), without blanks or repeats. */
+export const recipients = (env: NotifyEnv): string[] => [
+  ...new Set((env.NOTIFY_TO ?? "").split(/[,;\s]+/).map((a) => a.trim()).filter(Boolean)),
+];
+export const alertsReady = (env: NotifyEnv): boolean => Boolean(env.RESEND_API_KEY && recipients(env).length && env.NOTIFY_FROM);
 
 // Line breaks, other control characters, and the Unicode characters that
 // break lines or reverse text, so a subject can't be split or disguised.
@@ -154,7 +162,7 @@ async function deliver(env: NotifyEnv, row: StoredApplication, replyTo: boolean)
     },
     body: JSON.stringify({
       from: `${SENDER_NAME} <${env.NOTIFY_FROM}>`,
-      to: [env.NOTIFY_TO],
+      to: recipients(env),
       ...alertFor(row, replyTo),
       ...(replyTo ? { reply_to: row.email } : {}),
     }),
